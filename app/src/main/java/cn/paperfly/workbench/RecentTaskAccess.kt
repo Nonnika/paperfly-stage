@@ -21,7 +21,7 @@ internal class RecentTaskAccess(private val context: Context, ownerUid: Int) {
 
     private fun tasks(): List<ActivityManager.RecentTaskInfo> {
         checkUser()
-        val manager = LiveTaskCompat.connect().manager()
+        val manager = LiveTaskCompat.connect().manager
         val slice = manager.javaClass
             .getMethod("getRecentTasks", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
             .invoke(manager, 48, 0, ownerUser)
