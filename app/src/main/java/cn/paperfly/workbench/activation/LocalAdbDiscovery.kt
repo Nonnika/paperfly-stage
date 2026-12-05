@@ -20,7 +20,7 @@ internal class LocalAdbDiscovery(
     private val listener: Listener,
     private val trace: ActivationDiagnostics,
 ) {
-    interface Listener {
+    fun interface Listener {
         fun changed(pairingPort: Int, connectPorts: Array<AdbEndpointCatalog.Endpoint>)
     }
 
