@@ -54,7 +54,7 @@ final class StageEngine {
             if (stableSwitching) transitionScale.begin();
             Root previous = active >= 0 ? revalidate(roots, visited[active]) : null;
             if (previous != null && active != index) {
-                byte[] thumb = snapshot(tasks.manager(), previous);
+                byte[] thumb = snapshot(tasks.manager, previous);
                 if (thumb != null) { result.putInt("snapshotIndex", active); result.putByteArray("snapshot", thumb); }
             }
             Root target = match(roots, targets[index]);
@@ -116,7 +116,7 @@ final class StageEngine {
                             android.os.Handler.class, Class.forName("android.app.ActivityOptions$OnAnimationStartedListener"),
                             Class.forName("android.app.ActivityOptions$OnAnimationFinishedListener"))
                     .invoke(null, context.createPackageContext("com.android.shell", 0), 0, 0, null, null, null);
-            Object manager = tasks.manager();
+            Object manager = tasks.manager;
             manager.getClass().getMethod("startActivityFromRecents", int.class, Bundle.class)
                     .invoke(manager, target.id, options.toBundle());
             Root actual = null;
