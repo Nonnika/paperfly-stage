@@ -59,6 +59,7 @@ import java.lang.ref.WeakReference
 import java.util.Collections
 import java.util.concurrent.Executors
 import java.util.function.Consumer
+import java.util.function.Predicate
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -98,6 +99,8 @@ class StageActivity : Activity() {
     private var parallelResizePreview = 0f
     private var parallelResizePending = 0f
     private var parallelResizeAxis: Axis? = null
+    private var parallelResizeCommitted: ParallelLayout? = null
+    private val parallelFractionsScratch = FloatArray(Axis.entries.size)
     private var parallelResizeFramePending = false
     private val parallelResizeFrame = Choreographer.FrameCallback {
         parallelResizeFramePending = false
@@ -116,6 +119,10 @@ class StageActivity : Activity() {
     private lateinit var parallelTools: ParallelDockHandle
     private lateinit var parallelWindowControls: ParallelWindowControls
     private val controlLocation = IntArray(2)
+    private val finishedWindows = ArrayList<AppWindow>()
+    private val groupBoundsScratch = FloatArray(4)
+    private val addCardClipRect = Rect()
+    private var addCardHasClip = false
     private var appPanel: AppPanel? = null
     private var activeDialog: Dialog? = null
     private var memoryDialog: Dialog? = null
@@ -235,6 +242,9 @@ class StageActivity : Activity() {
     private var imeLayer: HostImeLayer? = null
     private var backRequests = 0
     private var railActivityFailed = false
+    private val dispatchStageTouchPredicate = Predicate<MotionEvent> { dispatchStageTouch(it) }
+    private val dispatchBackTouchPredicate = Predicate<MotionEvent> { dispatchBackTouch(it) }
+    private val superDispatchTouchPredicate = Predicate<MotionEvent> { super.dispatchTouchEvent(it) }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -828,6 +838,37 @@ class StageActivity : Activity() {
         @JvmField var reflowAfterOpen = false
         @JvmField var lastTouch: MotionEvent? = null
         @JvmField var load: LoadRequest? = null
+        @JvmField var outlineWidth = -1
+        @JvmField var outlineHeight = -1
+        @JvmField var outlineRadius = Float.NaN
+        private val clipRect = Rect()
+        private var hasClipBounds = false
+
+        fun syncOutline(radiusPx: Float) {
+            val effectiveRadius = radiusPx / max(.1f, scaleX)
+            if (outlineWidth == canvasWidth && outlineHeight == canvasHeight && outlineRadius == effectiveRadius) return
+            outlineWidth = canvasWidth
+            outlineHeight = canvasHeight
+            outlineRadius = effectiveRadius
+            invalidateOutline()
+        }
+
+        fun setClipRect(left: Int, top: Int, right: Int, bottom: Int) {
+            if (hasClipBounds && clipRect.left == left && clipRect.top == top &&
+                clipRect.right == right && clipRect.bottom == bottom
+            ) {
+                return
+            }
+            hasClipBounds = true
+            clipRect.set(left, top, right, bottom)
+            clipBounds = clipRect
+        }
+
+        fun clearClipRect() {
+            if (!hasClipBounds) return
+            hasClipBounds = false
+            clipBounds = null
+        }
 
         init {
             portraitChoice = portraitChoices[packageName]
@@ -837,16 +878,18 @@ class StageActivity : Activity() {
             setBackgroundColor(Color.rgb(39, 48, 61))
             outlineProvider = object : ViewOutlineProvider() {
                 override fun getOutline(v: View, o: Outline) {
-                    val primaryCard = slots.primaryCard(id)
-                    val radius = when {
-                        parallelMode() -> dp(10f).toFloat()
-                        presentation.immersive() && primaryCard -> 0f
-                        else -> dp(if (primaryCard) 18f else 14f).toFloat()
+                    val corner = if (!outlineRadius.isNaN()) {
+                        outlineRadius
+                    } else {
+                        val primaryCard = slots.primaryCard(id)
+                        val radius = when {
+                            parallelMode() -> dp(10f).toFloat()
+                            presentation.immersive() && primaryCard -> 0f
+                            else -> dp(if (primaryCard) 18f else 14f).toFloat()
+                        }
+                        radius / max(.1f, scaleX)
                     }
-                    o.setRoundRect(
-                        0, 0, canvasWidth, canvasHeight,
-                        radius / max(.1f, scaleX),
-                    )
+                    o.setRoundRect(0, 0, canvasWidth, canvasHeight, corner)
                     o.alpha = 0f
                 }
             }
@@ -1829,8 +1872,9 @@ class StageActivity : Activity() {
 
     private fun beginParallelResize(axis: Axis): Boolean {
         if (!canResizeParallel()) return false
-        for (w in windows) w.cancelTouch()
+        for (i in windows.indices) windows[i].cancelTouch()
         parallelResizeAxis = axis
+        parallelResizeCommitted = parallelLayout(false)
         parallelResizePending = presentation.parallelFraction(axis)
         parallelResizePreview = parallelResizePending
         return true
@@ -1839,13 +1883,12 @@ class StageActivity : Activity() {
     private fun displayedFraction(axis: Axis): Float =
         if (parallelResizeAxis == axis) parallelResizePreview else presentation.parallelFraction(axis)
 
-    private fun displayedFractions(preview: Boolean): FloatArray {
-        val values = FloatArray(Axis.entries.size)
+    private fun displayedFractions(preview: Boolean, out: FloatArray = FloatArray(Axis.entries.size)): FloatArray {
         for (axis in Axis.entries) {
-            values[axis.ordinal] =
+            out[axis.ordinal] =
                 if (preview) displayedFraction(axis) else presentation.parallelFraction(axis)
         }
-        return values
+        return out
     }
 
     private fun parallelLayout(preview: Boolean): ParallelLayout {
@@ -1855,12 +1898,13 @@ class StageActivity : Activity() {
         )
         return ParallelLayout(
             scene.width, scene.height, resources.displayMetrics.density, count,
-            displayedFractions(preview), presentation.parallelPairAxis(), presentation.parallelPreset(count),
+            displayedFractions(preview, parallelFractionsScratch),
+            presentation.parallelPairAxis(), presentation.parallelPreset(count),
         )
     }
 
     private fun previewParallelResize(axis: Axis, coordinate: Float) {
-        val committed = parallelLayout(false)
+        val committed = parallelResizeCommitted ?: parallelLayout(false).also { parallelResizeCommitted = it }
         val next = committed.constrainedFraction(axis, committed.fractionFor(axis, coordinate))
         if (next == parallelResizePending) return
         parallelResizePending = next
@@ -1871,7 +1915,8 @@ class StageActivity : Activity() {
 
     private fun applyParallelResizePreview() {
         val geometry = parallelLayout(true)
-        for (w in windows) {
+        for (i in windows.indices) {
+            val w = windows[i]
             if (w === parallelDragWindow || parallelTile(w) < 0) continue
             val pane = windowTarget(w, geometry) ?: continue
             if (w.x.value == pane.left.toDouble() && w.y.value == pane.top.toDouble() &&
@@ -1896,6 +1941,7 @@ class StageActivity : Activity() {
 
     private fun finishParallelResize(commit: Boolean) {
         stopParallelResizeFrame()
+        parallelResizeCommitted = null
         val axis = parallelResizeAxis ?: return
         val saved = presentation.parallelFraction(axis)
         if (commit) {
@@ -1926,6 +1972,7 @@ class StageActivity : Activity() {
 
     private fun cancelParallelResize() {
         parallelDividers.cancel()
+        parallelResizeCommitted = null
         val animator = parallelResizeReturn ?: return
         animator.cancel()
         applyParallelResizePreview()
@@ -2009,26 +2056,32 @@ class StageActivity : Activity() {
         // the first frame after startAnimation only presents the current pose.
         val dt = if (lastFrameNanos == 0L) 0.0 else (time - lastFrameNanos) / 1e9
         lastFrameNanos = time
+        val clampedDt = StageMotion.clampDt(dt)
+        val decay = StageMotion.decayFor(clampedDt)
         var moving = false
         animationFrames++
-        val finished = ArrayList<AppWindow>()
-        for (w in windows) {
-            var windowMoving = w.x.step(dt)
-            windowMoving = w.y.step(dt) or windowMoving
-            windowMoving = w.width.step(dt) or windowMoving
-            windowMoving = w.height.step(dt) or windowMoving
-            windowMoving = w.tilt.step(dt) or windowMoving
-            val swiping = w.sweep.step(dt)
+        finishedWindows.clear()
+        for (i in windows.indices) {
+            val w = windows[i]
+            var windowMoving = w.x.stepWithDecay(clampedDt, decay)
+            windowMoving = w.y.stepWithDecay(clampedDt, decay) or windowMoving
+            windowMoving = w.width.stepWithDecay(clampedDt, decay) or windowMoving
+            windowMoving = w.height.stepWithDecay(clampedDt, decay) or windowMoving
+            windowMoving = w.tilt.stepWithDecay(clampedDt, decay) or windowMoving
+            val swiping = w.sweep.stepWithDecay(clampedDt, decay)
             windowMoving = swiping or windowMoving
-            windowMoving = w.sweepY.step(dt) or windowMoving
+            windowMoving = w.sweepY.stepWithDecay(clampedDt, decay) or windowMoving
             moving = moving or windowMoving
             if (w.railDragging && !windowMoving) w.railDragging = false
-            if (w.closing && !swiping) finished.add(w)
+            if (w.closing && !swiping) finishedWindows.add(w)
         }
         moving = stepFullscreenChrome(dt) or moving
         if (!moving) finishFullscreenContent()
         applyFrame()
-        for (w in finished) remove(w)
+        if (finishedWindows.isNotEmpty()) {
+            for (i in finishedWindows.indices) remove(finishedWindows[i])
+            finishedWindows.clear()
+        }
         if (moving) {
             startAnimation()
         } else if (!animating) {
@@ -2054,37 +2107,62 @@ class StageActivity : Activity() {
             applyParallelFrame()
             return
         }
-        for (w in windows) {
+        val frameLayout = layout()
+        val railTop = presentedRailTop()
+        val railBottom = presentedRailBottom()
+        val horizon = (railTop + railBottom) / 2f
+        val iconMode = iconRail()
+        val immersive = presentation.immersive()
+        val primaryId = slots.primary()
+        val iconBadgeSize = if (iconMode) frameLayout.railBadgeSize().roundToInt() else dp(30f)
+        val primaryRadiusPx = if (immersive) 0f else dp(18f).toFloat()
+        val sideRadiusPx = dp(14f).toFloat()
+        val badgeOffsetPx = dp(2f)
+        val dp1 = dp(1f)
+        val dp4 = dp(4f).toFloat()
+        val dp12 = dp(12f).toFloat()
+        val dp24 = dp(24f).toFloat()
+        val dp40 = dp(40f).toFloat()
+        val dp44 = dp(44f).toFloat()
+        val dp50 = dp(50f).toFloat()
+        for (i in windows.indices) {
+            val w = windows[i]
             w.parallelHidden = false
             val card = slots.card(w.id) ?: continue
-            val side = !slots.primaryCard(w.id)
-            val iconCard = side && iconRail()
+            val primaryCard = slots.primaryCard(w.id)
+            val side = !primaryCard
+            val iconCard = side && iconMode
             val sharedSplit = side && card.apps.size > 1 && !card.effectiveFreeform() && !iconCard
-            val groupBounds = if (card.apps.size > 1) currentCardBounds(w) else null
+            val hasGroupBounds = card.apps.size > 1 && sharedSplit
+            if (hasGroupBounds) computeCardBounds(card, groupBoundsScratch)
             val visible = true
             // INVISIBLE/GONE detaches a TextureView's SurfaceTexture. Icon-only rail cards keep
             // their live target attached and transparent while the badge remains interactive.
-            var baseZ = if (slots.primaryCard(w.id)) {
-                (dp(12f) + dp(24f) * (card.placements[w.windowId]?.order ?: 0) / max(1, card.apps.size)).toFloat()
+            var baseZ = if (primaryCard) {
+                dp12 + dp24 * (card.placements[w.windowId]?.order ?: 0) / max(1, card.apps.size)
             } else {
-                dp(4f).toFloat()
+                dp4
             }
-            if (slots.primary() == w.id) baseZ = dp(40f).toFloat()
-            if (w.railDragging) baseZ = dp(44f).toFloat()
-            w.translationZ = baseZ
-            val chromeVisible = slots.primaryCard(w.id) && card.effectiveFreeform()
-            w.chrome.visibility = if (chromeVisible) View.VISIBLE else View.GONE
+            if (primaryId == w.id) baseZ = dp40
+            if (w.railDragging) baseZ = dp44
+            if (w.translationZ != baseZ) w.translationZ = baseZ
+            val chromeVisible = primaryCard && card.effectiveFreeform()
+            val nextChromeVisibility = if (chromeVisible) View.VISIBLE else View.GONE
+            if (w.chrome.visibility != nextChromeVisibility) w.chrome.visibility = nextChromeVisibility
             if (chromeVisible) {
                 w.chrome.position(
                     (w.x.value + w.sweep.value).toFloat(),
                     (w.y.value + w.sweepY.value).toFloat(),
                     w.width.value.toFloat(), w.height.value.toFloat(),
-                    baseZ + dp(1f),
+                    baseZ + dp1,
                 )
             }
-            w.importantForAccessibility =
-                if (!iconCard && !(side && w.activityPaused)) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
-                else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            val nextA11y = if (!iconCard && !(side && w.activityPaused)) {
+                View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            } else {
+                View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            }
+            if (w.importantForAccessibility != nextA11y) w.importantForAccessibility = nextA11y
             var width = w.width.value.toFloat()
             var height = w.height.value.toFloat()
             if (width <= 0 || height <= 0) continue
@@ -2093,91 +2171,93 @@ class StageActivity : Activity() {
             if (card.id == fullscreenContentCard && !previewing(w)) {
                 // The pane follows the layout spring. Its live image still has the aspect ratio
                 // of the last committed buffer until the new one is presented.
-                val content = StageLayout.fitCanvas(
-                    StageLayout.Bounds(x, y, x + width, y + height), w.canvasWidth, w.canvasHeight,
-                )
-                x = content.left
-                y = content.top
-                width = content.width()
-                height = content.height()
+                val contentScale = min(width / w.canvasWidth, height / w.canvasHeight)
+                val fittedW = w.canvasWidth * contentScale
+                val fittedH = w.canvasHeight * contentScale
+                x += (width - fittedW) / 2f
+                y += (height - fittedH) / 2f
+                width = fittedW
+                height = fittedH
             }
             if (previewing(w)) {
                 w.pose.applyBounds(w, x, y, width, height, w.canvasWidth, w.canvasHeight)
-            } else if (sharedSplit && groupBounds != null) {
+            } else if (sharedSplit && hasGroupBounds) {
+                val gw = groupBoundsScratch[2] - groupBoundsScratch[0]
+                val pivotX = if (style.railRight) groupBoundsScratch[2] else groupBoundsScratch[0]
                 w.pose.applyWindow(
                     w, x, y, width, height, w.canvasWidth, w.canvasHeight, w.tilt.value.toFloat(),
-                    presentedPerspectiveHorizon(), groupBounds.width(),
-                    if (style.railRight) groupBounds.right else groupBounds.left,
+                    horizon, gw, pivotX,
                 )
             } else {
                 w.pose.applyWindow(
                     w, x, y, width, height, w.canvasWidth, w.canvasHeight,
-                    w.tilt.value.toFloat(), presentedPerspectiveHorizon(),
+                    w.tilt.value.toFloat(), horizon,
                 )
             }
-            w.invalidateOutline()
-            val settledSide = side && !w.railDragging &&
-                abs(w.width.value - windowTarget(w)!!.width().toDouble()) < 1
+            w.syncOutline(if (side) sideRadiusPx else primaryRadiusPx)
+            val settledSide = side && !w.railDragging && abs(w.width.value - w.width.target) < 1
             if (settledSide) {
                 val scaleY = height / w.canvasHeight
-                val top = max(0, min(w.canvasWidth, ceil((presentedRailTop() - y) / scaleY).toInt()))
-                val bottom = max(top, min(w.canvasHeight, floor((presentedRailBottom() - y) / scaleY).toInt()))
-                w.clipBounds = Rect(0, top, w.canvasWidth, bottom)
+                val top = max(0, min(w.canvasWidth, ceil((railTop - y) / scaleY).toInt()))
+                val bottom = max(top, min(w.canvasHeight, floor((railBottom - y) / scaleY).toInt()))
+                w.setClipRect(0, top, w.canvasWidth, bottom)
             } else {
-                w.clipBounds = null
+                w.clearClipRect()
             }
             val alpha = if (w.railDragging) {
                 1f
             } else {
-                1f - min(.96f, abs(w.sweep.value).toFloat() / max(dp(40f).toFloat(), w.width.value.toFloat() + dp(50f)))
+                1f - min(.96f, abs(w.sweep.value).toFloat() / max(dp40, w.width.value.toFloat() + dp50))
             }
-            w.alpha = StagePresentation.previewAlpha(alpha, visible, iconCard, side && w.activityPaused)
+            val nextAlpha = StagePresentation.previewAlpha(alpha, visible, iconCard, side && w.activityPaused)
+            if (w.alpha != nextAlpha) w.alpha = nextAlpha
             w.badge.setPausedDescription(StagePresentation.describesRailPause(visible, side, iconCard, w.activityPaused))
-            w.badge.alpha = if (iconCard) alpha else (alpha * min(1f, abs(w.tilt.value).toFloat() / StageLayout.SIDE_YAW))
+            val nextBadgeAlpha = if (iconCard) alpha else (alpha * min(1f, abs(w.tilt.value).toFloat() / StageLayout.SIDE_YAW))
+            if (w.badge.alpha != nextBadgeAlpha) w.badge.alpha = nextBadgeAlpha
             val representative = slots.representative(w.id) == w.id
             val split = card.apps.size > 1
-            val badgeSize = if (iconCard) layout().railBadgeSize().roundToInt() else dp(30f)
             val badgeLayout = w.badge.layoutParams as FrameLayout.LayoutParams
-            if (badgeLayout.width != badgeSize || badgeLayout.height != badgeSize) {
-                badgeLayout.width = badgeSize
-                badgeLayout.height = badgeSize
+            if (badgeLayout.width != iconBadgeSize || badgeLayout.height != iconBadgeSize) {
+                badgeLayout.width = iconBadgeSize
+                badgeLayout.height = iconBadgeSize
                 w.badge.layoutParams = badgeLayout
             }
             var badgeX: Float
             var badgeY: Float
             if (iconCard && split) {
-                val badgeBounds = target(slots.slotOf(w.id))
-                badgeX = badgeBounds.left + (badgeBounds.width() - badgeSize) / 2
-                badgeY = badgeBounds.top + (badgeBounds.height() - badgeSize) / 2
+                val badgeBounds = frameLayout.target(slots.slotOf(w.id), railOffset)
+                badgeX = badgeBounds.left + (badgeBounds.width() - iconBadgeSize) / 2
+                badgeY = badgeBounds.top + (badgeBounds.height() - iconBadgeSize) / 2
             } else {
-                if (split && groupBounds != null) {
+                if (split && hasGroupBounds) {
                     val scale = width / w.canvasWidth
                     val scaleY = height / w.canvasHeight
-                    w.badgeAnchor[0] = (groupBounds.left - x) / scale
-                    w.badgeAnchor[1] = (groupBounds.bottom - y) / scaleY
-                    w.badge.alpha = alpha
+                    w.badgeAnchor[0] = (groupBoundsScratch[0] - x) / scale
+                    w.badgeAnchor[1] = (groupBoundsScratch[3] - y) / scaleY
+                    if (w.badge.alpha != alpha) w.badge.alpha = alpha
                 } else {
                     w.badgeAnchor[0] = if (iconCard) w.canvasWidth / 2f else 0f
                     w.badgeAnchor[1] = if (iconCard) w.canvasHeight / 2f else w.canvasHeight.toFloat()
                 }
                 w.matrix.mapPoints(w.badgeAnchor)
-                badgeX = w.left + w.badgeAnchor[0] + dp(2f)
-                badgeY = w.top + w.badgeAnchor[1] - badgeSize
+                badgeX = w.left + w.badgeAnchor[0] + badgeOffsetPx
+                badgeY = w.top + w.badgeAnchor[1] - iconBadgeSize
                 if (iconCard) {
-                    badgeX = w.left + w.badgeAnchor[0] - badgeSize / 2f
-                    badgeY = w.top + w.badgeAnchor[1] - badgeSize / 2f
+                    badgeX = w.left + w.badgeAnchor[0] - iconBadgeSize / 2f
+                    badgeY = w.top + w.badgeAnchor[1] - iconBadgeSize / 2f
                 }
             }
-            w.badge.visibility =
-                if (representative && side && badgeY >= presentedRailTop() && badgeY + badgeSize <= presentedRailBottom()) {
+            val nextBadgeVisibility =
+                if (representative && side && badgeY >= railTop && badgeY + iconBadgeSize <= railBottom) {
                     View.VISIBLE
                 } else {
                     View.INVISIBLE
                 }
-            w.badge.translationX = badgeX
-            w.badge.translationY = badgeY
+            if (w.badge.visibility != nextBadgeVisibility) w.badge.visibility = nextBadgeVisibility
+            if (w.badge.translationX != badgeX) w.badge.translationX = badgeX
+            if (w.badge.translationY != badgeY) w.badge.translationY = badgeY
         }
-        val card = target(max(1, slots.size()))
+        val card = frameLayout.target(max(1, slots.size()), railOffset)
         val layout = addCard.layoutParams as FrameLayout.LayoutParams
         val width = max(1, card.width().roundToInt())
         val height = max(1, card.height().roundToInt())
@@ -2186,11 +2266,18 @@ class StageActivity : Activity() {
             layout.height = height
             addCard.layoutParams = layout
         }
-        addCardPose.apply(addCard, card.left, card.top, 1f, width, sideTilt(), presentedPerspectiveHorizon())
-        val top = max(0, min(height, ceil(presentedRailTop() - card.top).toInt()))
-        val bottom = max(top, min(height, floor(presentedRailBottom() - card.top).toInt()))
-        addCard.clipBounds = Rect(0, top, width, bottom)
-        addCard.visibility = if (bottom > top) View.VISIBLE else View.INVISIBLE
+        addCardPose.apply(addCard, card.left, card.top, 1f, width, sideTilt(), horizon)
+        val top = max(0, min(height, ceil(railTop - card.top).toInt()))
+        val bottom = max(top, min(height, floor(railBottom - card.top).toInt()))
+        if (!addCardHasClip || addCardClipRect.left != 0 || addCardClipRect.top != top ||
+            addCardClipRect.right != width || addCardClipRect.bottom != bottom
+        ) {
+            addCardHasClip = true
+            addCardClipRect.set(0, top, width, bottom)
+            addCard.clipBounds = addCardClipRect
+        }
+        val nextAddVisibility = if (bottom > top) View.VISIBLE else View.INVISIBLE
+        if (addCard.visibility != nextAddVisibility) addCard.visibility = nextAddVisibility
         parallelDividers.showDropTarget(null, null)
         parallelDividers.showAddTarget(null)
         parallelDividers.update(null, .5f, .5f, .5f)
@@ -2199,13 +2286,18 @@ class StageActivity : Activity() {
     }
 
     private fun applyParallelFrame() {
-        for (w in windows) {
-            w.badge.visibility = View.INVISIBLE
-            w.chrome.visibility = View.GONE
+        val parallelZ = dp(4f).toFloat()
+        for (i in windows.indices) {
+            val w = windows[i]
+            if (w.badge.visibility != View.INVISIBLE) w.badge.visibility = View.INVISIBLE
+            if (w.chrome.visibility != View.GONE) w.chrome.visibility = View.GONE
             w.parallelHidden = parallelTile(w) < 0
-            w.importantForAccessibility =
-                if (w.parallelHidden) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-                else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            val nextA11y = if (w.parallelHidden) {
+                View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            } else {
+                View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            }
+            if (w.importantForAccessibility != nextA11y) w.importantForAccessibility = nextA11y
             if (w === parallelDragWindow) {
                 applyParallelWindowPose(w)
                 continue
@@ -2214,17 +2306,19 @@ class StageActivity : Activity() {
                 !ParallelSession.isInsertionTarget(parallelDropTarget) &&
                 ParallelSession.ADD_NEW != parallelDropTarget &&
                 slots.card(w.id)?.id == parallelDropTarget
-            w.alpha = if (w.parallelHidden) 0f else if (hoverDim) .82f else 1f
+            val nextAlpha = if (w.parallelHidden) 0f else if (hoverDim) .82f else 1f
+            if (w.alpha != nextAlpha) w.alpha = nextAlpha
             if (w.parallelHidden) {
                 // TextureView keeps its attached buffer while another card occupies the tile.
-                w.translationX = (-scene.width - w.canvasWidth).toFloat()
+                val parkedX = (-scene.width - w.canvasWidth).toFloat()
+                if (w.translationX != parkedX) w.translationX = parkedX
                 continue
             }
-            w.translationZ = dp(4f).toFloat()
-            w.clipBounds = null
+            if (w.translationZ != parallelZ) w.translationZ = parallelZ
+            w.clearClipRect()
             applyParallelWindowPose(w)
         }
-        addCard.visibility = View.INVISIBLE
+        if (addCard.visibility != View.INVISIBLE) addCard.visibility = View.INVISIBLE
         updateParallelDividers(if (lastFrameNanos == 0L) parallelLayout(true) else null)
         updateSplitDivider()
     }
@@ -2236,12 +2330,12 @@ class StageActivity : Activity() {
                 w.width.value.toFloat(), w.height.value.toFloat(), w.canvasWidth, w.canvasHeight,
             )
         }
-        w.invalidateOutline()
+        w.syncOutline(dp(10f).toFloat())
     }
 
     private fun updateParallelDividers(geometry: ParallelLayout?) {
         updateParallelDropHighlight(geometry)
-        parallelDividers.update(geometry, displayedFractions(true))
+        parallelDividers.update(geometry, displayedFractions(true, parallelFractionsScratch))
     }
 
     private fun updateParallelDropHighlight(geometry: ParallelLayout?) {
@@ -2312,9 +2406,8 @@ class StageActivity : Activity() {
         var action = event.actionMasked
         if (action == MotionEvent.ACTION_DOWN) {
             if (window != null && (window.closing || slots.primaryCard(window.id))) return false
-            val origin = IntArray(2)
-            scene.getLocationOnScreen(origin)
-            val localY = event.rawY - origin[1]
+            scene.getLocationOnScreen(controlLocation)
+            val localY = event.rawY - controlLocation[1]
             if (localY < railTop() || localY > railBottom()) return false
             touchedSide = window
             touchedAddCard = adding
@@ -2322,8 +2415,8 @@ class StageActivity : Activity() {
             gestureOffset = railOffset
             gestureWidth = if (window == null) 0f else target(slots.slotOf(window.id)).width()
             val decor = this@StageActivity.window.decorView
-            decor.getLocationOnScreen(origin)
-            gestureWindowLeft = origin[0].toFloat()
+            decor.getLocationOnScreen(controlLocation)
+            gestureWindowLeft = controlLocation[0].toFloat()
             gestureWindowRight = gestureWindowLeft + decor.width
             railGesture!!.begin(event.rawX, event.rawY)
             railDragArmed = false
@@ -2344,13 +2437,20 @@ class StageActivity : Activity() {
             val side = touchedSide
             if (railDragArmed && side != null) {
                 val progress = railGesture!!.mergeProgress(railWidth(), style.railRight)
-                for (member in cardMembers(side)) {
-                    member.sweep.snap(railGesture!!.dx.toDouble())
-                    member.sweepY.snap(railGesture!!.dy.toDouble())
-                    val card = slots.card(member.id)
-                    val flatGroup = card?.effectiveFreeform() == true
+                val sideCard = slots.card(side.id)
+                if (sideCard != null) {
+                    val flatGroup = sideCard.effectiveFreeform()
                     val tilt = if (flatGroup) 0f else sideTilt()
-                    member.tilt.snap((tilt * (1 - progress)).toDouble())
+                    val targetTilt = (tilt * (1 - progress)).toDouble()
+                    val dx = railGesture!!.dx.toDouble()
+                    val dy = railGesture!!.dy.toDouble()
+                    for (i in windows.indices) {
+                        val member = windows[i]
+                        if (slots.card(member.id) !== sideCard) continue
+                        member.sweep.snap(dx)
+                        member.sweepY.snap(dy)
+                        member.tilt.snap(targetTilt)
+                    }
                 }
                 applyFrame()
                 return true
@@ -2360,9 +2460,16 @@ class StageActivity : Activity() {
                 railOffset = gestureOffset - railGesture!!.dy
                 arrange(false)
             } else if (railGesture!!.axis == RailGesture.HORIZONTAL && side != null) {
-                for (member in cardMembers(side)) {
-                    member.sweep.snap(railGesture!!.dx.toDouble())
-                    member.translationZ = dp(22f).toFloat()
+                val sideCard = slots.card(side.id)
+                if (sideCard != null) {
+                    val dx = railGesture!!.dx.toDouble()
+                    val dragZ = dp(22f).toFloat()
+                    for (i in windows.indices) {
+                        val member = windows[i]
+                        if (slots.card(member.id) !== sideCard) continue
+                        member.sweep.snap(dx)
+                        member.translationZ = dragZ
+                    }
                 }
                 applyFrame()
             }
@@ -2378,9 +2485,8 @@ class StageActivity : Activity() {
                 touchedAddCard = false
                 if (dragged != null) {
                     val members = cardMembers(dragged)
-                    val origin = IntArray(2)
-                    scene.getLocationOnScreen(origin)
-                    val x = event.rawX - origin[0]
+                    scene.getLocationOnScreen(controlLocation)
+                    val x = event.rawX - controlLocation[0]
                     val drop = action == MotionEvent.ACTION_UP &&
                         (if (style.railRight) x < scene.width - railWidth() else x > railWidth())
                     if (drop) {
@@ -2554,12 +2660,12 @@ class StageActivity : Activity() {
                 setParallelControlsVisible(false)
             }
         }
-        return parallelEdgeGesture.dispatch(event, parallelEdgeAvailable()) { dispatchStageTouch(it) }
+        return parallelEdgeGesture.dispatch(event, parallelEdgeAvailable(), dispatchStageTouchPredicate)
     }
 
     private fun dispatchStageTouch(event: MotionEvent): Boolean {
         val gestures = touchGestures ?: return dispatchBackTouch(event)
-        return gestures.dispatch(event) { dispatchBackTouch(it) }
+        return gestures.dispatch(event, dispatchBackTouchPredicate)
     }
 
     private fun hitsControl(control: View?, x: Float, y: Float): Boolean {
@@ -2570,7 +2676,7 @@ class StageActivity : Activity() {
     }
 
     private fun dispatchBackTouch(event: MotionEvent): Boolean =
-        backGesture.dispatch(event) { super.dispatchTouchEvent(it) }
+        backGesture.dispatch(event, superDispatchTouchPredicate)
 
     private fun windowMenu() {
         val w = inputTarget()
@@ -4260,12 +4366,14 @@ class StageActivity : Activity() {
         }
     }
 
-    private fun currentCardBounds(w: AppWindow): StageLayout.Bounds {
+    private fun computeCardBounds(card: WorkspaceCard, out: FloatArray) {
         var left = Float.POSITIVE_INFINITY
         var top = Float.POSITIVE_INFINITY
         var right = Float.NEGATIVE_INFINITY
         var bottom = Float.NEGATIVE_INFINITY
-        for (member in cardMembers(w)) {
+        for (i in windows.indices) {
+            val member = windows[i]
+            if (slots.card(member.id) !== card) continue
             val x = (member.x.value + member.sweep.value).toFloat()
             val y = (member.y.value + member.sweepY.value).toFloat()
             left = min(left, x)
@@ -4273,7 +4381,20 @@ class StageActivity : Activity() {
             right = max(right, (x + member.width.value).toFloat())
             bottom = max(bottom, (y + member.height.value).toFloat())
         }
-        return StageLayout.Bounds(left, top, right, bottom)
+        out[0] = left
+        out[1] = top
+        out[2] = right
+        out[3] = bottom
+    }
+
+    private fun currentCardBounds(w: AppWindow): StageLayout.Bounds {
+        val card = slots.card(w.id)
+            ?: return StageLayout.Bounds(
+                Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY,
+                Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY,
+            )
+        computeCardBounds(card, groupBoundsScratch)
+        return StageLayout.Bounds(groupBoundsScratch[0], groupBoundsScratch[1], groupBoundsScratch[2], groupBoundsScratch[3])
     }
 
     private fun cardMembers(w: AppWindow): List<AppWindow> {
@@ -5087,7 +5208,7 @@ class StageActivity : Activity() {
             return
         }
         var window = byId(item.id)
-        if (item.id >= 0 && (dockCard(window) == null || window!!.available.not())) {
+        if (item.id >= 0 && (dockCard(window) == null || !window!!.available)) {
             dockDragOverlay.cancelBack()
             return
         }
@@ -5177,7 +5298,7 @@ class StageActivity : Activity() {
         if (action != android.view.DragEvent.ACTION_DROP) return true
         if (event.y > scene.height - dp(72f)) return false
         var window2 = window
-        if (local.id >= 0 && (dockCard(window2) == null || window2!!.available.not())) return false
+        if (local.id >= 0 && (dockCard(window2) == null || !window2!!.available)) return false
         val added = window2 == null
         if (added) {
             if (dockCatalog.get(local.component!!) { refreshDock() }.unavailable) return false
@@ -5643,10 +5764,9 @@ class StageActivity : Activity() {
             if (action == MotionEvent.ACTION_CANCEL) {
                 slots.place(w.id, original)
             } else if (!resize) {
-                val origin = IntArray(2)
-                scene.getLocationOnScreen(origin)
-                val x = e.rawX - origin[0]
-                val y = e.rawY - origin[1]
+                scene.getLocationOnScreen(controlLocation)
+                val x = e.rawX - controlLocation[0]
+                val y = e.rawY - controlLocation[1]
                 if (if (style.railRight) x > scene.width - railWidth() else x < railWidth()) {
                     var destination: AppWindow? = null
                     for (candidate in windows) {

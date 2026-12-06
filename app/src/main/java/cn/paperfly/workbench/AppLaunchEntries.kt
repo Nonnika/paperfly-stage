@@ -45,7 +45,7 @@ internal object AppLaunchEntries {
     fun label(packages: PackageManager, info: ActivityInfo): String {
         try {
             val label = info.loadLabel(packages)
-            if (label != null && label.isNotEmpty()) return label.toString()
+            if (label.isNotEmpty()) return label.toString()
         } catch (unavailable: RuntimeException) {
             // Label resources can change while an app is updating.
         }

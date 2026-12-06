@@ -32,6 +32,7 @@ internal class StageControls(
     private val menuLabel: TextView
     private val chromeDescendantFocusability = descendantFocusability
     private var chromeInteractive = true
+    private var currentAppName: String? = null
 
     init {
         strip = LinearLayout(c)
@@ -108,6 +109,8 @@ internal class StageControls(
         chromeInteractive && super.dispatchGenericMotionEvent(event)
 
     fun appName(name: String) {
+        if (currentAppName == name) return
+        currentAppName = name
         menuButton.contentDescription = context.getString(R.string.stage_menu_current_app, name)
         menuButton.tooltipText = context.getString(R.string.stage_menu_tooltip, name)
     }

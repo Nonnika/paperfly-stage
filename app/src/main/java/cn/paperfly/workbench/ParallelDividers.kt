@@ -83,10 +83,12 @@ internal class ParallelDividers(context: Context, private val listener: Listener
     }
 
     fun update(layout: ParallelLayout?, columnFraction: Float, rowFraction: Float, trailingRowFraction: Float) {
+        if (layout == null && this.layout == null && visibility == GONE) return
         update(layout, floatArrayOf(columnFraction, rowFraction, trailingRowFraction, 2f / 3f, 2f / 3f))
     }
 
     fun update(layout: ParallelLayout?, fractions: FloatArray) {
+        if (layout == null && this.layout == null && visibility == GONE) return
         this.layout = layout
         columns.position(fractions[Axis.COLUMNS.ordinal])
         rows.position(fractions[Axis.ROWS.ordinal])
@@ -99,14 +101,22 @@ internal class ParallelDividers(context: Context, private val listener: Listener
     }
 
     fun showDropTarget(bounds: StageLayout.Bounds?, label: String?) {
+        if (sameBounds(dropTarget, bounds) && dropLabel == label) return
         dropTarget = bounds
         dropLabel = label
         invalidate()
     }
 
     fun showAddTarget(bounds: StageLayout.Bounds?) {
+        if (sameBounds(addTarget, bounds)) return
         addTarget = bounds
         invalidate()
+    }
+
+    private fun sameBounds(a: StageLayout.Bounds?, b: StageLayout.Bounds?): Boolean {
+        if (a === b) return true
+        if (a == null || b == null) return false
+        return a.left == b.left && a.top == b.top && a.right == b.right && a.bottom == b.bottom
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -202,7 +212,7 @@ internal class ParallelDividers(context: Context, private val listener: Listener
         fun position(fraction: Float) {
             val hit = layout?.dividerHit(axis)
             if (hit == null) {
-                visibility = GONE
+                if (visibility != GONE) visibility = GONE
                 return
             }
             val width = ceil(hit.width().toDouble()).toInt()
@@ -210,7 +220,13 @@ internal class ParallelDividers(context: Context, private val listener: Listener
             val x = hit.left
             val y = hit.top
             val draw = layout!!.divider(axis)!!
-            gutter.set(draw.left - x, draw.top - y, draw.right - x, draw.bottom - y)
+            val gl = draw.left - x
+            val gt = draw.top - y
+            val gr = draw.right - x
+            val gb = draw.bottom - y
+            val gutterChanged = visibility != VISIBLE || gutter.left != gl || gutter.top != gt ||
+                gutter.right != gr || gutter.bottom != gb
+            if (gutterChanged) gutter.set(gl, gt, gr, gb)
             center = if (column) x + gutter.centerX() else y + gutter.centerY()
             val params = layoutParams as LayoutParams
             if (params.width != width || params.height != height) {
@@ -218,10 +234,10 @@ internal class ParallelDividers(context: Context, private val listener: Listener
                 params.height = height
                 layoutParams = params
             }
-            translationX = x
-            translationY = y
-            visibility = VISIBLE
-            invalidate()
+            if (translationX != x) translationX = x
+            if (translationY != y) translationY = y
+            if (visibility != VISIBLE) visibility = VISIBLE
+            if (gutterChanged) invalidate()
             val nextPercentage = (ParallelLayout.clampFraction(fraction) * 100).roundToInt()
             if (percentage != nextPercentage) {
                 percentage = nextPercentage

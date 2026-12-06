@@ -69,7 +69,7 @@ internal object LiveWindowActivity {
         if (operation == null) return Result(false, "画布调整操作不可用")
         val owned = HashMap<Int, Window>()
         for (window in windows) {
-            if (window == null || owned.put(window.displayId(), window) != null) {
+            if (owned.put(window.displayId(), window) != null) {
                 return Result(false, "自有显示器状态无效")
             }
         }
@@ -106,7 +106,7 @@ internal object LiveWindowActivity {
         if (displayIds == null || displayIds.isEmpty()) return Result(false, "显示器列表不能为空")
         val owned = HashMap<Int, Window>()
         for (window in windows) {
-            if (window == null || owned.put(window.displayId(), window) != null) {
+            if (owned.put(window.displayId(), window) != null) {
                 return Result(false, "自有显示器状态无效")
             }
         }
@@ -129,7 +129,7 @@ internal object LiveWindowActivity {
         val populated = LinkedHashSet<Int>()
         if (snapshot != null) {
             for (task in snapshot) {
-                if (task == null || !requested.contains(task.display)) continue
+                if (!requested.contains(task.display)) continue
                 val owner = owned.getValue(task.display)
                 if (task.id < 0 || task.token == null) return Result(false, "显示器根任务身份无效：" + task.display)
                 if (task.user != owner.userId()) return Result(false, "显示器根任务用户不匹配：" + task.display)

@@ -161,6 +161,7 @@ internal class ParallelWindowControls(context: Context, private val actions: Act
     }
 
     fun update(layout: ParallelLayout?, cardIds: List<String>, names: List<String>, show: Boolean, focused: Int) {
+        if (layout == null && this.layout == null && visibility == GONE && !picking && !dragging) return
         this.layout = layout
         this.cardIds = cardIds
         this.names = names
@@ -192,8 +193,9 @@ internal class ParallelWindowControls(context: Context, private val actions: Act
             if (showBar) {
                 bar.translationX = tile.left + (tile.width() - barW) / 2f
                 bar.translationY = tile.top + topMargin
-                bar.contentDescription = "操作或拖动 $name"
-                bar.tooltipText = "轻点操作 · 拖动交换位置"
+                val desc = "操作或拖动 $name"
+                if (desc != bar.contentDescription) bar.contentDescription = desc
+                if ("轻点操作 · 拖动交换位置" != bar.tooltipText) bar.tooltipText = "轻点操作 · 拖动交换位置"
             }
             if (showPick) {
                 val lp = target.layoutParams as LayoutParams
@@ -206,21 +208,24 @@ internal class ParallelWindowControls(context: Context, private val actions: Act
                 }
                 target.translationX = tile.left
                 target.translationY = tile.top
-                slotBadges[index]!!.text = "替换 $name"
-                target.contentDescription = "替换 $name"
+                val replaceLabel = "替换 $name"
+                val badge = slotBadges[index]!!
+                if (!replaceLabel.contentEquals(badge.text)) badge.text = replaceLabel
+                if (replaceLabel != target.contentDescription) target.contentDescription = replaceLabel
             }
         }
         invalidate()
     }
 
+    private val hitLocation = IntArray(2)
+
     fun hitsAction(x: Float, y: Float): Boolean {
         if (picking || dragging) return true
-        val location = IntArray(2)
         for (bar in grabbers) {
             if (bar == null || !bar.isShown) continue
-            bar.getLocationOnScreen(location)
-            if (x >= location[0] && x < location[0] + bar.width &&
-                y >= location[1] && y < location[1] + bar.height
+            bar.getLocationOnScreen(hitLocation)
+            if (x >= hitLocation[0] && x < hitLocation[0] + bar.width &&
+                y >= hitLocation[1] && y < hitLocation[1] + bar.height
             ) {
                 return true
             }

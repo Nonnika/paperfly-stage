@@ -14,6 +14,7 @@ internal class StageTouchGestures(
     private val command: IntConsumer,
 ) {
     private val gesture = MultitouchGesture(64 * density)
+    private val centerOut = FloatArray(3)
     private var owned = false
     private var finished = false
 
@@ -72,6 +73,9 @@ internal class StageTouchGestures(
         y /= n
         var radius = 0f
         for (i in 0 until n) radius += hypot(event.getX(i) - x, event.getY(i) - y)
-        return floatArrayOf(x, y, radius / n)
+        centerOut[0] = x
+        centerOut[1] = y
+        centerOut[2] = radius / n
+        return centerOut
     }
 }

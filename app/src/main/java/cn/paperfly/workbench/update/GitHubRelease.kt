@@ -69,8 +69,8 @@ internal object GitHubRelease {
     private fun compare(first: java.util.regex.Matcher, second: java.util.regex.Matcher): Int {
         for (i in 1..3) {
             val result = Integer.compare(
-                Integer.parseInt(first.group(i)),
-                Integer.parseInt(second.group(i)),
+                Integer.parseInt(first.group(i) ?: "0"),
+                Integer.parseInt(second.group(i) ?: "0"),
             )
             if (result != 0) return result
         }

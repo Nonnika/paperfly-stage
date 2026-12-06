@@ -34,6 +34,7 @@ internal class StageBackGesture(
     private var callback: Any? = null
     private var consuming = false
     private var fallbackCommittedAt = 0L
+    private val windowOrigin = IntArray(2)
 
     init {
         val density = activity.resources.displayMetrics.density
@@ -78,7 +79,6 @@ internal class StageBackGesture(
     fun dispatch(event: MotionEvent, downstream: Predicate<MotionEvent>): Boolean {
         val action = event.actionMasked
         val decor = activity.window.decorView
-        val windowOrigin = IntArray(2)
         decor.getLocationOnScreen(windowOrigin)
         val x = event.rawX - windowOrigin[0]
         val y = event.rawY - windowOrigin[1]

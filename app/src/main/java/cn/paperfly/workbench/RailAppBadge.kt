@@ -17,6 +17,7 @@ internal class RailAppBadge(context: Context) : FrameLayout(context) {
     val icon: ImageView
     private val count: TextView
     private var name = ""
+    private var memberCount = -1
     private var paused = false
 
     init {
@@ -55,7 +56,9 @@ internal class RailAppBadge(context: Context) : FrameLayout(context) {
     }
 
     fun describe(name: String, members: Int) {
+        if (this.name == name && this.memberCount == members) return
         this.name = name
+        this.memberCount = members
         updateDescription()
         tooltipText = name
         count.visibility = if (members > 1) View.VISIBLE else View.GONE

@@ -47,6 +47,14 @@ internal class SplitDivider(context: Context, private val actions: Actions) : Fr
 
     fun configure(value: WorkspaceCard, area: StageLayout.Bounds, across: Boolean, spacing: Float) {
         val current = card
+        if (!dragging() && current != null && value.id == current.id && value.apps == current.apps &&
+            value.weights == current.weights && across == horizontal && gap == spacing &&
+            bounds != null && bounds!!.left == area.left && bounds!!.top == area.top &&
+            bounds!!.right == area.right && bounds!!.bottom == area.bottom &&
+            handles.size == value.apps.size - 1
+        ) {
+            return
+        }
         if (dragging() && (current == null || value.id != current.id || value.apps != current.apps ||
                 value.weights != current.weights || across != horizontal ||
                 bounds?.left != area.left || bounds?.top != area.top ||

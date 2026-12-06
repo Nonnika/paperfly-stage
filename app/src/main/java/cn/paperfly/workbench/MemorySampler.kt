@@ -57,7 +57,7 @@ internal object MemorySampler {
                 var kb = if (fresh.ok()) PssParser.totalKb(fresh.output) else -1L
                 if (kb <= 0) {
                     if (infos == null) infos = am.getProcessMemoryInfo(pids)
-                    kb = if (i < infos!!.size && infos!![i] != null) infos!![i].totalPss.toLong() else 0L
+                    kb = if (i < infos!!.size) infos!![i].totalPss.toLong() else 0L
                     cached = true
                 }
                 if (kb <= 0) {

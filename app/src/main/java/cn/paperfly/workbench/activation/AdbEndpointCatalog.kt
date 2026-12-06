@@ -74,7 +74,7 @@ internal class AdbEndpointCatalog {
         for ((key, entry) in services) {
             if (!key.startsWith(prefix)) continue
             if (pairing) {
-                if (entry.ports.isNotEmpty()) ports.add(entry.ports.peekFirst())
+                entry.ports.peekFirst()?.let { ports.add(it) }
             } else {
                 ports.addAll(entry.ports)
             }

@@ -26,18 +26,30 @@ internal class StageMotion(value: Double) {
     fun moving(): Boolean = value != target || velocity != 0.0
 
     fun step(seconds: Double): Boolean {
-        val dt = maxOf(0.0, minOf(.05, seconds))
-        val omega = 26.0
+        if (value == target && velocity == 0.0) return false
+        val dt = clampDt(seconds)
+        return stepWithDecay(dt, decayFor(dt))
+    }
+
+    fun stepWithDecay(clampedDt: Double, decay: Double): Boolean {
+        if (value == target && velocity == 0.0) return false
         val error = value - target
-        val temp = (velocity + omega * error) * dt
-        val decay = exp(-omega * dt)
+        val temp = (velocity + OMEGA * error) * clampedDt
         value = target + (error + temp) * decay
-        velocity = (velocity - omega * temp) * decay
+        velocity = (velocity - OMEGA * temp) * decay
         if (abs(value - target) < .2 && abs(velocity) < 3) {
             value = target
             velocity = 0.0
             return false
         }
         return true
+    }
+
+    companion object {
+        const val OMEGA = 26.0
+
+        fun clampDt(seconds: Double): Double = maxOf(0.0, minOf(.05, seconds))
+
+        fun decayFor(clampedDt: Double): Double = exp(-OMEGA * clampedDt)
     }
 }

@@ -29,12 +29,14 @@ internal class RecentTaskAccess(private val context: Context, ownerUid: Int) {
         return slice.javaClass.getMethod("getList").invoke(slice) as List<ActivityManager.RecentTaskInfo>
     }
 
-    private fun eligible(task: ActivityManager.RecentTaskInfo): Boolean =
-        number(task, "userId") == ownerUser && number(task, "displayId") == 0 &&
-            task.numActivities > 0 && task.baseActivity != null && task.baseIntent != null &&
-            !task.baseIntent.hasCategory(Intent.CATEGORY_HOME) &&
-            !task.baseActivity!!.packageName.equals("cn.paperfly.workbench") &&
-            !task.baseActivity!!.packageName.equals("com.android.systemui")
+    private fun eligible(task: ActivityManager.RecentTaskInfo): Boolean {
+        val base = task.baseActivity ?: return false
+        val baseIntent = task.baseIntent ?: return false
+        return number(task, "userId") == ownerUser && number(task, "displayId") == 0 &&
+            task.numActivities > 0 && !baseIntent.hasCategory(Intent.CATEGORY_HOME) &&
+            !base.packageName.equals("cn.paperfly.workbench") &&
+            !base.packageName.equals("com.android.systemui")
+    }
 
     fun applications(): Bundle {
         val result = Bundle()
