@@ -49,13 +49,13 @@ internal fun StageScreen.setFullscreen(value: Boolean) {
 
 internal fun StageScreen.cancelPresentationTouches() {
     dismissDockInteraction()
-    if (parallelUi.dragWindow != null) endParallelTileDrag(0f, 0f, false)
+    if (parallelUi.dragId != null) endParallelTileDrag(0f, 0f, false)
     parallelWindowControls.cancelSlotPick(false)
     cancelParallelResize()
     parallelEdgeGesture.cancel()
     backGesture.cancel()
     railGesture.tracking = false
-    railGesture.card = null
+    railGesture.cardId = null
     railGesture.dragArmed = false
     railGesture.dragDirect = false
     main.removeCallbacks(armRailDrag)

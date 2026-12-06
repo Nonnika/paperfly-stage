@@ -1,7 +1,6 @@
 package cn.paperfly.workbench.stage
 
 import cn.paperfly.workbench.model.WindowPlacement
-import cn.paperfly.workbench.stage.window.AppWindow
 
 /**
  * A freeform window being dragged or resized inside the scene.
@@ -10,14 +9,15 @@ import cn.paperfly.workbench.stage.window.AppWindow
  * started from, instead of the last preview frame.
  */
 internal class WindowDragState {
-    var window: AppWindow? = null
+    /** The card being moved, addressed by its window id so this state stays platform free. */
+    var windowId: Int? = null
     var original: WindowPlacement? = null
     var offsetX = 0f
     var offsetY = 0f
     var resizing = false
 
     fun clear() {
-        window = null
+        windowId = null
         original = null
         resizing = false
     }
@@ -31,7 +31,8 @@ internal class RailGestureState {
     /** Detector for tap vs drag on the rail; created once the window is attached. */
     var detector: RailGesture? = null
 
-    var card: AppWindow? = null
+    /** The rail card being pulled out, addressed by its window id. */
+    var cardId: Int? = null
     var tracking = false
     var dragArmed = false
     var dragDirect = false
@@ -42,7 +43,7 @@ internal class RailGestureState {
     var windowRight = 0f
 
     fun clearTracking() {
-        card = null
+        cardId = null
         tracking = false
         dragArmed = false
         dragDirect = false

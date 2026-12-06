@@ -212,7 +212,7 @@ internal fun StageScreen.stopAnimation() {
 }
 
 internal fun StageScreen.applyFrame() {
-    if (splitPreview != null || railGesture.tracking || windowDrag.window != null || parallelMode()) portraitHint.hide()
+    if (splitPreview != null || railGesture.tracking || windowDrag.windowId != null || parallelMode()) portraitHint.hide()
     if (parallelMode()) {
         applyParallelFrame()
         return

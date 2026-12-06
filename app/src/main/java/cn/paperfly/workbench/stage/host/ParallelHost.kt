@@ -98,7 +98,7 @@ internal fun StageScreen.beginParallelTileDrag(cardId: String, rawX: Float, rawY
     for (item in windows) item.cancelTouch()
     val geometry = parallelLayout(false)
     val origin = windowTarget(w, geometry) ?: return
-    parallelUi.dragWindow = w
+    parallelUi.dragId = w.id
     parallelUi.dragCardId = cardId
     parallelUi.dragStartX = rawX
     parallelUi.dragStartY = rawY
@@ -112,7 +112,7 @@ internal fun StageScreen.beginParallelTileDrag(cardId: String, rawX: Float, rawY
 }
 
 internal fun StageScreen.moveParallelTileDrag(rawX: Float, rawY: Float) {
-    val w = parallelUi.dragWindow ?: return
+    val w = parallelUi.dragId?.let { id -> windows.firstOrNull { it.id == id } } ?: return
     val origin = parallelUi.dragOrigin ?: return
     val scale = .92f
     val scaledW = origin.width() * scale
@@ -135,10 +135,10 @@ internal fun StageScreen.moveParallelTileDrag(rawX: Float, rawY: Float) {
 }
 
 internal fun StageScreen.endParallelTileDrag(rawX: Float, rawY: Float, commit: Boolean) {
-    val w = parallelUi.dragWindow
+    val w = parallelUi.dragId
     val sourceCardId = parallelUi.dragCardId
     val destination = parallelUi.dropTargetCardId
-    parallelUi.dragWindow = null
+    parallelUi.dragId = null
     parallelUi.dragCardId = null
     parallelUi.dragOrigin = null
     parallelUi.dropSourceCardId = null
@@ -147,7 +147,7 @@ internal fun StageScreen.endParallelTileDrag(rawX: Float, rawY: Float, commit: B
     dock.setDragHidden(false)
     dockDragOverlay.clearImmediate()
     setParallelDropTarget(null)
-    w?.alpha = 1f
+    parallelUi.dragId?.let { id -> windows.firstOrNull { it.id == id } }?.alpha = 1f
     if (commit && sourceCardId != null && destination != null && destination != sourceCardId &&
         parallelTiles.place(sourceCardId, destination)
     ) {
@@ -179,7 +179,7 @@ internal fun StageScreen.onParallelModeChanged() {
     parallelUi.dropTargetCardId = null
     parallelUi.dropSourceCardId = null
     parallelUi.insertPreviewSlot = -1
-    parallelUi.focused = null
+    parallelUi.focusedId = null
     parallelTiles.clear()
     if (parallelMode()) {
         syncParallelTiles()
@@ -194,8 +194,8 @@ internal fun StageScreen.onParallelModeChanged() {
 }
 
 internal fun StageScreen.focusedParallelCardId(): String? {
-    val focus = parallelUi.focused
-    val card = slots.card(if (focus == null) slots.primary() else focus.id)
+    val focus = parallelUi.focusedId
+    val card = slots.card(focus ?: slots.primary())
     return parallelTiles.replacementTarget(card?.id)
 }
 
@@ -276,11 +276,11 @@ internal fun StageScreen.commitParallelSelection(selected: ParallelSelection) {
 }
 
 internal fun StageScreen.focusParallelWindow(w: AppWindow) {
-    if (parallelUi.focused === w) return
-    val previous = if (parallelUi.focused == null) inputTarget() else parallelUi.focused
+    if (parallelUi.focusedId == w.id) return
+    val previous = parallelUi.focusedId?.let { id -> windows.firstOrNull { it.id == id } } ?: inputTarget()
     keyboard.release(service, session)
     if (previous != null && previous !== w) previous.cancelTouch()
-    parallelUi.focused = w
+    parallelUi.focusedId = w.id
     refreshDock()
 }
 
@@ -353,7 +353,7 @@ internal fun StageScreen.applyParallelResizePreview() {
     val geometry = parallelLayout(true)
     for (i in windows.indices) {
         val w = windows[i]
-        if (w === parallelUi.dragWindow || parallelTile(w) < 0) continue
+        if (w.id == parallelUi.dragId || parallelTile(w) < 0) continue
         val pane = windowTarget(w, geometry) ?: continue
         if (w.x.value == pane.left.toDouble() && w.y.value == pane.top.toDouble() &&
             w.width.value == pane.width().toDouble() && w.height.value == pane.height().toDouble()
@@ -435,7 +435,7 @@ internal fun StageScreen.applyParallelFrame() {
             View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
         }
         if (w.importantForAccessibility != nextA11y) w.importantForAccessibility = nextA11y
-        if (w === parallelUi.dragWindow) {
+        if (w.id == parallelUi.dragId) {
             applyParallelWindowPose(w)
             continue
         }
@@ -538,7 +538,7 @@ internal fun StageScreen.syncParallelEdgeGesture() {
 internal fun StageScreen.previewParallelEdge(progress: Float) {
     parallelEdgeProgress = 0f
     val shown = parallelMode() && !presentation.parallelControlsVisible() &&
-        parallelUi.dragWindow == null && !parallelWindowControls.isPickingSlot()
+        parallelUi.dragId == null && !parallelWindowControls.isPickingSlot()
     parallelTools.visibility = if (shown) View.VISIBLE else View.GONE
     parallelTools.alpha = .92f
 }

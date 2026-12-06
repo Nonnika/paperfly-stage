@@ -27,7 +27,7 @@ internal fun StageScreen.portraitSceneSettled(): Boolean {
     val insets = scene.rootWindowInsets
     return started && !ending && !paused && !stopped && !externalPicker && !restoring && !animating &&
         lastFrameNanos == 0L && !resizing && !layoutDirty && !canvasSettling() && !railGesture.tracking &&
-        !dockDragging && windowDrag.window == null && splitPreview == null && !parallelMode() &&
+        !dockDragging && windowDrag.windowId == null && splitPreview == null && !parallelMode() &&
         (insets == null || !insets.isVisible(WindowInsets.Type.ime())) &&
         activeDialog?.isShowing != true && !dockPopover.isShowing()
 }

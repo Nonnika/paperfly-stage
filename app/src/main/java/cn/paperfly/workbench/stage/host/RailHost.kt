@@ -198,7 +198,7 @@ internal fun StageScreen.clampRail() {
 internal fun StageScreen.target(slot: Int): StageLayout.Bounds = layout().target(slot, railGesture.offset)
 
 internal fun StageScreen.beginRailDrag(direct: Boolean) {
-    val side = railGesture.card ?: return
+    val side = railGesture.cardId?.let { id -> windows.firstOrNull { it.id == id } } ?: return
     if (!railGesture.tracking || railGesture.dragArmed) return
     railGesture.dragArmed = true
     railGesture.dragDirect = direct
@@ -215,7 +215,7 @@ internal fun StageScreen.handleRailTouch(window: AppWindow?, event: MotionEvent)
         scene.getLocationOnScreen(controlLocation)
         val localY = event.rawY - controlLocation[1]
         if (localY < railTop() || localY > railBottom()) return false
-        railGesture.card = window
+        railGesture.cardId = window.id
         railGesture.tracking = true
         railGesture.gestureOffset = railGesture.offset
         railGesture.gestureWidth = target(slots.slotOf(window.id)).width()
@@ -233,13 +233,13 @@ internal fun StageScreen.handleRailTouch(window: AppWindow?, event: MotionEvent)
     if (!railGesture.tracking) return true
     if (action == MotionEvent.ACTION_POINTER_DOWN) action = MotionEvent.ACTION_CANCEL
     railGesture.detector!!.move(event.rawX, event.rawY)
-    if (action == MotionEvent.ACTION_MOVE && !railGesture.dragArmed && railGesture.card != null &&
+    if (action == MotionEvent.ACTION_MOVE && !railGesture.dragArmed && railGesture.cardId != null &&
         railGesture.detector!!.towardMain(style.railRight)
     ) {
         beginRailDrag(true)
     }
     if (action == MotionEvent.ACTION_MOVE) {
-        val side = railGesture.card
+        val side = railGesture.cardId?.let { id -> windows.firstOrNull { it.id == id } }
         if (railGesture.dragArmed && side != null) {
             val progress = railGesture.detector!!.mergeProgress(railWidth(), style.railRight)
             val sideCard = slots.card(side.id)
@@ -281,12 +281,12 @@ internal fun StageScreen.handleRailTouch(window: AppWindow?, event: MotionEvent)
     } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
         main.removeCallbacks(armRailDrag)
         if (railGesture.dragArmed) {
-            val dragged = railGesture.card
+            val dragged = railGesture.cardId?.let { id -> windows.firstOrNull { it.id == id } }
             val direct = railGesture.dragDirect
             railGesture.dragArmed = false
             railGesture.dragDirect = false
             railGesture.tracking = false
-            railGesture.card = null
+            railGesture.cardId = null
             if (dragged != null) {
                 val members = cardMembers(dragged)
                 scene.getLocationOnScreen(controlLocation)
@@ -329,9 +329,9 @@ internal fun StageScreen.handleRailTouch(window: AppWindow?, event: MotionEvent)
             }
             return true
         }
-        val chosen = railGesture.card
+        val chosen = railGesture.cardId?.let { id -> windows.firstOrNull { it.id == id } }
         railGesture.tracking = false
-        railGesture.card = null
+        railGesture.cardId = null
         if (chosen != null) {
             if (action == MotionEvent.ACTION_UP &&
                 railGesture.detector!!.dismiss(railGesture.gestureWidth, dp(54f).toFloat(), railGesture.windowLeft, railGesture.windowRight)

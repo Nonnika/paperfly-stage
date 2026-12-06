@@ -102,7 +102,7 @@ internal fun StageScreen.handleTouch(w: AppWindow, event: MotionEvent): Boolean 
                 return true
             }
             pendingSelection = -1
-            if (parallelUi.focused !== w) {
+            if (parallelUi.focusedId != w.id) {
                 focusParallelWindow(w)
                 applyParallelFrame()
                 main.post { saveState() }
@@ -152,7 +152,7 @@ internal fun StageScreen.primary(): AppWindow? {
 internal fun StageScreen.inputTarget(): AppWindow? {
     val current = primary()
     if (!parallelMode()) return current
-    val focus = parallelUi.focused
+    val focus = parallelUi.focusedId?.let { id -> windows.firstOrNull { it.id == id } }
     if (focus != null && parallelTile(focus) >= 0) return if (parallelInputReady(focus)) focus else null
     if (parallelInputReady(current)) return current
     for (w in windows) if (parallelInputReady(w)) return w
@@ -363,13 +363,13 @@ internal fun StageScreen.dragWindow(w: AppWindow, e: MotionEvent, resize: Boolea
         if (!card.effectiveFreeform()) return
         select(w)
         w.cancelTouch()
-        windowDrag.window = w
+        windowDrag.windowId = w.id
         windowDrag.original = card.placements[w.windowId]
         windowDrag.offsetX = e.rawX
         windowDrag.offsetY = e.rawY
         return
     }
-    if (windowDrag.window !== w) return
+    if (windowDrag.windowId != w.id) return
     val original = windowDrag.original ?: return
     if (action == MotionEvent.ACTION_MOVE) {
         val area = target(0)
@@ -413,7 +413,7 @@ internal fun StageScreen.dragWindow(w: AppWindow, e: MotionEvent, resize: Boolea
                 layoutDirty = true
             }
         }
-        windowDrag.window = null
+        windowDrag.windowId = null
         windowDrag.original = null
         if (resize || layoutDirty) {
             layoutDirty = true

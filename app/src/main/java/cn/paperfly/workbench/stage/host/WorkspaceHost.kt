@@ -198,9 +198,9 @@ internal fun StageScreen.applyDefinition(definition: WorkspaceDefinition) {
     railGesture.offset = 0f
     dismissDockInteraction()
     parallelSelection = null
-    if (parallelUi.focused != null) {
+    if (parallelUi.focusedId != null) {
         keyboard.release(service, session)
-        parallelUi.focused = null
+        parallelUi.focusedId = null
     }
     parallelTiles.clear()
     activeDialog?.dismiss()

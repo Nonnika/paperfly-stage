@@ -65,7 +65,7 @@ internal fun StageScreen.resizeCanvas(
     density = size.density
     if (wholeScene) {
         railGesture.tracking = false
-        railGesture.card = null
+        railGesture.cardId = null
         if (!liveReflow && !animate) stopAnimation()
     }
     val changedWindows = ArrayList<AppWindow>()

@@ -279,7 +279,7 @@ internal class StageScreen(
     var dockRailDragDirect = false
     var dockDragging = false
     val armRailDrag = Runnable {
-        if (railGesture.tracking && railGesture.card != null && railGesture.detector?.tap() == true) {
+        if (railGesture.tracking && railGesture.cardId != null && railGesture.detector?.tap() == true) {
             beginRailDrag(false)
             notice("拖到主区域加入当前组")
         }
@@ -436,7 +436,7 @@ internal class StageScreen(
         main.removeCallbacks(memoryTick)
         if (!ending && !externalPicker && !host.isChangingConfigurations) {
             railGesture.tracking = false
-            railGesture.card = null
+            railGesture.cardId = null
             railGesture.dragArmed = false
             railGesture.dragDirect = false
             main.removeCallbacks(armRailDrag)

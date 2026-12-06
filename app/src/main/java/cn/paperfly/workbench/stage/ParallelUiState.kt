@@ -1,7 +1,5 @@
 package cn.paperfly.workbench.stage
 
-import cn.paperfly.workbench.stage.window.AppWindow
-
 /**
  * Everything the parallel (multi-window grid) mode remembers between frames.
  *
@@ -11,11 +9,14 @@ import cn.paperfly.workbench.stage.window.AppWindow
  * others.
  */
 internal class ParallelUiState {
-    /** Which card currently owns keyboard/input focus in the grid, if any. */
-    var focused: AppWindow? = null
+    /**
+ * Which card currently owns keyboard/input focus in the grid, if any. Cards are opaque ids here so
+ * this state stays testable on the JVM; the scene maps them to its window views.
+ */
+    var focusedId: Int? = null
 
     /** A card waiting to be placed: chosen from the picker, or added by a Dock drop. */
-    var selection: AppWindow? = null
+    var selectionId: Int? = null
     var selectionTargetCardId: String? = null
     var selectionIsDrop: Boolean = false
     var selectionAddedForDrop: Boolean = false
@@ -35,7 +36,7 @@ internal class ParallelUiState {
     var dropDebug = ""
 
     /** The tile drag in progress (moving a card between grid slots). */
-    var dragWindow: AppWindow? = null
+    var dragId: Int? = null
     var dragCardId: String? = null
     var dragStartX = 0f
     var dragStartY = 0f
@@ -46,7 +47,7 @@ internal class ParallelUiState {
     var layoutChanged = false
 
     fun cancelSelection() {
-        selection = null
+        selectionId = null
         selectionTargetCardId = null
         selectionIsDrop = false
         selectionAddedForDrop = false
@@ -60,7 +61,7 @@ internal class ParallelUiState {
     }
 
     fun cancelTileDrag() {
-        dragWindow = null
+        dragId = null
         dragCardId = null
         dragOrigin = null
         insertPreviewSlot = -1
