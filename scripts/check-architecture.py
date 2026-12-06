@@ -10,36 +10,46 @@ android_storage = {
     'android.content.Context', 'android.content.SharedPreferences', 'android.util.AtomicFile',
     'android.os.Handler', 'android.os.Looper',
 }
-for path in sorted(root.rglob('*.java')):
+for path in sorted(list(root.rglob('*.java')) + list(root.rglob('*.kt'))):
     rel = path.relative_to(root)
-    imports = re.findall(r'^import\s+([\w.]+);', path.read_text(), re.MULTILINE)
+    text = path.read_text()
+    imports = re.findall(r'^import\s+([\w.]+);?', text, re.MULTILINE)
     for dependency in imports:
         if dependency.startswith('rikka.shizuku.') and rel.parts[0] != 'activation':
             errors.append(f'{rel}: Shizuku SDK is only allowed in activation/')
         if rel.parts[0] == 'model':
-            allowed = dependency.startswith(('java.', 'cn.paperfly.workbench.model.'))
+            allowed = dependency.startswith(('java.', 'kotlin.', 'cn.paperfly.workbench.model.'))
         elif rel.parts[0] == 'data':
-            allowed = dependency.startswith(('java.', 'org.json.', 'cn.paperfly.workbench.model.',
+            allowed = dependency.startswith(('java.', 'kotlin.', 'org.json.', 'cn.paperfly.workbench.model.',
                                               'cn.paperfly.workbench.data.')) or dependency in android_storage
-        elif path.name in {'StageLayout.java', 'StagePresentation.java', 'CardSession.java', 'PaneLayout.java', 'WindowLoadQueue.java', 'WindowCanvasPolicy.java', 'TaskHandoff.java', 'TaskRestore.java', 'EntryRoute.java', 'AdbEndpointIdentity.java', 'AdbEndpointCatalog.java', 'AdbPrerequisites.java', 'RootActivationPolicy.java', 'DockModel.java', 'MultitouchGesture.java', 'BridgeSource.java', 'ShizukuAccess.java'}:
-            allowed = dependency.startswith(('java.', 'cn.paperfly.workbench.model.'))
+        elif path.name in {'StageLayout.kt', 'StageLayout.java', 'StagePresentation.kt', 'StagePresentation.java', 'CardSession.kt', 'CardSession.java', 'PaneLayout.kt', 'PaneLayout.java', 'WindowLoadQueue.kt', 'WindowLoadQueue.java', 'WindowCanvasPolicy.kt', 'WindowCanvasPolicy.java', 'TaskHandoff.kt', 'TaskHandoff.java', 'TaskRestore.kt', 'TaskRestore.java', 'EntryRoute.kt', 'EntryRoute.java', 'AdbEndpointIdentity.kt', 'AdbEndpointIdentity.java', 'AdbEndpointCatalog.kt', 'AdbEndpointCatalog.java', 'AdbPrerequisites.kt', 'AdbPrerequisites.java', 'RootActivationPolicy.kt', 'RootActivationPolicy.java', 'DockModel.kt', 'DockModel.java', 'MultitouchGesture.kt', 'MultitouchGesture.java', 'BridgeSource.kt', 'BridgeSource.java', 'ShizukuAccess.kt', 'ShizukuAccess.java'}:
+            allowed = dependency.startswith(('java.', 'kotlin.', 'cn.paperfly.workbench.model.'))
         else:
             continue
         if not allowed:
             errors.append(f'{rel}: invalid layer dependency {dependency}')
 
-for name in ['MainActivity.java', 'StageActivity.java']:
-    text = (root / name).read_text()
+for name in ['MainActivity.kt', 'MainActivity.java', 'StageActivity.kt', 'StageActivity.java']:
+    path = root / name
+    if not path.exists():
+        continue
+    text = path.read_text()
     if re.search(r'\.(?:get|put)String\("components"', text):
         errors.append(f'{name}: legacy component storage bypasses WorkspaceRepository')
 
-main_text = (root / 'MainActivity.java').read_text()
-on_start = re.search(r'protected void onStart\(\)\{.*?\n    \}', main_text, re.DOTALL)
+main_path = root / 'MainActivity.kt'
+if not main_path.exists():
+    main_path = root / 'MainActivity.java'
+main_text = main_path.read_text()
+on_start = re.search(r'(?:protected void|override fun) onStart\(\)\s*\{.*?\n    \}', main_text, re.DOTALL)
 if on_start is not None and 'StageActivity.closeForLaunch()' in on_start.group(0):
-    errors.append('MainActivity.java: onStart must not close a retained Stage session')
-stage_text = (root / 'StageActivity.java').read_text()
-if re.search(r'onTrimMemory\(int level\)\{[^}]*TRIM_MEMORY_BACKGROUND', stage_text):
-    errors.append('StageActivity.java: ordinary background trim must not end the retained session')
+    errors.append('MainActivity: onStart must not close a retained Stage session')
+stage_path = root / 'StageActivity.kt'
+if not stage_path.exists():
+    stage_path = root / 'StageActivity.java'
+stage_text = stage_path.read_text()
+if re.search(r'onTrimMemory\((int|level: Int)\)\s*\{?[^}]*TRIM_MEMORY_BACKGROUND', stage_text):
+    errors.append('StageActivity: ordinary background trim must not end the retained session')
 
 manifest = (root.parents[3] / 'AndroidManifest.xml').read_text()
 main_activity = re.search(r'<activity\s+android:name="\.MainActivity"(.*?)</activity>', manifest, re.DOTALL)
