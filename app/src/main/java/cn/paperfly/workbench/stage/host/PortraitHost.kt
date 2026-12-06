@@ -6,7 +6,7 @@ import android.os.SystemClock
 import android.view.WindowInsets
 import android.widget.Toast
 import cn.paperfly.workbench.StageActivity
-import cn.paperfly.workbench.StageActivity.AppWindow
+import cn.paperfly.workbench.stage.window.AppWindow
 import cn.paperfly.workbench.StageActivity.Companion.PORTRAIT_PROBE_INTERVAL_MS
 import cn.paperfly.workbench.model.WorkspaceLibrary.PortraitChoice
 import cn.paperfly.workbench.stage.CanvasSize

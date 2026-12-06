@@ -6,7 +6,7 @@ import android.os.Build
 import android.view.View
 import cn.paperfly.workbench.R
 import cn.paperfly.workbench.StageActivity
-import cn.paperfly.workbench.StageActivity.AppWindow
+import cn.paperfly.workbench.stage.window.AppWindow
 import cn.paperfly.workbench.home.AppPanel
 import cn.paperfly.workbench.model.AppTarget
 import cn.paperfly.workbench.model.WorkspaceCard

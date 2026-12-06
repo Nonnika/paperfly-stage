@@ -4,7 +4,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.Toast
 import cn.paperfly.workbench.StageActivity
-import cn.paperfly.workbench.StageActivity.AppWindow
+import cn.paperfly.workbench.stage.window.AppWindow
 import cn.paperfly.workbench.home.ShortcutsPanel
 import cn.paperfly.workbench.live.MemorySamplingPolicy
 import cn.paperfly.workbench.model.WindowPlacement

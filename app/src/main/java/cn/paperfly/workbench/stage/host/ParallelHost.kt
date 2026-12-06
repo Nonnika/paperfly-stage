@@ -6,7 +6,7 @@ import android.animation.ValueAnimator
 import android.view.Choreographer
 import android.view.View
 import cn.paperfly.workbench.StageActivity
-import cn.paperfly.workbench.StageActivity.AppWindow
+import cn.paperfly.workbench.stage.window.AppWindow
 import cn.paperfly.workbench.StageActivity.ParallelSelection
 import cn.paperfly.workbench.model.AppTarget
 import cn.paperfly.workbench.stage.ParallelEdgeDrop

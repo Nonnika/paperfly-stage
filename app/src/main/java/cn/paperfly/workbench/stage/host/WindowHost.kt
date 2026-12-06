@@ -7,7 +7,7 @@ import android.os.SystemClock
 import android.widget.FrameLayout
 import android.widget.Toast
 import cn.paperfly.workbench.StageActivity
-import cn.paperfly.workbench.StageActivity.AppWindow
+import cn.paperfly.workbench.stage.window.AppWindow
 import cn.paperfly.workbench.home.AppLaunchEntries
 import cn.paperfly.workbench.home.AppPanel
 import cn.paperfly.workbench.model.AppTarget
@@ -98,7 +98,7 @@ internal fun StageActivity.addTarget(target: AppTarget): AppWindow? {
     val packages = packageManager
     val info = AppLaunchEntries.find(packages, name)
     val label = if (info == null) name.packageName + " · 暂不可用" else AppLaunchEntries.label(packages, info)
-    val w = AppWindow(nextId++, target, label)
+    val w = AppWindow(windowHost, nextId++, target, label)
     windows.add(w)
     draft?.addInstance(target)
     slots.add(w.id, target.id)

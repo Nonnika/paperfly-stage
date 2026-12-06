@@ -6,8 +6,8 @@ import android.os.RemoteException
 import android.widget.Toast
 import cn.paperfly.workbench.IWorkbenchService
 import cn.paperfly.workbench.StageActivity
-import cn.paperfly.workbench.StageActivity.AppWindow
-import cn.paperfly.workbench.StageActivity.CanvasUpdate
+import cn.paperfly.workbench.stage.window.AppWindow
+import cn.paperfly.workbench.stage.window.CanvasUpdate
 import cn.paperfly.workbench.StageActivity.Companion.INTERACTION_FRAME_GRACE_MS
 import cn.paperfly.workbench.StageActivity.Companion.LEGACY_FULLSCREEN_PREVIEW_GRACE_MS
 import cn.paperfly.workbench.live.LiveCanvasArea
@@ -92,7 +92,13 @@ internal fun StageActivity.resizeCanvas(
     val updates = ArrayList<CanvasUpdate>()
     for (w in changedWindows) {
         if (w.display < 0) continue
-        val update = CanvasUpdate(w, parallelTransition, fullscreenToggle)
+        val update = CanvasUpdate(
+            w, parallelTransition, fullscreenToggle,
+            splitResizing = splitCommitting && previewing(w),
+            previewing = previewing(w),
+            parallelMode = parallelMode(),
+            legacyFullscreenReversed = w.fullscreenPreview != null,
+        )
         if (update.legacyFullscreen) w.retainFullscreenFrame(update) else w.clearFullscreenPreview()
         if (update.fullscreenFrame && w.bufferEdge == 0) {
             // Let the display's resize traversal see the new buffer size while the View

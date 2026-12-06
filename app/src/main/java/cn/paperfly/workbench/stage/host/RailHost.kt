@@ -3,7 +3,7 @@ package cn.paperfly.workbench.stage.host
 import android.os.Bundle
 import android.view.MotionEvent
 import cn.paperfly.workbench.StageActivity
-import cn.paperfly.workbench.StageActivity.AppWindow
+import cn.paperfly.workbench.stage.window.AppWindow
 import cn.paperfly.workbench.StageActivity.Companion.active
 import cn.paperfly.workbench.stage.RailActivityPolicy
 import cn.paperfly.workbench.stage.RailGesture

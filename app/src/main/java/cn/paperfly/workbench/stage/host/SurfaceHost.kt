@@ -10,9 +10,9 @@ import android.widget.Toast
 import cn.paperfly.workbench.R
 import cn.paperfly.workbench.MainActivity
 import cn.paperfly.workbench.StageActivity
-import cn.paperfly.workbench.StageActivity.AppWindow
+import cn.paperfly.workbench.stage.window.AppWindow
 import cn.paperfly.workbench.StageActivity.Companion.PORTRAIT_PROBE_INTERVAL_MS
-import cn.paperfly.workbench.StageActivity.LoadRequest
+import cn.paperfly.workbench.stage.window.LoadRequest
 import cn.paperfly.workbench.bridge.BridgeState
 import cn.paperfly.workbench.home.AppCatalog
 import cn.paperfly.workbench.home.AppLaunchEntries
@@ -93,7 +93,7 @@ internal fun StageActivity.advanceLoads() {
         }
     }
     if (!paused && !resizing && !externalPicker && activeDialog?.isShowing != true) {
-        loads.next(now)?.start()
+        loads.next(now)?.start(windowLoadRunner())
     }
     scheduleLoads()
 }
