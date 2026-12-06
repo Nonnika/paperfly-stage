@@ -70,9 +70,9 @@ PURE_STAGE_FILES = {
     "CanvasSize.kt",
 }
 
-NO_ANDROID_DIRECTORIES = {"stage/domain", "stage/window"}
+NO_ANDROID_DIRECTORIES = {"stage/domain"}
 
-HELPER_CALLERS = ("bridge/", "live/", "stage/host/", "stage/window/")
+HELPER_CALLERS = ("bridge/", "live/", "stage/host/", "stage/")
 
 
 def check_layers() -> None:
