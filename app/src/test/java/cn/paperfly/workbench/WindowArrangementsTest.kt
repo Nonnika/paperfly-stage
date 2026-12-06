@@ -1,8 +1,10 @@
 package cn.paperfly.workbench
 
+import cn.paperfly.workbench.model.WindowArrangements
+import org.junit.Test
+
 import cn.paperfly.workbench.model.*
 import org.junit.Assert.*
-import org.junit.Test
 
 class WindowArrangementsTest {
     @Test

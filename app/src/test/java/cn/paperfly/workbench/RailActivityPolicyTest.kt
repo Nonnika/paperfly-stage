@@ -1,7 +1,9 @@
 package cn.paperfly.workbench
 
-import org.junit.Assert.*
+import cn.paperfly.workbench.stage.RailActivityPolicy
 import org.junit.Test
+
+import org.junit.Assert.*
 
 class RailActivityPolicyTest {
     private fun card(id: String, primary: Boolean, ready: Boolean, vararg displays: Int): RailActivityPolicy.Card =

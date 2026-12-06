@@ -1,8 +1,10 @@
 package cn.paperfly.workbench
 
 import android.content.ComponentName
-import org.junit.Assert.*
+import cn.paperfly.workbench.live.LiveTaskCompat
 import org.junit.Test
+
+import org.junit.Assert.*
 
 class LiveTaskCompatTest {
     @Test

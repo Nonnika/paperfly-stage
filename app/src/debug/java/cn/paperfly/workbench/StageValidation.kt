@@ -7,12 +7,13 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.TextureView
 import android.view.View
-import org.json.JSONObject
+import cn.paperfly.workbench.bridge.ActivationHost
 import java.io.BufferedReader
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.charset.StandardCharsets
+import org.json.JSONObject
 
 /** Offline device QA, armed only by a file in this debuggable app's private directory. No exported entry point. */
 internal class StageValidation private constructor(private val activity: StageActivity) {

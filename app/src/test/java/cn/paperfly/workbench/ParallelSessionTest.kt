@@ -1,5 +1,6 @@
 package cn.paperfly.workbench
 
+import cn.paperfly.workbench.stage.ParallelSession
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

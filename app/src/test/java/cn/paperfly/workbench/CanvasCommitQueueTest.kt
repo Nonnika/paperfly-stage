@@ -1,7 +1,10 @@
 package cn.paperfly.workbench
 
-import org.junit.Assert.*
+import cn.paperfly.workbench.stage.CanvasCommitQueue
+import cn.paperfly.workbench.stage.CanvasSize
 import org.junit.Test
+
+import org.junit.Assert.*
 
 class CanvasCommitQueueTest {
     @Test

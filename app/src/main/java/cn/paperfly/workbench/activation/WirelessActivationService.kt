@@ -85,8 +85,8 @@ class WirelessActivationService : Service(), WirelessActivation.Listener {
     }
 
     private fun notification(state: WirelessActivation.Snapshot): Notification {
-        val open = Intent(this, WirelessActivationActivity::class.java)
-            .putExtra(WirelessActivationActivity.RETURN_AFTER_ACTIVATION, true)
+        val open = Intent(this, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_OPEN_ACTIVATION, true)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val content = PendingIntent.getActivity(
             this, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,

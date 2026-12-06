@@ -11,14 +11,19 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.TextView
 import cn.paperfly.workbench.data.WorkspaceCodec
+import cn.paperfly.workbench.home.AppPanel
 import cn.paperfly.workbench.model.AppTarget
 import cn.paperfly.workbench.model.WorkspaceCard
 import cn.paperfly.workbench.model.WorkspaceDefinition
 import cn.paperfly.workbench.model.WorkspaceDraft
 import cn.paperfly.workbench.model.WorkspaceLibrary
 import cn.paperfly.workbench.model.WorkspaceStyle
-import org.json.JSONArray
-import org.json.JSONObject
+import cn.paperfly.workbench.stage.CardSession
+import cn.paperfly.workbench.stage.SplitDivider
+import cn.paperfly.workbench.stage.StageLayout
+import cn.paperfly.workbench.stage.StageMotion
+import cn.paperfly.workbench.ui.WorkbenchDialog
+import cn.paperfly.workbench.ui.WorkbenchUi
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -27,6 +32,8 @@ import java.util.Collections
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** Private finite regression: closes only existing split members, then restores this run's draft. */
 internal class WindowCloseValidation private constructor(private val activity: StageActivity) {
@@ -495,10 +502,10 @@ internal class WindowCloseValidation private constructor(private val activity: S
             later(800) {
                 controls("Split restored")
                 same("Swap back")
-                click(field(activity, "addCard") as View)
+                call("pickApp")
                 later(400) {
                     val panel = field(activity, "appPanel") as AppPanel
-                    require(panel.isShowing, "Sidebar trailing plus opens picker")
+                    require(panel.isShowing, "pickApp opens picker")
                     panel.dismiss()
                     later(400) {
                         same("Picker dismissal")

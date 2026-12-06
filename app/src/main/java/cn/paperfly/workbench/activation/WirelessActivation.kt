@@ -5,7 +5,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import cn.paperfly.workbench.ActivationHost
+import cn.paperfly.workbench.bridge.ActivationHost
 import io.github.muntashirakon.adb.AdbConnection
 import io.github.muntashirakon.adb.AdbPairingRequiredException
 import io.github.muntashirakon.adb.PairingConnectionCtx

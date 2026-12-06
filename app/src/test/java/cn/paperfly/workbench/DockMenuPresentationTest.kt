@@ -1,8 +1,10 @@
 package cn.paperfly.workbench
 
 import cn.paperfly.workbench.model.WorkspaceOptions
-import org.junit.Assert.*
+import cn.paperfly.workbench.stage.DockMenuPresentation
 import org.junit.Test
+
+import org.junit.Assert.*
 
 class DockMenuPresentationTest {
     @Test

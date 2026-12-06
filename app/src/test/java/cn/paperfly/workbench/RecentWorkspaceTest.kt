@@ -1,8 +1,14 @@
 package cn.paperfly.workbench
 
+import cn.paperfly.workbench.model.AppTarget
+import cn.paperfly.workbench.model.RecentWorkspace
+import cn.paperfly.workbench.model.WorkspaceCard
+import cn.paperfly.workbench.model.WorkspaceDefinition
+import cn.paperfly.workbench.model.WorkspaceStyle
+import org.junit.Test
+
 import cn.paperfly.workbench.model.*
 import org.junit.Assert.*
-import org.junit.Test
 
 class RecentWorkspaceTest {
     private fun previous(): WorkspaceDefinition = WorkspaceDefinition(

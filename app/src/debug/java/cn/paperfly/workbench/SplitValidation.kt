@@ -10,13 +10,18 @@ import android.view.ViewTreeObserver
 import cn.paperfly.workbench.model.WorkspaceCard
 import cn.paperfly.workbench.model.WorkspaceDefinition
 import cn.paperfly.workbench.model.WorkspaceDraft
-import org.json.JSONArray
-import org.json.JSONObject
+import cn.paperfly.workbench.stage.CardSession
+import cn.paperfly.workbench.stage.PaneLayout
+import cn.paperfly.workbench.stage.SplitDivider
+import cn.paperfly.workbench.stage.StageDock
+import cn.paperfly.workbench.stage.StageLayout
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 import kotlin.math.abs
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** Private, finite split-layout regression using the current scene, restored through its draft. */
 internal class SplitValidation private constructor(private val activity: StageActivity) {

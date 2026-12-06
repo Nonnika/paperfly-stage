@@ -1,8 +1,10 @@
 package cn.paperfly.workbench
 
-import org.junit.Assert.*
-import org.junit.Test
+import cn.paperfly.workbench.live.LivePower
 import java.util.function.IntPredicate
+import org.junit.Test
+
+import org.junit.Assert.*
 
 class LivePowerTest {
     private class Backend : LivePower.Backend {

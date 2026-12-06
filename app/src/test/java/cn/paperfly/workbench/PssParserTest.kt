@@ -1,7 +1,9 @@
 package cn.paperfly.workbench
 
-import org.junit.Assert.*
+import cn.paperfly.workbench.live.PssParser
 import org.junit.Test
+
+import org.junit.Assert.*
 
 class PssParserTest {
     @Test

@@ -1,5 +1,7 @@
 package cn.paperfly.workbench
 
+import cn.paperfly.workbench.home.AppCatalog
+import cn.paperfly.workbench.home.AppListOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

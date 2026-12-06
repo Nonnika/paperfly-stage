@@ -14,9 +14,9 @@ import android.os.Process
 import android.os.RemoteException
 import android.os.UserHandle
 import android.widget.Toast
-import cn.paperfly.workbench.ActivationHost
+import cn.paperfly.workbench.bridge.ActivationHost
 import cn.paperfly.workbench.BuildConfig
-import cn.paperfly.workbench.ShizukuWorkbenchService
+import cn.paperfly.workbench.bridge.ShizukuWorkbenchService
 import rikka.shizuku.Shizuku
 import java.util.LinkedHashSet
 import java.util.UUID
@@ -96,15 +96,42 @@ class ShizukuActivation private constructor(private val context: Context) {
         return available
     }
 
-    private fun availability(): State {
-        try {
-            context.packageManager.getPackageInfo(MANAGER_PACKAGE, 0)
-        } catch (absent: PackageManager.NameNotFoundException) {
-            return State.NOT_INSTALLED
+    fun installedManagerPackage(): String? {
+        for (pkg in MANAGER_PACKAGES) {
+            try {
+                context.packageManager.getPackageInfo(pkg, 0)
+                return pkg
+            } catch (_: PackageManager.NameNotFoundException) {
+            }
         }
+        return null
+    }
+
+    fun canRequestPermission(): Boolean = try {
+        Shizuku.pingBinder() && !Shizuku.isPreV11() && !Shizuku.shouldShowRequestPermissionRationale()
+    } catch (_: RuntimeException) {
+        false
+    }
+
+    fun autoEnabled(): Boolean = preferences.getBoolean("auto", true)
+
+    fun setAutoEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean("auto", enabled).apply()
+        publish()
+    }
+
+    fun refresh() {
+        failure = null
+        publish()
+    }
+
+    private fun availability(): State {
         if (!primaryUser()) return State.UNSUPPORTED
         return try {
-            if (!Shizuku.pingBinder()) return State.NOT_RUNNING
+            if (!Shizuku.pingBinder()) {
+                return if (installedManagerPackage() != null) State.NOT_RUNNING else State.NOT_INSTALLED
+            }
+            if (Shizuku.isPreV11()) return State.UNSUPPORTED
             if (!ShizukuAccess.supported(Shizuku.getVersion(), Shizuku.getUid(), Build.VERSION.SDK_INT, true)) {
                 return State.UNSUPPORTED
             }
@@ -114,21 +141,23 @@ class ShizukuActivation private constructor(private val context: Context) {
             }
             State.NEEDS_PERMISSION
         } catch (disconnected: RuntimeException) {
-            State.NOT_RUNNING
+            if (installedManagerPackage() != null) State.NOT_RUNNING else State.NOT_INSTALLED
         }
     }
 
     fun activate() {
         val current = state()
-        if (current == State.READY || current == State.FAILED || current == State.NEEDS_PERMISSION) {
-            if (!start(current == State.NEEDS_PERMISSION)) {
+        val needsRequest =
+            current == State.NEEDS_PERMISSION || (current == State.PERMISSION_DENIED && canRequestPermission())
+        if (current == State.READY || current == State.FAILED || needsRequest) {
+            if (!start(needsRequest)) {
                 Toast.makeText(context, "已有激活操作正在处理，请稍候", Toast.LENGTH_SHORT).show()
             }
         }
     }
 
     fun activateAutomatically(): Boolean =
-        preferences.getBoolean("auto", true) && state() == State.READY && start(false)
+        autoEnabled() && state() == State.READY && start(false)
 
     private fun start(requestPermission: Boolean): Boolean {
         if (!ActivationAttempt.acquire()) return false
@@ -137,9 +166,14 @@ class ShizukuActivation private constructor(private val context: Context) {
             ActivationAttempt.release()
             return false
         }
+        val shouldRequest = requestPermission || try {
+            Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED
+        } catch (_: RuntimeException) {
+            false
+        }
         binding = next
         failure = null
-        if (requestPermission) {
+        if (shouldRequest) {
             main.postDelayed(connectTimeout, 60000)
             try {
                 Shizuku.requestPermission(next.permissionRequest)
@@ -310,6 +344,7 @@ class ShizukuActivation private constructor(private val context: Context) {
 
     companion object {
         const val MANAGER_PACKAGE = "moe.shizuku.privileged.api"
+        val MANAGER_PACKAGES = listOf(MANAGER_PACKAGE, "roro.stellar.manager")
 
         @SuppressLint("StaticFieldLeak") // The singleton holds only the application Context.
         @Volatile

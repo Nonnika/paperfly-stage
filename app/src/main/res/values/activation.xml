@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="activation_shizuku_title">Shizuku 激活</string>
+    <string name="activation_shizuku_title">Shizuku 授权激活</string>
     <string name="activation_shizuku_method">激活方式：Shizuku</string>
-    <string name="activation_shizuku_not_running">请在 Shizuku 中启动服务，再返回此页。</string>
-    <string name="activation_shizuku_needs_permission">在 Shizuku 弹窗中授权开放工作台。</string>
-    <string name="activation_shizuku_permission_denied">Shizuku 授权未通过。请在 Shizuku 的授权管理中允许开放工作台，再返回此页。</string>
+    <string name="activation_shizuku_not_installed">未检测到 Shizuku / Stellar / Sui 服务。请先安装并启动服务，再点击重新检测。</string>
+    <string name="activation_shizuku_not_running">已安装管理器但服务尚未启动，请启动服务后返回此页。</string>
+    <string name="activation_shizuku_needs_permission">已检测到 Shizuku 服务，点击下方按钮在弹窗中授权开放工作台。</string>
+    <string name="activation_shizuku_permission_denied">Shizuku 授权未通过。可重新请求授权，或在管理器中允许开放工作台后返回此页。</string>
     <string name="activation_shizuku_unsupported">当前 Shizuku 服务不受支持。请检查 Shizuku 的版本和启动方式，或使用无线调试连接。</string>
     <string name="activation_shizuku_ready">Shizuku 已准备就绪。</string>
     <string name="activation_shizuku_connecting">正在处理连接，请稍候。</string>
@@ -13,10 +14,15 @@
     <string name="activation_shizuku_in_use">改用 Shizuku 前，请先断开当前连接。</string>
     <string name="activation_shizuku_busy">正在通过其他方式激活。</string>
     <string name="activation_shizuku_open">打开 Shizuku</string>
+    <string name="activation_shizuku_open_manager">打开管理器</string>
+    <string name="activation_shizuku_recheck">重新检测服务</string>
+    <string name="activation_shizuku_reauthorize">重新请求授权</string>
     <string name="activation_shizuku_open_unavailable">无法打开 Shizuku，请从系统桌面打开。</string>
     <string name="activation_shizuku_authorize">授权并激活</string>
     <string name="activation_shizuku_connect">使用 Shizuku 激活</string>
     <string name="activation_shizuku_retry">重试 Shizuku 连接</string>
+    <string name="activation_shizuku_auto">打开 App 时自动使用 Shizuku 激活</string>
+    <string name="activation_shizuku_auto_detail">已授权后生效。服务断开时，打开 App 即可自动通过 Shizuku 恢复。</string>
     <string name="activation_disconnect">断开连接</string>
     <string name="activation_disconnect_title">断开当前连接？</string>
     <string name="activation_disconnect_detail">断开连接会结束当前工作台会话。随后可以选择另一种激活方式。</string>

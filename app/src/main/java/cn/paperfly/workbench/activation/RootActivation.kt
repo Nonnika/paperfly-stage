@@ -9,7 +9,7 @@ import android.os.Looper
 import android.os.RemoteException
 import android.os.SystemClock
 import android.os.UserHandle
-import cn.paperfly.workbench.ActivationHost
+import cn.paperfly.workbench.bridge.ActivationHost
 import java.io.File
 import java.io.IOException
 import java.util.UUID

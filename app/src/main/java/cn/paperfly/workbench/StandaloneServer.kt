@@ -12,6 +12,9 @@ import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
+import cn.paperfly.workbench.bridge.PrivilegedServiceContext
+import cn.paperfly.workbench.bridge.StandaloneWatchPolicy
+import cn.paperfly.workbench.bridge.WorkbenchService
 import java.util.UUID
 
 /** Loaded from the installed APK by an authorized ADB shell or Root manager. */

@@ -1,12 +1,14 @@
 package cn.paperfly.workbench
 
-import cn.paperfly.workbench.ParallelLayout.Axis
-import cn.paperfly.workbench.ParallelLayout.Companion.PAIR_AUTO
-import cn.paperfly.workbench.ParallelLayout.Companion.PAIR_SIDE_BY_SIDE
-import cn.paperfly.workbench.ParallelLayout.Companion.PAIR_STACKED
 import cn.paperfly.workbench.model.AppTarget
 import cn.paperfly.workbench.model.WindowPlacement
 import cn.paperfly.workbench.model.WorkspaceCard
+import cn.paperfly.workbench.stage.ParallelLayout
+import cn.paperfly.workbench.stage.ParallelLayout.Axis
+import cn.paperfly.workbench.stage.ParallelLayout.Companion.PAIR_AUTO
+import cn.paperfly.workbench.stage.ParallelLayout.Companion.PAIR_SIDE_BY_SIDE
+import cn.paperfly.workbench.stage.ParallelLayout.Companion.PAIR_STACKED
+import cn.paperfly.workbench.stage.StageLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull

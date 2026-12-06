@@ -9,17 +9,21 @@ import android.view.View
 import android.view.ViewTreeObserver
 import cn.paperfly.workbench.data.WorkspaceCodec
 import cn.paperfly.workbench.model.AppTarget
+import cn.paperfly.workbench.model.WorkspaceCard
 import cn.paperfly.workbench.model.WorkspaceDefinition
 import cn.paperfly.workbench.model.WorkspaceDraft
 import cn.paperfly.workbench.model.WorkspaceLibrary
-import cn.paperfly.workbench.model.WorkspaceCard
-import org.json.JSONArray
-import org.json.JSONObject
+import cn.paperfly.workbench.stage.CardSession
+import cn.paperfly.workbench.stage.StageLayout
+import cn.paperfly.workbench.stage.StageMotion
+import cn.paperfly.workbench.ui.WorkbenchUi
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 import kotlin.math.abs
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** Private finite rail-drag regression, restored through the in-app draft after every run. */
 internal class RailMergeValidation(private val activity: StageActivity) {

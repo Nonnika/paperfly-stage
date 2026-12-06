@@ -1,7 +1,10 @@
 package cn.paperfly.workbench
 
-import org.junit.Assert.*
+import cn.paperfly.workbench.stage.ParallelDropFeedback
+import cn.paperfly.workbench.stage.StageLayout
 import org.junit.Test
+
+import org.junit.Assert.*
 
 class ParallelDropFeedbackTest {
     @Test

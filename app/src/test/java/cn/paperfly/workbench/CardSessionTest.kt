@@ -1,8 +1,17 @@
 package cn.paperfly.workbench
 
+import cn.paperfly.workbench.model.AppTarget
+import cn.paperfly.workbench.model.WorkspaceCard
+import cn.paperfly.workbench.model.WorkspaceDefinition
+import cn.paperfly.workbench.model.WorkspaceDraft
+import cn.paperfly.workbench.model.WorkspaceStyle
+import cn.paperfly.workbench.stage.CardSession
+import cn.paperfly.workbench.stage.PaneLayout
+import cn.paperfly.workbench.stage.StageLayout
+import org.junit.Test
+
 import cn.paperfly.workbench.model.*
 import org.junit.Assert.*
-import org.junit.Test
 
 class CardSessionTest {
     @Test

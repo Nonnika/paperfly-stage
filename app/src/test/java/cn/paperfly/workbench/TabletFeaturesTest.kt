@@ -1,11 +1,23 @@
 package cn.paperfly.workbench
 
+import cn.paperfly.workbench.data.WorkspaceCodec
+import cn.paperfly.workbench.data.WorkspaceRepository
+import cn.paperfly.workbench.data.WorkspaceStorage
+import cn.paperfly.workbench.model.AppTarget
+import cn.paperfly.workbench.model.WorkspaceCard
+import cn.paperfly.workbench.model.WorkspaceDefinition
+import cn.paperfly.workbench.model.WorkspaceDraft
+import cn.paperfly.workbench.model.WorkspaceLibrary
+import cn.paperfly.workbench.model.WorkspaceOptions
+import cn.paperfly.workbench.model.WorkspaceStyle
+import cn.paperfly.workbench.stage.DockModel
+import java.io.IOException
+import org.junit.Test
+
 import cn.paperfly.workbench.data.*
 import cn.paperfly.workbench.model.*
 import org.json.*
 import org.junit.Assert.*
-import org.junit.Test
-import java.io.IOException
 
 class TabletFeaturesTest {
     private class Disk : WorkspaceStorage {

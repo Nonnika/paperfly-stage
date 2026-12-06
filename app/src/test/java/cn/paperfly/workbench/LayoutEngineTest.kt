@@ -1,8 +1,10 @@
 package cn.paperfly.workbench
 
-import org.junit.Assert.*
-import org.junit.Test
+import cn.paperfly.workbench.stage.LayoutEngine
 import kotlin.math.abs
+import org.junit.Test
+
+import org.junit.Assert.*
 
 /** Checks layout properties instead of duplicating the placement algorithm. */
 class LayoutEngineTest {

@@ -17,10 +17,4 @@ class WorkbenchShizukuProvider : ShizukuProvider() {
         }
         throw SecurityException("Unexpected Shizuku handshake caller")
     }
-
-    companion object {
-        init {
-            disableAutomaticSuiInitialization()
-        }
-    }
 }

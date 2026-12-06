@@ -1,11 +1,19 @@
 package cn.paperfly.workbench.data
 
 import cn.paperfly.workbench.LegacyWorkspaceFixture
-import cn.paperfly.workbench.model.*
-import org.json.JSONObject
-import org.junit.Assert.*
-import org.junit.Test
+import cn.paperfly.workbench.model.AppTarget
+import cn.paperfly.workbench.model.WorkspaceCard
+import cn.paperfly.workbench.model.WorkspaceDefinition
+import cn.paperfly.workbench.model.WorkspaceDraft
+import cn.paperfly.workbench.model.WorkspaceLibrary
+import cn.paperfly.workbench.model.WorkspaceStyle
 import java.io.IOException
+import org.json.JSONObject
+import org.junit.Test
+
+import cn.paperfly.workbench.model.*
+
+import org.junit.Assert.*
 
 class WorkspaceRepositoryTest {
     private class Disk : WorkspaceStorage {

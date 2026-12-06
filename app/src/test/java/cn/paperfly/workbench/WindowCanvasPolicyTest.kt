@@ -1,7 +1,10 @@
 package cn.paperfly.workbench
 
-import org.junit.Assert.*
+import cn.paperfly.workbench.stage.CanvasSize
+import cn.paperfly.workbench.stage.WindowCanvasPolicy
 import org.junit.Test
+
+import org.junit.Assert.*
 
 class WindowCanvasPolicyTest {
     private val pane = CanvasSize.pane(1766, 1104, 360)

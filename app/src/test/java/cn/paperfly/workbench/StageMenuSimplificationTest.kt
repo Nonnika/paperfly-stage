@@ -7,8 +7,14 @@ import cn.paperfly.workbench.model.WorkspaceDefinition
 import cn.paperfly.workbench.model.WorkspaceLibrary
 import cn.paperfly.workbench.model.WorkspaceOptions
 import cn.paperfly.workbench.model.WorkspaceStyle
-import org.junit.Assert.*
+import cn.paperfly.workbench.stage.StageDock
+import cn.paperfly.workbench.stage.StageLayout
+import cn.paperfly.workbench.stage.StageMenu
+import cn.paperfly.workbench.stage.StagePresentation
+import cn.paperfly.workbench.stage.WindowChrome
 import org.junit.Test
+
+import org.junit.Assert.*
 
 class StageMenuSimplificationTest {
     @Test

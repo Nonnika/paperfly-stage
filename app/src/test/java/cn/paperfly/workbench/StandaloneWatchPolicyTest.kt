@@ -1,7 +1,9 @@
 package cn.paperfly.workbench
 
-import org.junit.Assert.*
+import cn.paperfly.workbench.bridge.StandaloneWatchPolicy
 import org.junit.Test
+
+import org.junit.Assert.*
 
 class StandaloneWatchPolicyTest {
     @Test

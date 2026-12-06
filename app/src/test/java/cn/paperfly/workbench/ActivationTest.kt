@@ -1,11 +1,13 @@
 package cn.paperfly.workbench
 
-import org.junit.Assert.*
-import org.junit.Test
+import cn.paperfly.workbench.bridge.Activation
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Paths
 import java.util.UUID
+import org.junit.Test
+
+import org.junit.Assert.*
 
 class ActivationTest {
     @Test

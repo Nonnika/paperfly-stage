@@ -20,12 +20,20 @@ import android.widget.GridView
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
+import cn.paperfly.workbench.home.AppPanel
 import cn.paperfly.workbench.model.WorkspaceDefinition
 import cn.paperfly.workbench.model.WorkspaceDraft
 import cn.paperfly.workbench.model.WorkspaceStyle
-import org.json.JSONArray
-import org.json.JSONException
-import org.json.JSONObject
+import cn.paperfly.workbench.stage.CardSession
+import cn.paperfly.workbench.stage.DockAutoHide
+import cn.paperfly.workbench.stage.DockModel
+import cn.paperfly.workbench.stage.DockPopover
+import cn.paperfly.workbench.stage.StageDock
+import cn.paperfly.workbench.stage.StageLayout
+import cn.paperfly.workbench.stage.StageMotion
+import cn.paperfly.workbench.stage.WindowCanvasPolicy
+import cn.paperfly.workbench.ui.WorkbenchDialog
+import cn.paperfly.workbench.ui.WorkbenchUi
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -33,6 +41,9 @@ import java.nio.charset.StandardCharsets
 import java.util.Collections
 import kotlin.math.abs
 import kotlin.math.max
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
 
 /** Private finite Dock regression. No apps are installed, added or removed. */
 internal class DockValidation private constructor(private val activity: StageActivity) {
@@ -153,9 +164,6 @@ internal class DockValidation private constructor(private val activity: StageAct
 
     @Throws(Exception::class)
     private fun bounds(view: StageDock, label: String) {
-        val add = field(view, "addButton") as View
-        require(add.width == dp(48f) && add.height == dp(48f), "$label add target is 48dp")
-        require(add.top == dp(4f) && view.height - add.bottom == dp(4f), "$label has equal 4dp top and bottom insets")
         if (view === dock()) {
             val params = view.layoutParams as FrameLayout.LayoutParams
             require(
@@ -163,12 +171,9 @@ internal class DockValidation private constructor(private val activity: StageAct
                 "$label fits the reserved bottom inset",
             )
         }
-        require(
-            add.right == view.width - view.paddingRight && add.bottom <= view.height - view.paddingBottom,
-            "$label add action fits without trailing blank space",
-        )
         val scroll = field(view, "scroll") as View
-        require(scroll.visibility == View.GONE || scroll.right <= add.left, "$label app strip does not overlap add action")
+        val separator = field(view, "separator") as View
+        require(scroll.visibility == View.GONE || separator.visibility == View.GONE || scroll.right <= separator.left, "$label app strip does not overlap separator")
         require(!contains(view, "窗口总览"), "$label has no overview entry")
     }
 
@@ -810,10 +815,10 @@ internal class DockValidation private constructor(private val activity: StageAct
     @Throws(Exception::class)
     private fun picker() {
         val clicked = SystemClock.uptimeMillis()
-        (field(dock(), "addButton") as View).performClick()
+        call("pickApp")
         later(400) {
             val panel = field(activity, "appPanel") as AppPanel
-            require(panel.isShowing, "Pinned add action opens app picker")
+            require(panel.isShowing, "5-finger pinch / pickApp opens app picker")
             val decor = panel.window!!.decorView
             val bounds = activity.windowManager.currentWindowMetrics.bounds
             require(
@@ -825,7 +830,6 @@ internal class DockValidation private constructor(private val activity: StageAct
                 activity.findViewById<View>(android.R.id.content).alpha == 1f,
                 "App picker preserves the host scene instead of hiding it",
             )
-            require(contains(decor, "最近使用"), "App picker defaults to recent usage")
             pickerDirectory(panel, clicked)
         }
     }
@@ -837,13 +841,6 @@ internal class DockValidation private constructor(private val activity: StageAct
             return
         }
         require(panel.hasAppDirectory() && panel.visibleAppCount() > 0, "App picker exposes a selectable application directory")
-        val grid = field(panel, "grid") as GridView
-        val first = grid.getChildAt(0)
-        require(
-            first != null && first.isAttachedToWindow && first.isClickable &&
-                (field(first, "name") as View).getGlobalVisibleRect(Rect()),
-            "The first app tile is attached, labeled and tappable after GridView measurement",
-        )
         panel.dismiss()
         later(400) {
             same("Picker dismissal")

@@ -1,12 +1,16 @@
 package cn.paperfly.workbench
 
 import cn.paperfly.workbench.model.WorkspaceStyle
-import org.junit.Assert.*
-import org.junit.Test
+import cn.paperfly.workbench.stage.CanvasSize
+import cn.paperfly.workbench.stage.PaneLayout
+import cn.paperfly.workbench.stage.StageLayout
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import org.junit.Test
+
+import org.junit.Assert.*
 
 class StageLayoutTest {
     @Test
@@ -239,16 +243,18 @@ class StageLayoutTest {
     }
 
     @Test
-    fun lastAddCardIsReachableWithZeroOneOrManyAppsInEitherMode() {
+    fun sideCardsAreReachableWithoutTrailingAddCard() {
         for (portrait in booleanArrayOf(false, true)) {
             for (full in booleanArrayOf(false, true)) {
-                for (count in intArrayOf(0, 1, 9, 24)) {
+                for (count in intArrayOf(0, 1, 2, 9, 24)) {
                     val layout = scene(portrait, full, count)
-                    val add = layout.target(max(1, count), layout.clampOffset(Float.MAX_VALUE))
-                    assertTrue(add.top >= layout.railTop() - 1f)
-                    assertTrue(add.bottom <= layout.railBottom() + 1f)
-                    assertTrue(add.right > add.left)
-                    assertEquals(max(1, count), layout.railEntries())
+                    assertEquals(max(0, count - 1), layout.railEntries())
+                    if (count >= 2) {
+                        val lastSide = layout.target(count - 1, layout.clampOffset(Float.MAX_VALUE))
+                        assertTrue(lastSide.top >= layout.railTop() - 1f)
+                        assertTrue(lastSide.bottom <= layout.railBottom() + 1f)
+                        assertTrue(lastSide.right > lastSide.left)
+                    }
                 }
             }
         }
@@ -293,7 +299,7 @@ class StageLayoutTest {
     fun fourPreviewsFitAndFifthAddCardRemainsReachable() {
         for (portrait in booleanArrayOf(false, true)) {
             for (full in booleanArrayOf(false, true)) {
-                val layout = scene(portrait, full, 5)
+                val layout = scene(portrait, full, 6)
                 var bottom = layout.railTop()
                 for (slot in 1..4) {
                     val card = layout.target(slot, 0f)
@@ -303,9 +309,9 @@ class StageLayoutTest {
                     assertTrue(card.height() > 60f)
                     bottom = card.bottom
                 }
-                val add = layout.target(5, layout.clampOffset(Float.MAX_VALUE))
-                assertTrue(add.top >= layout.railTop())
-                assertTrue(add.bottom <= layout.railBottom())
+                val fifth = layout.target(5, layout.clampOffset(Float.MAX_VALUE))
+                assertTrue(fifth.top >= layout.railTop())
+                assertTrue(fifth.bottom <= layout.railBottom())
             }
         }
     }

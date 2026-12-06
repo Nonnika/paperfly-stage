@@ -1,9 +1,12 @@
 package cn.paperfly.workbench
 
 import cn.paperfly.workbench.model.WorkspaceStyle
-import org.junit.Assert.*
-import org.junit.Test
+import cn.paperfly.workbench.stage.CanvasSize
+import cn.paperfly.workbench.stage.StageLayout
 import kotlin.math.roundToInt
+import org.junit.Test
+
+import org.junit.Assert.*
 
 class CanvasSizeTest {
     @Test

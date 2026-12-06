@@ -1,9 +1,10 @@
 package cn.paperfly.workbench
 
-import cn.paperfly.workbench.BridgeSource.NONE
-import cn.paperfly.workbench.BridgeSource.ROOT
-import cn.paperfly.workbench.BridgeSource.SHELL
-import cn.paperfly.workbench.BridgeSource.SHIZUKU
+import cn.paperfly.workbench.bridge.BridgeSource
+import cn.paperfly.workbench.bridge.BridgeSource.NONE
+import cn.paperfly.workbench.bridge.BridgeSource.ROOT
+import cn.paperfly.workbench.bridge.BridgeSource.SHELL
+import cn.paperfly.workbench.bridge.BridgeSource.SHIZUKU
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

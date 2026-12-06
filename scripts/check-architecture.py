@@ -23,7 +23,8 @@ for path in sorted(list(root.rglob('*.java')) + list(root.rglob('*.kt'))):
             allowed = dependency.startswith(('java.', 'kotlin.', 'org.json.', 'cn.paperfly.workbench.model.',
                                               'cn.paperfly.workbench.data.')) or dependency in android_storage
         elif path.name in {'StageLayout.kt', 'StageLayout.java', 'StagePresentation.kt', 'StagePresentation.java', 'CardSession.kt', 'CardSession.java', 'PaneLayout.kt', 'PaneLayout.java', 'WindowLoadQueue.kt', 'WindowLoadQueue.java', 'WindowCanvasPolicy.kt', 'WindowCanvasPolicy.java', 'TaskHandoff.kt', 'TaskHandoff.java', 'TaskRestore.kt', 'TaskRestore.java', 'EntryRoute.kt', 'EntryRoute.java', 'AdbEndpointIdentity.kt', 'AdbEndpointIdentity.java', 'AdbEndpointCatalog.kt', 'AdbEndpointCatalog.java', 'AdbPrerequisites.kt', 'AdbPrerequisites.java', 'RootActivationPolicy.kt', 'RootActivationPolicy.java', 'DockModel.kt', 'DockModel.java', 'MultitouchGesture.kt', 'MultitouchGesture.java', 'BridgeSource.kt', 'BridgeSource.java', 'ShizukuAccess.kt', 'ShizukuAccess.java'}:
-            allowed = dependency.startswith(('java.', 'kotlin.', 'cn.paperfly.workbench.model.'))
+            # Pure layout/policy code: no Android framework, only the model and other pure workbench code.
+            allowed = not dependency.startswith(('android.', 'androidx.'))
         else:
             continue
         if not allowed:

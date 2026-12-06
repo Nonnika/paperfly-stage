@@ -1,10 +1,12 @@
 package cn.paperfly.workbench
 
 import cn.paperfly.workbench.model.WorkspaceStyle
-import org.junit.Assert.*
-import org.junit.Test
+import cn.paperfly.workbench.stage.StageLayout
 import kotlin.math.cos
 import kotlin.math.sin
+import org.junit.Test
+
+import org.junit.Assert.*
 
 class StagePerspectiveTest {
     // Independent camera projection of the public View properties produced by the geometry policy.
@@ -92,7 +94,7 @@ class StagePerspectiveTest {
                     if (portrait) 2900 else 1764,
                     2.75f,
                     full,
-                    5,
+                    6,
                     WorkspaceStyle.DEFAULT,
                 )
                 for (slot in 1..5) {

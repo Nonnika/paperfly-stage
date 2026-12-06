@@ -1,7 +1,10 @@
 package cn.paperfly.workbench
 
-import org.junit.Assert.*
+import cn.paperfly.workbench.stage.StageMenuPresentation
+import cn.paperfly.workbench.ui.WorkbenchUi
 import org.junit.Test
+
+import org.junit.Assert.*
 
 class StageMenuPresentationTest {
     @Test

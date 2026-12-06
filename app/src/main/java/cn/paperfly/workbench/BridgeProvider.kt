@@ -8,6 +8,8 @@ import android.os.Binder
 import android.os.Bundle
 import android.os.IBinder
 import android.os.RemoteException
+import cn.paperfly.workbench.bridge.BridgeAccess
+import cn.paperfly.workbench.bridge.BridgeState
 
 /** Transfers one typed Binder from the user-activated shell process. Exposes no data or commands. */
 class BridgeProvider : ContentProvider() {

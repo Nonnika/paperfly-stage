@@ -1,7 +1,9 @@
 package cn.paperfly.workbench
 
-import org.junit.Assert.*
+import cn.paperfly.workbench.live.TaskRestore
 import org.junit.Test
+
+import org.junit.Assert.*
 
 class TaskRestoreTest {
     private class Backend : TaskRestore.Backend {

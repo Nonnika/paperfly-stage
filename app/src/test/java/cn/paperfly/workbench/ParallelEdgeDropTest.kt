@@ -1,7 +1,10 @@
 package cn.paperfly.workbench
 
-import org.junit.Assert.*
+import cn.paperfly.workbench.stage.ParallelEdgeDrop
+import cn.paperfly.workbench.stage.ParallelLayout
 import org.junit.Test
+
+import org.junit.Assert.*
 
 class ParallelEdgeDropTest {
     @Test

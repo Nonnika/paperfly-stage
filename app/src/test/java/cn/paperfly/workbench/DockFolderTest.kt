@@ -6,10 +6,12 @@ import cn.paperfly.workbench.data.WorkspaceStorage
 import cn.paperfly.workbench.model.DockEntry
 import cn.paperfly.workbench.model.WorkspaceLibrary
 import cn.paperfly.workbench.model.WorkspaceOptions
-import org.json.JSONObject
-import org.junit.Assert.*
-import org.junit.Test
+import cn.paperfly.workbench.stage.DockModel
 import java.io.IOException
+import org.json.JSONObject
+import org.junit.Test
+
+import org.junit.Assert.*
 
 class DockFolderTest {
     @Test

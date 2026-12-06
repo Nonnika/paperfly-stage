@@ -11,13 +11,15 @@ import cn.paperfly.workbench.model.AppTarget
 import cn.paperfly.workbench.model.WorkspaceDefinition
 import cn.paperfly.workbench.model.WorkspaceDraft
 import cn.paperfly.workbench.model.WorkspaceLibrary
-import org.json.JSONArray
-import org.json.JSONObject
+import cn.paperfly.workbench.stage.CardSession
+import cn.paperfly.workbench.stage.DockAutoHide
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** Finite QA armed only by a private debug file. External steps act on the disposable probe only. */
 internal class TabletValidation private constructor(private val activity: StageActivity) {

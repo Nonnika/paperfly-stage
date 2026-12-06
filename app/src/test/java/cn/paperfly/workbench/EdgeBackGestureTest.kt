@@ -1,7 +1,9 @@
 package cn.paperfly.workbench
 
-import org.junit.Assert.*
+import cn.paperfly.workbench.stage.EdgeBackGesture
 import org.junit.Test
+
+import org.junit.Assert.*
 
 class EdgeBackGestureTest {
     private fun gesture(): EdgeBackGesture = EdgeBackGesture(8f, 24f, 56f)

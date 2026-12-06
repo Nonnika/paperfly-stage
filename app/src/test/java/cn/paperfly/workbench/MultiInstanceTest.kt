@@ -1,10 +1,21 @@
 package cn.paperfly.workbench
 
 import cn.paperfly.workbench.data.WorkspaceCodec
-import cn.paperfly.workbench.model.*
+import cn.paperfly.workbench.model.AppTarget
+import cn.paperfly.workbench.model.WindowPlacement
+import cn.paperfly.workbench.model.WorkspaceCard
+import cn.paperfly.workbench.model.WorkspaceDefinition
+import cn.paperfly.workbench.model.WorkspaceDraft
+import cn.paperfly.workbench.model.WorkspaceLibrary
+import cn.paperfly.workbench.model.WorkspaceStyle
+import cn.paperfly.workbench.stage.CardSession
+import cn.paperfly.workbench.stage.InstancePolicy
 import org.json.JSONObject
-import org.junit.Assert.*
 import org.junit.Test
+
+import cn.paperfly.workbench.model.*
+
+import org.junit.Assert.*
 
 class MultiInstanceTest {
     @Test

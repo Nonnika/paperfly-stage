@@ -1,7 +1,9 @@
 package cn.paperfly.workbench
 
-import org.junit.Assert.*
+import cn.paperfly.workbench.live.TaskHandoff
 import org.junit.Test
+
+import org.junit.Assert.*
 
 class TaskHandoffTest {
     private fun task(id: Int, display: Int, user: Int): TaskHandoff.Task =

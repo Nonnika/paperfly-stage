@@ -1,16 +1,18 @@
 package cn.paperfly.workbench
 
+import cn.paperfly.workbench.live.LiveWindowActivity
+import cn.paperfly.workbench.live.LiveWindowEngine
+import java.lang.reflect.Method
+import java.lang.reflect.Modifier
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
-import java.lang.reflect.Method
-import java.lang.reflect.Modifier
 
 class LiveWindowActivityApiTest {
     @Test
     @Throws(Exception::class)
     fun touchAndKeyEventSharePerEngineMonitorWithPauseAndSurfaceParking() {
-        val type = Class.forName("cn.paperfly.workbench.LiveWindowEngine")
+        val type = Class.forName("cn.paperfly.workbench.live.LiveWindowEngine")
         val motionEvent = Class.forName("android.view.MotionEvent")
         val keyEvent = Class.forName("android.view.KeyEvent")
         assertSynchronizedInstanceMethod(type.getDeclaredMethod("touch", Int::class.javaPrimitiveType, motionEvent))
@@ -29,13 +31,13 @@ class LiveWindowActivityApiTest {
     @Test
     fun exposesPureJavaCoordinatorContract() {
         try {
-            val type = Class.forName("cn.paperfly.workbench.LiveWindowActivity")
-            val backend = Class.forName("cn.paperfly.workbench.LiveWindowActivity\$Backend")
-            Class.forName("cn.paperfly.workbench.LiveWindowActivity\$Window")
-            Class.forName("cn.paperfly.workbench.LiveWindowActivity\$Task")
-            val result = Class.forName("cn.paperfly.workbench.LiveWindowActivity\$Result")
-            val backendFactory = Class.forName("cn.paperfly.workbench.LiveWindowActivity\$BackendFactory")
-            val operation = Class.forName("cn.paperfly.workbench.LiveWindowActivity\$CheckedOperation")
+            val type = Class.forName("cn.paperfly.workbench.live.LiveWindowActivity")
+            val backend = Class.forName("cn.paperfly.workbench.live.LiveWindowActivity\$Backend")
+            Class.forName("cn.paperfly.workbench.live.LiveWindowActivity\$Window")
+            Class.forName("cn.paperfly.workbench.live.LiveWindowActivity\$Task")
+            val result = Class.forName("cn.paperfly.workbench.live.LiveWindowActivity\$Result")
+            val backendFactory = Class.forName("cn.paperfly.workbench.live.LiveWindowActivity\$BackendFactory")
+            val operation = Class.forName("cn.paperfly.workbench.live.LiveWindowActivity\$CheckedOperation")
             type.getDeclaredMethod(
                 "setActive",
                 List::class.java,
