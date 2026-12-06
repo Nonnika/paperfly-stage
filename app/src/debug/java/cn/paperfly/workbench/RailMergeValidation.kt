@@ -25,8 +25,10 @@ import kotlin.math.abs
 import org.json.JSONArray
 import org.json.JSONObject
 
+import androidx.activity.ComponentActivity
+
 /** Private finite rail-drag regression, restored through the in-app draft after every run. */
-internal class RailMergeValidation(private val activity: StageActivity) {
+internal class RailMergeValidation(private val activity: ComponentActivity) {
     private val main = Handler(Looper.getMainLooper())
     private val checks = JSONArray()
     private val result = JSONObject()
@@ -44,7 +46,7 @@ internal class RailMergeValidation(private val activity: StageActivity) {
     }
 
     private fun call(name: String, vararg args: Any?): Any? {
-        for (m in StageActivity::class.java.declaredMethods) {
+        for (m in ComponentActivity::class.java.declaredMethods) {
             if (m.name == name && m.parameterCount == args.size) {
                 m.isAccessible = true
                 return m.invoke(activity, *args)
@@ -397,7 +399,7 @@ internal class RailMergeValidation(private val activity: StageActivity) {
 
     companion object {
         @JvmStatic
-        fun attach(activity: StageActivity) {
+        fun attach(activity: ComponentActivity) {
             val arm = File(activity.filesDir, "rail-merge-validation-pending")
             if (arm.isFile && arm.delete()) {
                 val test = RailMergeValidation(activity)

@@ -5,9 +5,9 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.view.Choreographer
 import android.view.View
-import cn.paperfly.workbench.StageActivity
+import cn.paperfly.workbench.stage.StageScreen
 import cn.paperfly.workbench.stage.window.AppWindow
-import cn.paperfly.workbench.StageActivity.ParallelSelection
+import cn.paperfly.workbench.stage.StageScreen.ParallelSelection
 import cn.paperfly.workbench.model.AppTarget
 import cn.paperfly.workbench.stage.ParallelEdgeDrop
 import cn.paperfly.workbench.stage.ParallelLayout
@@ -52,7 +52,7 @@ import cn.paperfly.workbench.ui.WorkbenchIcon
 import kotlin.math.max
 import kotlin.math.min
 
-internal fun StageActivity.showParallelSlotPicker(existing: AppWindow?, component: String?) {
+internal fun StageScreen.showParallelSlotPicker(existing: AppWindow?, component: String?) {
     val incoming = if (existing != null) cardName(existing) else dockAppLabel(component!!)
     setParallelControlsVisible(false)
     parallelWindowControls.startSlotPick(incoming, { target ->
@@ -62,7 +62,7 @@ internal fun StageActivity.showParallelSlotPicker(existing: AppWindow?, componen
     previewParallelEdge(0f)
 }
 
-internal fun StageActivity.parallelWindowForCard(cardId: String): AppWindow? {
+internal fun StageScreen.parallelWindowForCard(cardId: String): AppWindow? {
     for (w in windows) {
         val c = slots.card(w.id)
         if (c != null && c.id == cardId) return w
@@ -70,10 +70,10 @@ internal fun StageActivity.parallelWindowForCard(cardId: String): AppWindow? {
     return null
 }
 
-internal fun StageActivity.showParallelTileMenu(cardId: String, anchor: View) {
+internal fun StageScreen.showParallelTileMenu(cardId: String, anchor: View) {
     val w = parallelWindowForCard(cardId) ?: return
     val title = cardName(w)
-    val dialog = WorkbenchDialog(this, title, "格位操作", 300).anchoredTo(anchor).panelSurface()
+    val dialog = WorkbenchDialog(host, title, "格位操作", 300).anchoredTo(anchor).panelSurface()
     dialog.row(WorkbenchIcon.Kind.FULLSCREEN, "放大查看", "切回工作台并聚焦此应用", false, false) {
         slots.select(w.id)
         applyAppearance(style, false)
@@ -92,7 +92,7 @@ internal fun StageActivity.showParallelTileMenu(cardId: String, anchor: View) {
     showWorkbenchDialog(dialog)
 }
 
-internal fun StageActivity.beginParallelTileDrag(cardId: String, rawX: Float, rawY: Float) {
+internal fun StageScreen.beginParallelTileDrag(cardId: String, rawX: Float, rawY: Float) {
     val w = parallelWindowForCard(cardId)
     if (w == null || !parallelMode() || resizing || scene.width == 0) return
     for (item in windows) item.cancelTouch()
@@ -111,7 +111,7 @@ internal fun StageActivity.beginParallelTileDrag(cardId: String, rawX: Float, ra
     moveParallelTileDrag(rawX, rawY)
 }
 
-internal fun StageActivity.moveParallelTileDrag(rawX: Float, rawY: Float) {
+internal fun StageScreen.moveParallelTileDrag(rawX: Float, rawY: Float) {
     val w = parallelDragWindow ?: return
     val origin = parallelDragOrigin ?: return
     val scale = .92f
@@ -134,7 +134,7 @@ internal fun StageActivity.moveParallelTileDrag(rawX: Float, rawY: Float) {
     setParallelDropTarget(target)
 }
 
-internal fun StageActivity.endParallelTileDrag(rawX: Float, rawY: Float, commit: Boolean) {
+internal fun StageScreen.endParallelTileDrag(rawX: Float, rawY: Float, commit: Boolean) {
     val w = parallelDragWindow
     val sourceCardId = parallelDragCardId
     val destination = parallelDropTarget
@@ -159,7 +159,7 @@ internal fun StageActivity.endParallelTileDrag(rawX: Float, rawY: Float, commit:
     arrange(true)
 }
 
-internal fun StageActivity.parallelSlotNames(): List<String> {
+internal fun StageScreen.parallelSlotNames(): List<String> {
     val names = ArrayList<String>()
     for (cardId in parallelTiles.visibleCardIds()) {
         var title = cardId
@@ -174,7 +174,7 @@ internal fun StageActivity.parallelSlotNames(): List<String> {
     return names
 }
 
-internal fun StageActivity.onParallelModeChanged() {
+internal fun StageScreen.onParallelModeChanged() {
     parallelSelection = null
     parallelDropTarget = null
     parallelDropSourceId = null
@@ -193,18 +193,18 @@ internal fun StageActivity.onParallelModeChanged() {
     syncRailActivity()
 }
 
-internal fun StageActivity.focusedParallelCardId(): String? {
+internal fun StageScreen.focusedParallelCardId(): String? {
     val focus = parallelFocus
     val card = slots.card(if (focus == null) slots.primary() else focus.id)
     return parallelTiles.replacementTarget(card?.id)
 }
 
-internal fun StageActivity.focusedParallelTile(): Int = parallelTiles.indexOf(focusedParallelCardId() ?: "")
+internal fun StageScreen.focusedParallelTile(): Int = parallelTiles.indexOf(focusedParallelCardId() ?: "")
 
-internal fun StageActivity.requestParallelSelection(w: AppWindow, targetCardId: String?) =
+internal fun StageScreen.requestParallelSelection(w: AppWindow, targetCardId: String?) =
     requestParallelSelection(w, targetCardId, false, false)
 
-internal fun StageActivity.requestParallelSelection(w: AppWindow, targetCardId: String?, drop: Boolean, addedForDrop: Boolean) {
+internal fun StageScreen.requestParallelSelection(w: AppWindow, targetCardId: String?, drop: Boolean, addedForDrop: Boolean) {
     if (ending || w.removed || w.closing) return
     val selected = ParallelSelection(w, targetCardId, drop, addedForDrop)
     parallelSelection = selected
@@ -229,7 +229,7 @@ internal fun StageActivity.requestParallelSelection(w: AppWindow, targetCardId: 
     }, { if (parallelSelection === selected) parallelSelection = null })
 }
 
-internal fun StageActivity.failParallelSelection(w: AppWindow) {
+internal fun StageScreen.failParallelSelection(w: AppWindow) {
     if (parallelSelection?.window !== w) return
     parallelSelection = null
     parallelInsertPreviewSlot = -1
@@ -237,7 +237,7 @@ internal fun StageActivity.failParallelSelection(w: AppWindow) {
     notice("暂时无法打开 " + w.name)
 }
 
-internal fun StageActivity.commitParallelSelection(selected: ParallelSelection) {
+internal fun StageScreen.commitParallelSelection(selected: ParallelSelection) {
     if (parallelSelection !== selected || !parallelMode()) return
     parallelSelection = null
     val w = selected.window
@@ -275,7 +275,7 @@ internal fun StageActivity.commitParallelSelection(selected: ParallelSelection) 
     syncRailActivity()
 }
 
-internal fun StageActivity.focusParallelWindow(w: AppWindow) {
+internal fun StageScreen.focusParallelWindow(w: AppWindow) {
     if (parallelFocus === w) return
     val previous = if (parallelFocus == null) inputTarget() else parallelFocus
     keyboard.release(service, session)
@@ -284,13 +284,13 @@ internal fun StageActivity.focusParallelWindow(w: AppWindow) {
     refreshDock()
 }
 
-internal fun StageActivity.parallelMode(): Boolean = presentation.parallelMode()
+internal fun StageScreen.parallelMode(): Boolean = presentation.parallelMode()
 
-internal fun StageActivity.syncParallelTiles() {
+internal fun StageScreen.syncParallelTiles() {
     parallelTiles.sync(slots.activeCardIds())
 }
 
-internal fun StageActivity.parallelTile(w: AppWindow): Int {
+internal fun StageScreen.parallelTile(w: AppWindow): Int {
     val card = slots.card(w.id)
     val actual = if (card == null) -1 else parallelTiles.indexOf(card.id)
     val count = min(
@@ -300,13 +300,13 @@ internal fun StageActivity.parallelTile(w: AppWindow): Int {
     return ParallelSession.displayedSlot(actual, parallelInsertPreviewSlot, count)
 }
 
-internal fun StageActivity.canResizeParallel(): Boolean {
+internal fun StageScreen.canResizeParallel(): Boolean {
     return parallelMode() && scene.width > 0 && !ending && !paused && !stopped && !externalPicker &&
         parallelResizeAxis == null && !animating && !trackingRail && !dockDragging &&
         activeDialog?.isShowing != true && !splitDivider.dragging()
 }
 
-internal fun StageActivity.beginParallelResize(axis: Axis): Boolean {
+internal fun StageScreen.beginParallelResize(axis: Axis): Boolean {
     if (!canResizeParallel()) return false
     for (i in windows.indices) windows[i].cancelTouch()
     parallelResizeAxis = axis
@@ -316,10 +316,10 @@ internal fun StageActivity.beginParallelResize(axis: Axis): Boolean {
     return true
 }
 
-internal fun StageActivity.displayedFraction(axis: Axis): Float =
+internal fun StageScreen.displayedFraction(axis: Axis): Float =
     if (parallelResizeAxis == axis) parallelResizePreview else presentation.parallelFraction(axis)
 
-internal fun StageActivity.displayedFractions(preview: Boolean, out: FloatArray = FloatArray(Axis.entries.size)): FloatArray {
+internal fun StageScreen.displayedFractions(preview: Boolean, out: FloatArray = FloatArray(Axis.entries.size)): FloatArray {
     for (axis in Axis.entries) {
         out[axis.ordinal] =
             if (preview) displayedFraction(axis) else presentation.parallelFraction(axis)
@@ -327,19 +327,19 @@ internal fun StageActivity.displayedFractions(preview: Boolean, out: FloatArray 
     return out
 }
 
-internal fun StageActivity.parallelLayout(preview: Boolean): ParallelLayout {
+internal fun StageScreen.parallelLayout(preview: Boolean): ParallelLayout {
     val count = min(
         ParallelSession.MAX_VISIBLE,
         parallelTiles.size() + (if (parallelInsertPreviewSlot >= 0) 1 else 0),
     )
     return ParallelLayout(
-        scene.width, scene.height, resources.displayMetrics.density, count,
+        scene.width, scene.height, host.resources.displayMetrics.density, count,
         displayedFractions(preview, parallelFractionsScratch),
         presentation.parallelPairAxis(), presentation.parallelPreset(count),
     )
 }
 
-internal fun StageActivity.previewParallelResize(axis: Axis, coordinate: Float) {
+internal fun StageScreen.previewParallelResize(axis: Axis, coordinate: Float) {
     val committed = parallelResizeCommitted ?: parallelLayout(false).also { parallelResizeCommitted = it }
     val next = committed.constrainedFraction(axis, committed.fractionFor(axis, coordinate))
     if (next == parallelResizePending) return
@@ -349,7 +349,7 @@ internal fun StageActivity.previewParallelResize(axis: Axis, coordinate: Float) 
     Choreographer.getInstance().postFrameCallback(parallelResizeFrame)
 }
 
-internal fun StageActivity.applyParallelResizePreview() {
+internal fun StageScreen.applyParallelResizePreview() {
     val geometry = parallelLayout(true)
     for (i in windows.indices) {
         val w = windows[i]
@@ -369,13 +369,13 @@ internal fun StageActivity.applyParallelResizePreview() {
     updateParallelDividers(geometry)
 }
 
-internal fun StageActivity.stopParallelResizeFrame() {
+internal fun StageScreen.stopParallelResizeFrame() {
     if (!parallelResizeFramePending) return
     Choreographer.getInstance().removeFrameCallback(parallelResizeFrame)
     parallelResizeFramePending = false
 }
 
-internal fun StageActivity.finishParallelResize(commit: Boolean) {
+internal fun StageScreen.finishParallelResize(commit: Boolean) {
     stopParallelResizeFrame()
     parallelResizeCommitted = null
     val axis = parallelResizeAxis ?: return
@@ -406,7 +406,7 @@ internal fun StageActivity.finishParallelResize(commit: Boolean) {
     }
 }
 
-internal fun StageActivity.cancelParallelResize() {
+internal fun StageScreen.cancelParallelResize() {
     parallelDividers.cancel()
     parallelResizeCommitted = null
     val animator = parallelResizeReturn ?: return
@@ -414,7 +414,7 @@ internal fun StageActivity.cancelParallelResize() {
     applyParallelResizePreview()
 }
 
-internal fun StageActivity.applyParallelFraction(axis: Axis, fraction: Float, animate: Boolean): Boolean {
+internal fun StageScreen.applyParallelFraction(axis: Axis, fraction: Float, animate: Boolean): Boolean {
     if (!presentation.setParallelFraction(axis, fraction)) return false
     liveReflow = true
     layoutDirty = true
@@ -422,7 +422,7 @@ internal fun StageActivity.applyParallelFraction(axis: Axis, fraction: Float, an
     return true
 }
 
-internal fun StageActivity.applyParallelFrame() {
+internal fun StageScreen.applyParallelFrame() {
     val parallelZ = dp(4f).toFloat()
     for (i in windows.indices) {
         val w = windows[i]
@@ -459,7 +459,7 @@ internal fun StageActivity.applyParallelFrame() {
     updateSplitDivider()
 }
 
-internal fun StageActivity.applyParallelWindowPose(w: AppWindow) {
+internal fun StageScreen.applyParallelWindowPose(w: AppWindow) {
     if (w.width.value > 0 && w.height.value > 0) {
         w.pose.applyBounds(
             w, w.x.value.toFloat(), w.y.value.toFloat(),
@@ -470,12 +470,12 @@ internal fun StageActivity.applyParallelWindowPose(w: AppWindow) {
     w.specularRim.setIntensity(0.78f)
 }
 
-internal fun StageActivity.updateParallelDividers(geometry: ParallelLayout?) {
+internal fun StageScreen.updateParallelDividers(geometry: ParallelLayout?) {
     updateParallelDropHighlight(geometry)
     parallelDividers.update(geometry, displayedFractions(true, parallelFractionsScratch))
 }
 
-internal fun StageActivity.updateParallelDropHighlight(geometry: ParallelLayout?) {
+internal fun StageScreen.updateParallelDropHighlight(geometry: ParallelLayout?) {
     val insertion = ParallelSession.insertionSlot(parallelDropTarget ?: "")
     val drop = if (insertion >= 0) insertion else parallelTiles.indexOf(parallelDropTarget ?: "")
     val dropBounds = when {
@@ -500,20 +500,20 @@ internal fun StageActivity.updateParallelDropHighlight(geometry: ParallelLayout?
     )
 }
 
-internal fun StageActivity.parallelInputReady(w: AppWindow?): Boolean {
+internal fun StageScreen.parallelInputReady(w: AppWindow?): Boolean {
     return w != null && !w.removed && !w.closing && w.ready && w.display > 0 &&
         parallelTile(w) >= 0 && !railNeedsResume(w)
 }
 
-internal fun StageActivity.setParallelControlsVisible(visible: Boolean) {
+internal fun StageScreen.setParallelControlsVisible(visible: Boolean) {
     if (!presentation.setParallelControlsVisible(visible)) return
     refreshDock()
     updateParallelDropHighlight(if (lastFrameNanos == 0L) parallelLayout(true) else null)
-    getSharedPreferences("workspace", android.content.Context.MODE_PRIVATE).edit()
+    host.getSharedPreferences("workspace", android.content.Context.MODE_PRIVATE).edit()
         .putBoolean("live_parallel_controls_collapsed", !visible).apply()
 }
 
-internal fun StageActivity.toggleParallelEdge() {
+internal fun StageScreen.toggleParallelEdge() {
     if (!parallelMode()) return
     presentation.toggleParallelEdge()
     if (presentation.parallelEdgeHidden()) {
@@ -524,18 +524,18 @@ internal fun StageActivity.toggleParallelEdge() {
     }
     previewParallelEdge(0f)
     syncParallelEdgeGesture()
-    getSharedPreferences("workspace", android.content.Context.MODE_PRIVATE).edit()
+    host.getSharedPreferences("workspace", android.content.Context.MODE_PRIVATE).edit()
         .putBoolean("live_parallel_edge_hidden", presentation.parallelEdgeHidden()).apply()
 }
 
-internal fun StageActivity.parallelEdgeAvailable(): Boolean = false
+internal fun StageScreen.parallelEdgeAvailable(): Boolean = false
 
-internal fun StageActivity.syncParallelEdgeGesture() {
+internal fun StageScreen.syncParallelEdgeGesture() {
     parallelEdgeGesture.cancel()
     parallelEdgeGesture.updateExclusion(false)
 }
 
-internal fun StageActivity.previewParallelEdge(progress: Float) {
+internal fun StageScreen.previewParallelEdge(progress: Float) {
     parallelEdgeProgress = 0f
     val shown = parallelMode() && !presentation.parallelControlsVisible() &&
         parallelDragWindow == null && !parallelWindowControls.isPickingSlot()
@@ -543,7 +543,7 @@ internal fun StageActivity.previewParallelEdge(progress: Float) {
     parallelTools.alpha = .92f
 }
 
-internal fun StageActivity.setParallelPairAxis(axis: Int) {
+internal fun StageScreen.setParallelPairAxis(axis: Int) {
     if (!parallelMode() || !presentation.setParallelPairAxis(axis)) return
     setParallelControlsVisible(false)
     cancelPresentationTouches()
@@ -552,11 +552,11 @@ internal fun StageActivity.setParallelPairAxis(axis: Int) {
     relayout(true)
 }
 
-internal fun StageActivity.closeParallelCard(cardId: String) {
+internal fun StageScreen.closeParallelCard(cardId: String) {
     for (w in ArrayList(windows)) if (slots.card(w.id)?.id == cardId) remove(w)
 }
 
-internal fun StageActivity.handleParallelDockDrag(
+internal fun StageScreen.handleParallelDockDrag(
     event: android.view.DragEvent,
     drag: StageDock.Drag,
     sourceWindow: AppWindow?,
@@ -567,7 +567,7 @@ internal fun StageActivity.handleParallelDockDrag(
             dockDragging = true
             parallelDropSourceId = if (source == null) drag.component else slots.card(source.id)?.id
             parallelDropDebug = "START source=$parallelDropSourceId size=${parallelTiles.size()}"
-            getSharedPreferences("workspace", android.content.Context.MODE_PRIVATE).edit()
+            host.getSharedPreferences("workspace", android.content.Context.MODE_PRIVATE).edit()
                 .putString("parallel_drop_debug", parallelDropDebug).apply()
             return true
         }
@@ -605,7 +605,7 @@ internal fun StageActivity.handleParallelDockDrag(
             activeDockDragItem = null
             dock.setDragHidden(false)
             dockDragOverlay.clearImmediate()
-            getSharedPreferences("workspace", android.content.Context.MODE_PRIVATE).edit()
+            host.getSharedPreferences("workspace", android.content.Context.MODE_PRIVATE).edit()
                 .putString("parallel_drop_debug", "$parallelDropDebug END result=${event.result}").apply()
             syncParallelEdgeGesture()
             parallelDropSourceId = null
@@ -620,7 +620,7 @@ internal fun StageActivity.handleParallelDockDrag(
     return true
 }
 
-internal fun StageActivity.markParallelDragTravel(event: android.view.DragEvent, drag: StageDock.Drag) {
+internal fun StageScreen.markParallelDragTravel(event: android.view.DragEvent, drag: StageDock.Drag) {
     if (drag.moved) return
     scene.getLocationOnScreen(controlLocation)
     val screenX = controlLocation[0] + event.x
@@ -628,7 +628,7 @@ internal fun StageActivity.markParallelDragTravel(event: android.view.DragEvent,
     if (!hitsControl(dock, screenX, screenY)) drag.moved = true
 }
 
-internal fun StageActivity.parallelDropCardAt(x: Float, y: Float): String? {
+internal fun StageScreen.parallelDropCardAt(x: Float, y: Float): String? {
     if (lastFrameNanos != 0L || resizing) return null
     scene.getLocationOnScreen(controlLocation)
     val screenX = controlLocation[0] + x
@@ -642,7 +642,7 @@ internal fun StageActivity.parallelDropCardAt(x: Float, y: Float): String? {
     if (source != null && parallelTiles.indexOf(source) < 0 &&
         parallelTiles.size() < ParallelSession.MAX_VISIBLE
     ) {
-        val edge = ParallelEdgeDrop.at(x, y, scene.width, scene.height, resources.displayMetrics.density)
+        val edge = ParallelEdgeDrop.at(x, y, scene.width, scene.height, host.resources.displayMetrics.density)
         if (edge != null) {
             return ParallelSession.insertionTarget(
                 ParallelEdgeDrop.slot(
@@ -667,7 +667,7 @@ internal fun StageActivity.parallelDropCardAt(x: Float, y: Float): String? {
     return null
 }
 
-internal fun StageActivity.parallelDropAddBounds(): StageLayout.Bounds? {
+internal fun StageScreen.parallelDropAddBounds(): StageLayout.Bounds? {
     if (parallelDropSourceId == null || parallelTiles.size() >= ParallelSession.MAX_VISIBLE ||
         scene.width == 0
     ) {
@@ -680,7 +680,7 @@ internal fun StageActivity.parallelDropAddBounds(): StageLayout.Bounds? {
     return StageLayout.Bounds(center - width / 2, bottom - height, center + width / 2, bottom)
 }
 
-internal fun StageActivity.parallelDropLabelFor(cardId: String?): String? {
+internal fun StageScreen.parallelDropLabelFor(cardId: String?): String? {
     if (cardId == null || cardId == parallelDropSourceId) return null
     if (ParallelSession.isInsertionTarget(cardId)) return "边缘分屏"
     if (ParallelSession.ADD_NEW == cardId) return "添加新格"
@@ -689,7 +689,7 @@ internal fun StageActivity.parallelDropLabelFor(cardId: String?): String? {
     return "替换"
 }
 
-internal fun StageActivity.setParallelDropTarget(cardId: String?) {
+internal fun StageScreen.setParallelDropTarget(cardId: String?) {
     parallelDropTarget = cardId
     parallelDropLabel = parallelDropLabelFor(cardId)
     parallelInsertPreviewSlot = when {
@@ -700,25 +700,25 @@ internal fun StageActivity.setParallelDropTarget(cardId: String?) {
     applyParallelResizePreview()
 }
 
-internal fun StageActivity.loadParallelLayoutPrefs() {
-    val prefs = getSharedPreferences("parallel_layout_prefs", android.content.Context.MODE_PRIVATE)
+internal fun StageScreen.loadParallelLayoutPrefs() {
+    val prefs = host.getSharedPreferences("parallel_layout_prefs", android.content.Context.MODE_PRIVATE)
     for (count in 2..4) {
         val saved = ParallelLayout.Preset.byName(prefs.getString("layout_$count", null), count)
         if (saved != null) presentation.restoreParallelPreset(count, saved)
     }
 }
 
-internal fun StageActivity.showParallelPairLayout() {
+internal fun StageScreen.showParallelPairLayout() {
     showParallelLayoutPicker(if (parallelMode() && dock.isShown) dock.parallelLayoutAnchor() else null)
 }
 
-internal fun StageActivity.showParallelLayoutPicker(anchor: View?) {
+internal fun StageScreen.showParallelLayoutPicker(anchor: View?) {
     val count = parallelTiles.size()
     if (!parallelMode() || count < 2 || count > 4) return
     val current = parallelLayout(false).preset()
-    ParallelLayoutPicker.show(this, anchor, count, current, { showWorkbenchDialog(it) }, { preset ->
+    ParallelLayoutPicker.show(host, anchor, count, current, { showWorkbenchDialog(it) }, { preset ->
         if (!parallelMode() || parallelTiles.size() != count) return@show
-        getSharedPreferences("parallel_layout_prefs", android.content.Context.MODE_PRIVATE).edit()
+        host.getSharedPreferences("parallel_layout_prefs", android.content.Context.MODE_PRIVATE).edit()
             .putString("layout_$count", preset.name).apply()
         if (count == 2) {
             presentation.setParallelPairAxis(

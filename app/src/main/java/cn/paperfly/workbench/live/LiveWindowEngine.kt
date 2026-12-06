@@ -17,7 +17,6 @@ import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
-import cn.paperfly.workbench.StageActivity
 import cn.paperfly.workbench.bridge.WorkbenchService
 import cn.paperfly.workbench.home.AppLaunchEntries
 import cn.paperfly.workbench.model.AppTarget
@@ -255,7 +254,7 @@ internal class LiveWindowEngine(
 
     private fun isVisibleHost(root: LiveTaskCompat.Root, taskId: Int): Boolean =
         root.id == taskId && root.displayId == 0 && root.userId == ownerUser && root.visible &&
-            root.topActivity != null && "cn.paperfly.workbench.StageActivity" == root.topActivity!!.className
+            root.topActivity != null && STAGE_ACTIVITY_CLASS == root.topActivity!!.className
 
     fun activityLayout(id: Int): Bundle {
         val window = windows[id]
@@ -967,6 +966,12 @@ internal class LiveWindowEngine(
     }
 
     companion object {
+        /**
+         * The helper only trusts calls that come from the app's own foreground task. That task now
+         * hosts every screen, so the check is on the single Activity class.
+         */
+        private const val STAGE_ACTIVITY_CLASS = "cn.paperfly.workbench.MainActivity"
+
         private fun launchOnDisplay(
             launcher: ComponentName,
             user: Int,

@@ -23,7 +23,9 @@
         android:label="开放工作台"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
+        <!-- The app's only Activity: home, workbench scene, activation and updates. -->
         <activity android:name=".MainActivity"
+            android:theme="@style/StageTheme"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
             android:exported="true"
@@ -36,13 +38,6 @@
         <service android:name=".WorkbenchTileService" android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:icon="@drawable/ic_workbench" android:label="开放工作台">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
         </service>
-        <activity android:name=".StageActivity"
-            android:theme="@style/StageTheme"
-            android:exported="false"
-            android:launchMode="singleTask"
-            android:taskAffinity=".stage"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
-            android:resizeableActivity="true" />
         <provider android:name=".update.UpdateApkProvider" android:authorities="${applicationId}.updates"
             android:exported="false" android:grantUriPermissions="true" />
         <service android:name=".activation.WirelessActivationService" android:exported="false" android:foregroundServiceType="connectedDevice" />

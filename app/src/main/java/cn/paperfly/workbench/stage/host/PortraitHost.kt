@@ -5,9 +5,9 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.view.WindowInsets
 import android.widget.Toast
-import cn.paperfly.workbench.StageActivity
+import cn.paperfly.workbench.stage.StageScreen
 import cn.paperfly.workbench.stage.window.AppWindow
-import cn.paperfly.workbench.StageActivity.Companion.PORTRAIT_PROBE_INTERVAL_MS
+import cn.paperfly.workbench.stage.StageScreen.Companion.PORTRAIT_PROBE_INTERVAL_MS
 import cn.paperfly.workbench.model.WorkspaceLibrary.PortraitChoice
 import cn.paperfly.workbench.stage.CanvasSize
 import cn.paperfly.workbench.stage.PortraitCompatibility
@@ -23,7 +23,7 @@ import cn.paperfly.workbench.stage.host.setFullscreen
 import cn.paperfly.workbench.stage.host.target
 import cn.paperfly.workbench.stage.host.windowTarget
 
-internal fun StageActivity.portraitSceneSettled(): Boolean {
+internal fun StageScreen.portraitSceneSettled(): Boolean {
     val insets = scene.rootWindowInsets
     return started && !ending && !paused && !stopped && !externalPicker && !restoring && !animating &&
         lastFrameNanos == 0L && !resizing && !layoutDirty && !canvasSettling() && !trackingRail &&
@@ -32,13 +32,13 @@ internal fun StageActivity.portraitSceneSettled(): Boolean {
         activeDialog?.isShowing != true && !dockPopover.isShowing()
 }
 
-internal fun StageActivity.canInspectPortrait(w: AppWindow?): Boolean {
+internal fun StageScreen.canInspectPortrait(w: AppWindow?): Boolean {
     return w != null && w.ready && w.frames > 0 && w.display > 0 && !w.removed && !w.closing &&
         !w.touching && !w.activityPaused &&
         !WindowCanvasPolicy.requiresNativeCanvas(Build.MANUFACTURER, w.component)
 }
 
-internal fun StageActivity.checkPortraitCompatibility() {
+internal fun StageScreen.checkPortraitCompatibility() {
     if (ending || paused || stopped) return
     main.postDelayed(portraitTick, PORTRAIT_PROBE_INTERVAL_MS)
     if (!portraitSceneSettled()) {
@@ -71,7 +71,7 @@ internal fun StageActivity.checkPortraitCompatibility() {
     next?.let { probePortraitLayout(it) }
 }
 
-internal fun StageActivity.probePortraitLayout(w: AppWindow) {
+internal fun StageScreen.probePortraitLayout(w: AppWindow) {
     val remote = service ?: return
     val display = w.display
     val revision = w.canvasRevision
@@ -115,7 +115,7 @@ internal fun StageActivity.probePortraitLayout(w: AppWindow) {
     }
 }
 
-internal fun StageActivity.updatePortraitHint(w: AppWindow?) {
+internal fun StageScreen.updatePortraitHint(w: AppWindow?) {
     val card = w?.let { slots.card(it.id) }
     if (!canInspectPortrait(w) || card == null || card.effectiveFreeform() ||
         w!!.portraitSourceValid.not() || !w.portraitImeKnown || w.portraitImeVisible ||
@@ -126,7 +126,7 @@ internal fun StageActivity.updatePortraitHint(w: AppWindow?) {
     }
     if (w.portraitCanvas) {
         if (!presentation.workspaceFullscreen() && !w.portraitFullscreenHintDismissed &&
-            PortraitCompatibility.needsMoreHeight(w.canvasWidth, resources.displayMetrics.densityDpi)
+            PortraitCompatibility.needsMoreHeight(w.canvasWidth, host.resources.displayMetrics.densityDpi)
         ) {
             portraitHint.show(
                 memberBounds(w, target(0)), windowTarget(w), true,
@@ -153,17 +153,17 @@ internal fun StageActivity.updatePortraitHint(w: AppWindow?) {
     portraitHint.hide()
 }
 
-internal fun StageActivity.choosePortraitFromHint(w: AppWindow, choice: PortraitChoice) {
+internal fun StageScreen.choosePortraitFromHint(w: AppWindow, choice: PortraitChoice) {
     if (primary() === w && portraitSceneSettled() && canInspectPortrait(w) && w.portraitSourceValid) {
         savePortraitChoice(w.packageName, w, choice)
     }
 }
 
-internal fun StageActivity.savePortraitChoice(packageName: String, window: AppWindow?, choice: PortraitChoice?) {
-    if (!savingPortraitChoices.add(packageName)) return
+internal fun StageScreen.savePortraitChoice(packageName: String, window: AppWindow?, choice: PortraitChoice?) {
+    if (!savingPortraitChoices.add(host.packageName)) return
     portraitHint.hide()
-    persistence.setPortraitChoice(packageName, choice, { library ->
-        savingPortraitChoices.remove(packageName)
+    persistence.setPortraitChoice(host.packageName, choice, { library ->
+        savingPortraitChoices.remove(host.packageName)
         if (ending) return@setPortraitChoice
         portraitChoices = library.portraitChoices
         if (window != null && !window.removed && windows.contains(window)) {
@@ -177,7 +177,7 @@ internal fun StageActivity.savePortraitChoice(packageName: String, window: AppWi
             main.post(portraitTick)
         }
     }, { message ->
-        savingPortraitChoices.remove(packageName)
-        if (!ending) Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+        savingPortraitChoices.remove(host.packageName)
+        if (!ending) Toast.makeText(host, message, Toast.LENGTH_LONG).show()
     })
 }

@@ -4,8 +4,8 @@ import android.content.ComponentName
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.LinearLayout
-import cn.paperfly.workbench.StageActivity
-import cn.paperfly.workbench.StageActivity.Companion.active
+import cn.paperfly.workbench.stage.StageScreen
+import cn.paperfly.workbench.stage.StageScreen.Companion.active
 import cn.paperfly.workbench.live.MemorySampler
 import cn.paperfly.workbench.live.MemorySamplingPolicy
 import cn.paperfly.workbench.stage.StageMenu
@@ -15,20 +15,20 @@ import cn.paperfly.workbench.stage.host.showWorkbenchDialog
 import cn.paperfly.workbench.ui.WorkbenchDialog
 import cn.paperfly.workbench.ui.WorkbenchUi
 
-internal fun StageActivity.memoryPolicy(): MemorySamplingPolicy {
+internal fun StageScreen.memoryPolicy(): MemorySamplingPolicy {
     val summary = stageMenuDialog?.isShowing == true
     val detail = memoryDialog?.isShowing == true
     memorySampling.update(summary, detail, stopped, ending)
     return memorySampling
 }
 
-internal fun StageActivity.scheduleMemory(trigger: MemorySamplingPolicy.Trigger, changed: Boolean) {
+internal fun StageScreen.scheduleMemory(trigger: MemorySamplingPolicy.Trigger, changed: Boolean) {
     main.removeCallbacks(memoryTick)
     val delay = memoryPolicy().delay(trigger, changed)
     if (delay >= 0) main.postDelayed(memoryTick, delay)
 }
 
-internal fun StageActivity.sampleMemory() {
+internal fun StageScreen.sampleMemory() {
     if (!memoryPolicy().active() || sampling) return
     val remote = service ?: return
     if (loads.busy()) {
@@ -54,9 +54,9 @@ internal fun StageActivity.sampleMemory() {
     }
 }
 
-internal fun StageActivity.memoryUsage(): Bundle? = memoryReport?.getBundle("usage")
+internal fun StageScreen.memoryUsage(): Bundle? = memoryReport?.getBundle("usage")
 
-internal fun StageActivity.memoryTotal(): Long {
+internal fun StageScreen.memoryTotal(): Long {
     val values = memoryUsage() ?: return -1
     var sum = 0L
     var any = false
@@ -74,7 +74,7 @@ internal fun StageActivity.memoryTotal(): Long {
     return if (any) sum else -1
 }
 
-internal fun StageActivity.memoryComplete(): Boolean {
+internal fun StageScreen.memoryComplete(): Boolean {
     val values = memoryUsage() ?: return false
     if (values.getLong(MemorySampler.HOST, -1) < 0 ||
         values.getLong(MemorySampler.HELPER, -1) < 0
@@ -88,7 +88,7 @@ internal fun StageActivity.memoryComplete(): Boolean {
     return memoryReport?.getBoolean("complete") == true
 }
 
-internal fun StageActivity.renderMemory() {
+internal fun StageScreen.renderMemory() {
     if (!memoryPolicy().active()) return
     val total = memoryTotal()
     val menu = stageMenuDialog
@@ -140,29 +140,29 @@ internal fun StageActivity.renderMemory() {
             }
         } catch (ignored: Exception) {
         }
-        getSharedPreferences("workspace", android.content.Context.MODE_PRIVATE).edit()
+        host.getSharedPreferences("workspace", android.content.Context.MODE_PRIVATE).edit()
             .putString("memory_report", json.toString()).apply()
     }
 }
 
-internal fun StageActivity.addMemoryRow(name: String, value: String) {
+internal fun StageScreen.addMemoryRow(name: String, value: String) {
     val rows = memoryRows ?: return
-    val row = LinearLayout(this)
+    val row = LinearLayout(host)
     row.gravity = Gravity.CENTER_VERTICAL
     row.setPadding(dp(12f), dp(14f), dp(12f), dp(14f))
-    val label = WorkbenchUi.text(this, name, 14, WorkbenchUi.INK)
+    val label = WorkbenchUi.text(host, name, 14, WorkbenchUi.INK)
     label.isSingleLine = true
     label.ellipsize = android.text.TextUtils.TruncateAt.END
     row.addView(label, LinearLayout.LayoutParams(0, -2, 1f))
-    val amount = WorkbenchUi.text(this, value, 14, WorkbenchUi.ACCENT)
+    val amount = WorkbenchUi.text(host, value, 14, WorkbenchUi.ACCENT)
     amount.setPadding(dp(12f), 0, 0, 0)
     row.addView(amount)
     rows.addView(row)
 }
 
-internal fun StageActivity.showMemory() {
+internal fun StageScreen.showMemory() {
     if (ending) return
-    val dialog = WorkbenchDialog(this, "内存占用", "后台采样 · 约每 15 秒更新", 480)
+    val dialog = WorkbenchDialog(host, "内存占用", "后台采样 · 约每 15 秒更新", 480)
     val rows = WorkbenchUi.column(dialog.context)
     memoryRows = rows
     dialog.body.addView(rows)

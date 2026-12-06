@@ -23,8 +23,10 @@ import kotlin.math.abs
 import org.json.JSONArray
 import org.json.JSONObject
 
+import androidx.activity.ComponentActivity
+
 /** Private, finite split-layout regression using the current scene, restored through its draft. */
-internal class SplitValidation private constructor(private val activity: StageActivity) {
+internal class SplitValidation private constructor(private val activity: ComponentActivity) {
     private val main = Handler(Looper.getMainLooper())
     private val checks = JSONArray()
     private val result = JSONObject()
@@ -43,7 +45,7 @@ internal class SplitValidation private constructor(private val activity: StageAc
     }
 
     private fun call(name: String, vararg args: Any?): Any? {
-        for (m in StageActivity::class.java.declaredMethods) {
+        for (m in ComponentActivity::class.java.declaredMethods) {
             if (m.name == name && m.parameterCount == args.size) {
                 m.isAccessible = true
                 return m.invoke(activity, *args)
@@ -497,7 +499,7 @@ internal class SplitValidation private constructor(private val activity: StageAc
 
     companion object {
         @JvmStatic
-        fun attach(activity: StageActivity) {
+        fun attach(activity: ComponentActivity) {
             val arm = File(activity.filesDir, "split-validation-pending")
             if (arm.isFile && arm.delete()) {
                 val test = SplitValidation(activity)

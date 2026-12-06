@@ -6,9 +6,11 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.res.Configuration
-import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.WindowInsetsController
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -22,16 +24,20 @@ import cn.paperfly.workbench.bridge.Activation
 import cn.paperfly.workbench.home.AppPanel
 import cn.paperfly.workbench.home.ApplicationSetEditor
 import cn.paperfly.workbench.home.HomeEffect
-import cn.paperfly.workbench.home.HomeScreen
 import cn.paperfly.workbench.home.HomeViewModel
 import cn.paperfly.workbench.home.WorkspaceManager
 import cn.paperfly.workbench.home.WorkspaceShortcuts
-import cn.paperfly.workbench.ui.AppNavigator
-import cn.paperfly.workbench.ui.AppRoot
-import cn.paperfly.workbench.ui.AppScreen
+import cn.paperfly.workbench.home.ui.HomeActions
+import cn.paperfly.workbench.home.ui.HomeEntryRoot
+import cn.paperfly.workbench.navigation.AppNavigator
+import cn.paperfly.workbench.navigation.AppRoot
+import cn.paperfly.workbench.navigation.AppScreen
+import cn.paperfly.workbench.stage.StageImagePicker
+import cn.paperfly.workbench.stage.StageScreen
+import cn.paperfly.workbench.stage.StageScreenHost
 import cn.paperfly.workbench.ui.FlatWorkbenchTheme
-import cn.paperfly.workbench.ui.HomeActions
-import cn.paperfly.workbench.ui.HomeEntryRoot
+import cn.paperfly.workbench.ui.HomePaper
+import cn.paperfly.workbench.ui.HomePaper
 import cn.paperfly.workbench.ui.WorkbenchDialog
 import cn.paperfly.workbench.ui.WorkbenchIcon
 import cn.paperfly.workbench.update.SoftwareUpdateViewModel
@@ -39,19 +45,23 @@ import cn.paperfly.workbench.update.UpdateClient
 import kotlinx.coroutines.launch
 
 /**
- * The app's only entry Activity. It hosts every screen (home, activation wizard, software update) through
- * [AppNavigator] and keeps just the Android-specific work: window setup, dialogs and starting the stage.
- * All decisions live in the ViewModels.
+ * The app's only Activity. It hosts the home screen, the workbench scene, the activation wizard and
+ * the software update page, and keeps just the Android-specific work: window setup, dialogs, system
+ * bars and routing. All decisions live in the ViewModels and in [StageScreen].
  */
-class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity(), StageScreenHost {
     private val navigator: AppNavigator by viewModels()
     private val homeViewModel: HomeViewModel by viewModels()
     private val activationViewModel: ActivationViewModel by viewModels()
     private val updateViewModel: SoftwareUpdateViewModel by viewModels()
 
+    private val main = Handler(Looper.getMainLooper())
     private var activeDialog: Dialog? = null
+    private var stage: StageScreen? = null
+    private var stageContainer: FrameLayout? = null
+    private var backgroundPicker: StageImagePicker? = null
 
-    /** The retained stage was brought back to the front; the home entry sequence must not run. */
+    /** The retained scene was brought back to the front; the home entry sequence must not run. */
     private var resumingRetained = false
 
     // region Lifecycle
@@ -61,12 +71,8 @@ class MainActivity : ComponentActivity() {
         val shortcutId = intent.getStringExtra(WorkspaceShortcuts.EXTRA_ID)
         val opensActivation = intent.getBooleanExtra(EXTRA_OPEN_ACTIVATION, false)
         val showHome = intent.getBooleanExtra(EXTRA_SHOW_HOME, false) || opensActivation
-        if (savedInstanceState == null && !showHome && shortcutId == null && StageActivity.resumeRetained(this)) {
-            resumingRetained = true
-            finish()
-            return
-        }
-        homeViewModel.initialize(autoEnter = savedInstanceState == null && !showHome, shortcutId = shortcutId)
+        val retainedStage = savedInstanceState == null && !showHome && shortcutId == null && StageScreen.isRetained()
+        homeViewModel.initialize(autoEnter = savedInstanceState == null && !showHome && !retainedStage, shortcutId = shortcutId)
 
         setContent {
             FlatWorkbenchTheme {
@@ -96,14 +102,28 @@ class MainActivity : ComponentActivity() {
         } else if (navigator.current == AppScreen.Home) {
             homeViewModel.onStart(skipEntry = false)
         }
+        stage?.let { if (!it.ending) it.onHostStart() }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        stage?.let { if (!it.ending) it.onHostResume() }
+    }
+
+    override fun onPause() {
+        stage?.let { it.onHostPause() }
+        super.onPause()
     }
 
     override fun onStop() {
+        stage?.let { it.onHostStop() }
         homeViewModel.onStop()
         super.onStop()
     }
 
     override fun onDestroy() {
+        stage?.detach()
+        stage = null
         activeDialog?.dismiss()
         super.onDestroy()
     }
@@ -122,12 +142,10 @@ class MainActivity : ComponentActivity() {
         }
         val showHome = intent.getBooleanExtra(EXTRA_SHOW_HOME, false)
         val shortcutId = intent.getStringExtra(WorkspaceShortcuts.EXTRA_ID)
-        if (!showHome && shortcutId == null && StageActivity.resumeRetained(this)) {
-            homeViewModel.cancelPendingEntry()
-            resumingRetained = true
+        if (!showHome && shortcutId == null && StageScreen.isRetained() && navigator.current == AppScreen.Stage) {
+            // Already showing the retained workbench: nothing to restart.
             return
         }
-        resumingRetained = false
         navigator.back()
         homeViewModel.restartEntry(showHome, shortcutId)
         if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && !homeViewModel.isActive) {
@@ -137,9 +155,25 @@ class MainActivity : ComponentActivity() {
 
     override fun onConfigurationChanged(config: Configuration) {
         super.onConfigurationChanged(config)
-        applySystemBars()
+        if (navigator.current == AppScreen.Home) applySystemBars()
         (activeDialog as? AppPanel)?.configurationChanged()
         (activeDialog as? WorkbenchDialog)?.fit()
+        stage?.onHostConfigurationChanged()
+    }
+
+    override fun onBackPressed() {
+        if (navigator.current == AppScreen.Stage) {
+            stage?.requestSystemBack()
+            return
+        }
+        @Suppress("DEPRECATION")
+        super.onBackPressed()
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        val scene = stage
+        if (scene != null && navigator.current == AppScreen.Stage && scene.dispatchKey(event)) return true
+        return super.dispatchKeyEvent(event)
     }
 
     // endregion
@@ -193,15 +227,59 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Shows the workbench scene in place of the home screen, keeping every sibling view alive. */
     private fun openStage() {
         activeDialog?.let { if (it.isShowing) it.dismiss() }
-        startActivity(Intent(this, StageActivity::class.java))
-        if (Build.VERSION.SDK_INT >= 34) {
-            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, android.R.anim.fade_in, android.R.anim.fade_out)
-        } else {
-            @Suppress("DEPRECATION")
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+        val scene = stage ?: createStage()
+        stage = scene
+        stageContainer?.visibility = FrameLayout.VISIBLE
+        scene.start()
+        navigator.open(AppScreen.Stage)
+        applyStageSystemBars()
+    }
+
+    private fun createStage(): StageScreen {
+        val container = FrameLayout(this).also {
+            it.layoutParams = FrameLayout.LayoutParams(-1, -1)
+            stageContainer = it
         }
+        val scene = StageScreen(this)
+        backgroundPicker = StageImagePicker(this) { result, data -> scene.onBackgroundImagePicked(result, data) }
+        scene.screenHost = this
+        scene.attach(null)
+        container.addView(scene, FrameLayout.LayoutParams(-1, -1))
+        addContentView(container, FrameLayout.LayoutParams(-1, -1))
+        return scene
+    }
+
+    /** Hides the retained scene when the user returns to Home; the live windows stay parked. */
+    private fun hideStage() {
+        stageContainer?.visibility = FrameLayout.GONE
+        applySystemBars()
+    }
+
+    // endregion
+
+    // region StageScreenHost
+
+    override fun onStageLeave() {
+        // The scene coloured the system bars transparently; restore the home chrome.
+        applySystemBars()
+    }
+
+    override fun onStageReturnHome() {
+        hideStage()
+        navigator.back()
+        homeViewModel.restartEntry(showHome = true, shortcutId = null)
+        homeViewModel.onStart(skipEntry = false)
+    }
+
+    override fun onStageBackgroundImagePick(intent: Intent) {
+        backgroundPicker?.launch(intent)
+    }
+
+    override fun onStageToast(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
     // endregion
@@ -283,12 +361,22 @@ class MainActivity : ComponentActivity() {
 
     private fun applySystemBars() {
         val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        val paper = if (dark) 0xff0f172a.toInt() else HomeScreen.PAPER
+        val paper = if (dark) 0xff0f172a.toInt() else HomePaper
         window.statusBarColor = paper
         window.navigationBarColor = paper
         val lightMask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
             WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
         window.insetsController?.setSystemBarsAppearance(if (dark) 0 else lightMask, lightMask)
+    }
+
+    private fun applyStageSystemBars() {
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+        window.insetsController?.setSystemBarsAppearance(
+            0,
+            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+        )
     }
 
     // endregion

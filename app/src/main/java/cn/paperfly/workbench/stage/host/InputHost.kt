@@ -3,7 +3,7 @@ package cn.paperfly.workbench.stage.host
 import android.view.MotionEvent
 import android.view.View
 import android.widget.Toast
-import cn.paperfly.workbench.StageActivity
+import cn.paperfly.workbench.stage.StageScreen
 import cn.paperfly.workbench.stage.window.AppWindow
 import cn.paperfly.workbench.home.ShortcutsPanel
 import cn.paperfly.workbench.live.MemorySamplingPolicy
@@ -63,7 +63,7 @@ import cn.paperfly.workbench.ui.WorkbenchDialog
 import cn.paperfly.workbench.ui.WorkbenchIcon
 import kotlin.math.max
 
-internal fun StageActivity.handleTouch(w: AppWindow, event: MotionEvent): Boolean {
+internal fun StageScreen.handleTouch(w: AppWindow, event: MotionEvent): Boolean {
     val action = event.actionMasked
     val down = action == MotionEvent.ACTION_DOWN
     if (down) {
@@ -135,7 +135,7 @@ internal fun StageActivity.handleTouch(w: AppWindow, event: MotionEvent): Boolea
     return true
 }
 
-internal fun StageActivity.forward(w: AppWindow, event: MotionEvent) {
+internal fun StageScreen.forward(w: AppWindow, event: MotionEvent) {
     if (railNeedsResume(w)) return
     try {
         service?.let { if (w.display >= 0) it.liveTouch(w.display, event, session) }
@@ -144,12 +144,12 @@ internal fun StageActivity.forward(w: AppWindow, event: MotionEvent) {
     }
 }
 
-internal fun StageActivity.primary(): AppWindow? {
+internal fun StageScreen.primary(): AppWindow? {
     for (w in windows) if (w.id == slots.primary()) return w
     return null
 }
 
-internal fun StageActivity.inputTarget(): AppWindow? {
+internal fun StageScreen.inputTarget(): AppWindow? {
     val current = primary()
     if (!parallelMode()) return current
     val focus = parallelFocus
@@ -159,7 +159,7 @@ internal fun StageActivity.inputTarget(): AppWindow? {
     return null
 }
 
-internal fun StageActivity.focusInputTarget() {
+internal fun StageScreen.focusInputTarget() {
     val w = inputTarget()
     try {
         val remote = service ?: return
@@ -173,23 +173,23 @@ internal fun StageActivity.focusInputTarget() {
     }
 }
 
-internal fun StageActivity.focusPicker() {
+internal fun StageScreen.focusPicker() {
     try {
         service?.focusLiveWindow(0, session)
     } catch (ignored: Exception) {
     }
 }
 
-internal fun StageActivity.sendBack() = sendBack(inputTarget())
+internal fun StageScreen.sendBack() = sendBack(inputTarget())
 
-internal fun StageActivity.sendBack(w: AppWindow?) {
+internal fun StageScreen.sendBack(w: AppWindow?) {
     if (w == null || w.removed || w.closing || !w.ready || stageSurfaceBlocksInput(w) ||
         railNeedsResume(w) || service == null
     ) {
         return
     }
     w.cancelTouch()
-    getSharedPreferences("workspace", android.content.Context.MODE_PRIVATE).edit()
+    host.getSharedPreferences("workspace", android.content.Context.MODE_PRIVATE).edit()
         .putInt("back_requests", ++backRequests).putInt("back_display", w.display).apply()
     val remote = service!!
     val display = w.display
@@ -200,7 +200,7 @@ internal fun StageActivity.sendBack(w: AppWindow?) {
                 if (!ending) {
                     focusCurrent()
                     if (!result.getBoolean("success")) {
-                        Toast.makeText(this, "返回未完成，请重试", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(host, "返回未完成，请重试", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -210,12 +210,12 @@ internal fun StageActivity.sendBack(w: AppWindow?) {
     }
 }
 
-internal fun StageActivity.backFromGesture() {
+internal fun StageScreen.backFromGesture() {
     if (parallelWindowControls.cancelSlotPick(true)) return
     if (dockPopover.dismiss()) return
     val dialog = activeDialog
     if (dialog != null && dialog.isShowing) {
-        getSharedPreferences("workspace", android.content.Context.MODE_PRIVATE).edit()
+        host.getSharedPreferences("workspace", android.content.Context.MODE_PRIVATE).edit()
             .putString("last_back_event", "DIALOG_BACK").apply()
         dialog.onBackPressed()
     } else {
@@ -224,28 +224,28 @@ internal fun StageActivity.backFromGesture() {
     }
 }
 
-internal fun StageActivity.dispatchStageTouch(event: MotionEvent): Boolean {
+internal fun StageScreen.dispatchStageTouch(event: MotionEvent): Boolean {
     val gestures = touchGestures ?: return dispatchBackTouch(event)
     return gestures.dispatch(event, dispatchBackTouchPredicate)
 }
 
-internal fun StageActivity.hitsControl(control: View?, x: Float, y: Float): Boolean {
+internal fun StageScreen.hitsControl(control: View?, x: Float, y: Float): Boolean {
     if (control == null || !control.isShown) return false
     control.getLocationOnScreen(controlLocation)
     return x >= controlLocation[0] && x < controlLocation[0] + control.width &&
         y >= controlLocation[1] && y < controlLocation[1] + control.height
 }
 
-internal fun StageActivity.dispatchBackTouch(event: MotionEvent): Boolean =
+internal fun StageScreen.dispatchBackTouch(event: MotionEvent): Boolean =
     backGesture.dispatch(event, superDispatchTouchPredicate)
 
-internal fun StageActivity.windowMenu() {
+internal fun StageScreen.windowMenu() {
     val w = inputTarget()
     val multiMember = w != null && (slots.card(w.id)?.apps?.size ?: 0) > 1
     val currentCardId = w?.let { slots.card(it.id)?.id }
     val showPairAxis = parallelMode() && parallelTiles.size() >= 2
     val dialog = StageMenu.create(
-        this,
+        host,
         if (parallelMode()) dock.parallelMenuAnchor()
         else if (presentation.immersive()) restoreButton else toolbar.menuAnchor(),
         w?.name,
@@ -303,7 +303,7 @@ internal fun StageActivity.windowMenu() {
     scheduleMemory(MemorySamplingPolicy.Trigger.OPEN, false)
 }
 
-internal fun StageActivity.splitWindowActions(card: WorkspaceCard, boundary: Int, horizontal: Boolean, anchor: View) {
+internal fun StageScreen.splitWindowActions(card: WorkspaceCard, boundary: Int, horizontal: Boolean, anchor: View) {
     val current = primary()
     if (ending || resizing || current == null || slots.card(current.id)?.id != card.id ||
         boundary < 0 || boundary + 1 >= card.apps.size
@@ -329,11 +329,11 @@ internal fun StageActivity.splitWindowActions(card: WorkspaceCard, boundary: Int
             }
         }
     }
-    if (items.size == 2) showWorkbenchDialog(SplitWindowMenu.create(this, anchor, items) { editGroup() })
+    if (items.size == 2) showWorkbenchDialog(SplitWindowMenu.create(host, anchor, items) { editGroup() })
 }
 
-internal fun StageActivity.windowActions(w: AppWindow) {
-    val dialog = WorkbenchDialog(this, w.name, "窗口操作", 320)
+internal fun StageScreen.windowActions(w: AppWindow) {
+    val dialog = WorkbenchDialog(host, w.name, "窗口操作", 320)
     dialog.row(WorkbenchIcon.Kind.APPS, "切换到窗口", null, false, false) { select(w) }
     dialog.row(WorkbenchIcon.Kind.PLUS, "新建此应用窗口", null, false, false) { newInstance(w) }
     val pinned = pinnedInDock(w.component)
@@ -355,7 +355,7 @@ internal fun StageActivity.windowActions(w: AppWindow) {
     showWorkbenchDialog(dialog)
 }
 
-internal fun StageActivity.dragWindow(w: AppWindow, e: MotionEvent, resize: Boolean) {
+internal fun StageScreen.dragWindow(w: AppWindow, e: MotionEvent, resize: Boolean) {
     val action = e.actionMasked
     if (ending || resizing || !slots.primaryCard(w.id)) return
     val card = slots.card(w.id) ?: return
@@ -425,20 +425,20 @@ internal fun StageActivity.dragWindow(w: AppWindow, e: MotionEvent, resize: Bool
     }
 }
 
-internal fun StageActivity.cycleWindow(reverse: Boolean) {
+internal fun StageScreen.cycleWindow(reverse: Boolean) {
     if (windows.isEmpty()) return
     val index = max(0, windows.indexOf(inputTarget()))
     val next = (index + (if (reverse) -1 else 1) + windows.size) % windows.size
     select(windows[next]) { arrange(true) }
 }
 
-internal fun StageActivity.showShortcuts() {
-    ShortcutsPanel.show(this, touchGesturesEnabled, { touchGesturesEnabled = !touchGesturesEnabled }, {
+internal fun StageScreen.showShortcuts() {
+    ShortcutsPanel.show(host, touchGesturesEnabled, { touchGesturesEnabled = !touchGesturesEnabled }, {
         showWorkbenchDialog(it)
     })
 }
 
-internal fun StageActivity.genericMotion(w: AppWindow, e: MotionEvent): Boolean {
+internal fun StageScreen.genericMotion(w: AppWindow, e: MotionEvent): Boolean {
     if (ending || !w.ready || w.removed || w.closing || w.inputResize != null ||
         w.fullscreenPreview != null || stageSurfaceBlocksInput(w) || railNeedsResume(w)
     ) {

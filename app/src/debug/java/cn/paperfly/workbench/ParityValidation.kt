@@ -19,8 +19,10 @@ import java.nio.charset.StandardCharsets
 import org.json.JSONArray
 import org.json.JSONObject
 
+import androidx.activity.ComponentActivity
+
 /** Finite, private-file-armed debug QA. No exported receiver, RPC or production implementation. */
-internal class ParityValidation private constructor(private val activity: StageActivity) {
+internal class ParityValidation private constructor(private val activity: ComponentActivity) {
     private val main = Handler(Looper.getMainLooper())
     private val dir = File(activity.filesDir, "parity-validation").apply { mkdirs() }
     private val result = JSONObject()
@@ -39,7 +41,7 @@ internal class ParityValidation private constructor(private val activity: StageA
     }
 
     private fun call(name: String, vararg arguments: Any?): Any? {
-        for (m in StageActivity::class.java.declaredMethods) {
+        for (m in ComponentActivity::class.java.declaredMethods) {
             if (m.name == name && m.parameterCount == arguments.size) {
                 m.isAccessible = true
                 return m.invoke(activity, *arguments)
@@ -264,7 +266,7 @@ internal class ParityValidation private constructor(private val activity: StageA
         private const val PROBE = "cn.paperfly.workbench.probe/cn.paperfly.workbench.probe.ProbeActivity"
 
         @JvmStatic
-        fun attach(activity: StageActivity) {
+        fun attach(activity: ComponentActivity) {
             val arm = File(activity.filesDir, "parity-validation-pending")
             if (!arm.isFile) return
             var mode = ""

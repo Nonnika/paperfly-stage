@@ -21,6 +21,7 @@ import cn.paperfly.workbench.stage.host.remove
 import cn.paperfly.workbench.stage.host.select
 import cn.paperfly.workbench.stage.host.surfaceFailed
 import cn.paperfly.workbench.stage.window.AppWindow
+import cn.paperfly.workbench.stage.StageScreen
 import cn.paperfly.workbench.stage.window.AppWindowHost
 import cn.paperfly.workbench.stage.host.forward
 import cn.paperfly.workbench.stage.host.scheduleLoads
@@ -34,9 +35,9 @@ import cn.paperfly.workbench.stage.host.syncRailActivity
  * adds a readable seam without duplicating behaviour.
  */
 internal class StageWindowHostBridge(
-    private val stage: StageActivity,
+    private val stage: StageScreen,
 ) : AppWindowHost {
-    override val context: Context get() = stage
+    override val context: Context get() = stage.context
 
     override fun logicalWidth(): Int = stage.logicalWidth
 

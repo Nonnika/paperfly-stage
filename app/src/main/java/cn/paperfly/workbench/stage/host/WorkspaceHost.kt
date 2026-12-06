@@ -5,8 +5,8 @@ import android.content.Intent
 import android.os.SystemClock
 import android.view.View
 import android.widget.Toast
-import cn.paperfly.workbench.StageActivity
-import cn.paperfly.workbench.StageActivity.Companion.active
+import cn.paperfly.workbench.stage.StageScreen
+import cn.paperfly.workbench.stage.StageScreen.Companion.active
 import cn.paperfly.workbench.home.WorkspaceManager
 import cn.paperfly.workbench.home.WorkspaceStylePanel
 import cn.paperfly.workbench.model.WorkspaceDefinition
@@ -42,7 +42,7 @@ import cn.paperfly.workbench.stage.host.syncParallelEdgeGesture
 import cn.paperfly.workbench.stage.host.updateDockHold
 import cn.paperfly.workbench.ui.WorkbenchDialog
 
-internal fun StageActivity.saveState() {
+internal fun StageScreen.saveState() {
     val components = ArrayList<String>()
     val stats = org.json.JSONArray()
     val inputFocus = inputTarget()
@@ -70,7 +70,7 @@ internal fun StageActivity.saveState() {
         draft!!.orderVisible(components)
         queueWorkspaceSave()
     }
-    getSharedPreferences("workspace", android.content.Context.MODE_PRIVATE).edit()
+    host.getSharedPreferences("workspace", android.content.Context.MODE_PRIVATE).edit()
         .putString("visible_components", org.json.JSONArray(components).toString())
         .putString("live_scene", stats.toString()).putBoolean("canvas_resizing", resizing)
         .putInt("animation_frames", animationFrames)
@@ -85,7 +85,7 @@ internal fun StageActivity.saveState() {
         .putInt("scene_width", scene.width).putInt("scene_height", scene.height).apply()
 }
 
-internal fun StageActivity.queueWorkspaceSave() {
+internal fun StageScreen.queueWorkspaceSave() {
     val currentDraft = draft ?: return
     if (!started) return
     val snapshot = currentDraft.snapshot()
@@ -95,7 +95,7 @@ internal fun StageActivity.queueWorkspaceSave() {
     }
 }
 
-internal fun StageActivity.projectedCorners(view: View, width: Int, height: Int): org.json.JSONArray {
+internal fun StageScreen.projectedCorners(view: View, width: Int, height: Int): org.json.JSONArray {
     val points = floatArrayOf(0f, 0f, width.toFloat(), 0f, width.toFloat(), height.toFloat(), 0f, height.toFloat())
     view.matrix.mapPoints(points)
     val result = org.json.JSONArray()
@@ -103,7 +103,7 @@ internal fun StageActivity.projectedCorners(view: View, width: Int, height: Int)
     return result
 }
 
-internal fun StageActivity.showWorkbenchDialog(dialog: Dialog) {
+internal fun StageScreen.showWorkbenchDialog(dialog: Dialog) {
     portraitHint.hide()
     dismissDockInteraction()
     (dialog as? WorkbenchDialog)?.preferHostSurface()
@@ -128,21 +128,21 @@ internal fun StageActivity.showWorkbenchDialog(dialog: Dialog) {
     updateDockHold()
 }
 
-internal fun StageActivity.manageWorkspaces() {
+internal fun StageScreen.manageWorkspaces() {
     val currentDraft = draft ?: return
     saveState()
-    WorkspaceManager(this, currentDraft.snapshot(), { showWorkbenchDialog(it) }, { applyDefinition(it) }).display()
+    WorkspaceManager(host, currentDraft.snapshot(), { showWorkbenchDialog(it) }, { applyDefinition(it) }).display()
 }
 
-internal fun StageActivity.editStyle() {
+internal fun StageScreen.editStyle() {
     if (draft != null) {
-        WorkspaceStylePanel.show(this, style, parallelMode(), { showWorkbenchDialog(it) }, { value, parallel ->
+        WorkspaceStylePanel.show(host, style, parallelMode(), { showWorkbenchDialog(it) }, { value, parallel ->
             applyAppearance(value, parallel)
         }, { chooseBackground() })
     }
 }
 
-internal fun StageActivity.applyAppearance(value: WorkspaceStyle, parallel: Boolean) {
+internal fun StageScreen.applyAppearance(value: WorkspaceStyle, parallel: Boolean) {
     val modeChanged = presentation.setParallelMode(parallel)
     if (modeChanged) {
         parallelLayoutChanged = true
@@ -161,31 +161,31 @@ internal fun StageActivity.applyAppearance(value: WorkspaceStyle, parallel: Bool
     }
 }
 
-internal fun StageActivity.applyStyle(value: WorkspaceStyle) {
+internal fun StageScreen.applyStyle(value: WorkspaceStyle) {
     style = value
     draft?.style(value)
-    background.apply(this, backdropHost, style)
+    background.apply(host, backdropHost, style)
     layoutDirty = true
     relayout(true)
     saveState()
 }
 
-internal fun StageActivity.chooseBackground() {
+internal fun StageScreen.chooseBackground() {
     externalPicker = true
     imagePicking = true
     val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*")
         .addCategory(Intent.CATEGORY_OPENABLE)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
     try {
-        startActivityForResult(intent, 501)
+        host.startActivityForResult(intent, 501)
     } catch (error: Exception) {
         externalPicker = false
         imagePicking = false
-        Toast.makeText(this, "无法打开图片选择器", Toast.LENGTH_LONG).show()
+        Toast.makeText(host, "无法打开图片选择器", Toast.LENGTH_LONG).show()
     }
 }
 
-internal fun StageActivity.applyDefinition(definition: WorkspaceDefinition) {
+internal fun StageScreen.applyDefinition(definition: WorkspaceDefinition) {
     if (ending) return
     presentation.clearPrimaryCanvasRequest()
     railActivity.invalidate()
@@ -220,7 +220,7 @@ internal fun StageActivity.applyDefinition(definition: WorkspaceDefinition) {
     lastQueuedDraft = definition
     persistence.saveCurrent(definition) { saveFailed(it) }
     style = definition.style
-    background.apply(this, backdropHost, style)
+    background.apply(host, backdropHost, style)
     initial = draft!!.targets()
     started = false
     val remote = service
@@ -239,7 +239,7 @@ internal fun StageActivity.applyDefinition(definition: WorkspaceDefinition) {
     }
 }
 
-internal fun StageActivity.editGroup() {
+internal fun StageScreen.editGroup() {
     val current = primary()
     if (current == null) {
         pickApp()
@@ -253,8 +253,7 @@ internal fun StageActivity.editGroup() {
         }
     }
     showWorkbenchDialog(
-        SplitCardPanel.create(
-            this, card, cardName(current), choices,
+        SplitCardPanel.create(host, card, cardName(current), choices,
             { slots.splitPrimary(); groupChanged() },
             { id ->
                 byId(id)?.let { w ->
@@ -269,7 +268,7 @@ internal fun StageActivity.editGroup() {
     )
 }
 
-internal fun StageActivity.groupChanged() {
+internal fun StageScreen.groupChanged() {
     val w = primary()
     val card = w?.let { slots.card(it.id) }
     val preview = splitPreview
@@ -287,15 +286,15 @@ internal fun StageActivity.groupChanged() {
     finishSplitPreview()
 }
 
-internal fun StageActivity.configurationFailed(message: String) {
-    if (ending || isFinishing || isDestroyed) return
-    Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+internal fun StageScreen.configurationFailed(message: String) {
+    if (ending || host.isFinishing || host.isDestroyed) return
+    Toast.makeText(host, message, Toast.LENGTH_LONG).show()
     leave()
 }
 
-internal fun StageActivity.saveFailed(message: String) {
+internal fun StageScreen.saveFailed(message: String) {
     lastQueuedDraft = null
-    if (ending || isFinishing || isDestroyed || saveErrorShown) return
+    if (ending || host.isFinishing || host.isDestroyed || saveErrorShown) return
     saveErrorShown = true
-    Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    Toast.makeText(host, message, Toast.LENGTH_LONG).show()
 }

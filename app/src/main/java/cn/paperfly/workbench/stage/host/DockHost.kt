@@ -5,7 +5,7 @@ import android.graphics.drawable.Drawable
 import android.os.Build
 import android.view.View
 import cn.paperfly.workbench.R
-import cn.paperfly.workbench.StageActivity
+import cn.paperfly.workbench.stage.StageScreen
 import cn.paperfly.workbench.stage.window.AppWindow
 import cn.paperfly.workbench.home.AppPanel
 import cn.paperfly.workbench.model.AppTarget
@@ -60,7 +60,7 @@ import cn.paperfly.workbench.ui.WorkbenchIcon
 import cn.paperfly.workbench.ui.WorkbenchUi
 import java.util.function.Consumer
 
-internal fun StageActivity.refreshDock() {
+internal fun StageScreen.refreshDock() {
     if (draft == null) return
     val options = draft!!.snapshot().options
     val parallel = parallelMode()
@@ -124,7 +124,7 @@ internal fun StageActivity.refreshDock() {
     }
 }
 
-internal fun StageActivity.dockAppItem(entry: DockModel.Entry): StageDock.Item {
+internal fun StageScreen.dockAppItem(entry: DockModel.Entry): StageDock.Item {
     val w = byId(entry.id)
     val asset = if (w == null) dockCatalog.get(entry.component!!) { refreshDock() } else null
     val focus = if (parallelMode()) inputTarget() else null
@@ -141,23 +141,23 @@ internal fun StageActivity.dockAppItem(entry: DockModel.Entry): StageDock.Item {
     )
 }
 
-internal fun StageActivity.dockAppLabel(component: String): String = dockCatalog.get(component) { refreshDock() }.name
+internal fun StageScreen.dockAppLabel(component: String): String = dockCatalog.get(component) { refreshDock() }.name
 
-internal fun StageActivity.recentAppsForPicker(): MutableList<String> {
+internal fun StageScreen.recentAppsForPicker(): MutableList<String> {
     val recent = ArrayList<String>()
     draft?.snapshot()?.options?.recentApps?.let { recent.addAll(it) }
     recent.addAll(recentDockApps)
     return recent
 }
 
-internal fun StageActivity.updateDockHold() {
+internal fun StageScreen.updateDockHold() {
     dockVisibility.hold(
         paused || dockDragging || dock.pressing() || dockPopover.isShowing() ||
             splitDivider.dragging() || activeDialog?.isShowing == true,
     )
 }
 
-internal fun StageActivity.dismissDockInteraction() {
+internal fun StageScreen.dismissDockInteraction() {
     dock.cancelPress()
     dockPopover.dismiss()
     dockDragging = false
@@ -167,7 +167,7 @@ internal fun StageActivity.dismissDockInteraction() {
     updateDockHold()
 }
 
-internal fun StageActivity.pinApp(component: String, pinned: Boolean) {
+internal fun StageScreen.pinApp(component: String, pinned: Boolean) {
     try {
         updateOptions(draft!!.snapshot().options.pin(component, pinned))
     } catch (error: IllegalArgumentException) {
@@ -175,13 +175,13 @@ internal fun StageActivity.pinApp(component: String, pinned: Boolean) {
     }
 }
 
-internal fun StageActivity.pinnedInDock(component: String): Boolean {
+internal fun StageScreen.pinnedInDock(component: String): Boolean {
     val entry = draft!!.snapshot().options.dockLocation(component)
     return entry != null && !entry.isFolder()
 }
 
-internal fun StageActivity.launcherActions(component: String) {
-    val dialog = WorkbenchDialog(this, dockCatalog.get(component) {}.name, "Dock 应用", 320)
+internal fun StageScreen.launcherActions(component: String) {
+    val dialog = WorkbenchDialog(host, dockCatalog.get(component) {}.name, "Dock 应用", 320)
     dialog.row(WorkbenchIcon.Kind.APPS, "打开应用", null, false, false) { addApp(component) }
     val pinned = pinnedInDock(component)
     dialog.row(WorkbenchIcon.Kind.COLLECTION, if (pinned) "取消固定" else "固定到 Dock", null, false, false) {
@@ -190,26 +190,26 @@ internal fun StageActivity.launcherActions(component: String) {
     showWorkbenchDialog(dialog)
 }
 
-internal fun StageActivity.dockVisibilityChanged(visible: Boolean) {
+internal fun StageScreen.dockVisibilityChanged(visible: Boolean) {
     dockShown = visible
     refreshDock()
     arrange(true)
 }
 
-internal fun StageActivity.loadDockRecents() {
+internal fun StageScreen.loadDockRecents() {
     if (ending || service == null) return
     dockRecents.load({ apps ->
         if (ending) return@load
         recentDockApps.clear()
         for (app in apps) {
-            if (AppTarget(app).packageName != packageName) recentDockApps.add(app)
+            if (AppTarget(app).packageName != host.packageName) recentDockApps.add(app)
         }
         refreshDock()
         (activeDialog as? AppPanel)?.refreshRecents()
     }, { })
 }
 
-internal fun StageActivity.updateOptions(options: WorkspaceOptions) {
+internal fun StageScreen.updateOptions(options: WorkspaceOptions) {
     val currentDraft = draft ?: return
     if (ending || options == currentDraft.snapshot().options) return
     currentDraft.options(options)
@@ -217,20 +217,20 @@ internal fun StageActivity.updateOptions(options: WorkspaceOptions) {
     queueWorkspaceSave()
 }
 
-internal fun StageActivity.dockSettings() {
+internal fun StageScreen.dockSettings() {
     DockPreferencesPanel(
-        this, { draft!!.snapshot().options }, { updateOptions(it) },
+        host, { draft!!.snapshot().options }, { updateOptions(it) },
         { showWorkbenchDialog(it) }, { dockAppLabel(it) }, dockFolders, parallelMode(),
     ).display()
 }
 
-internal fun StageActivity.canShowDockPopover(anchor: View?): Boolean {
+internal fun StageScreen.canShowDockPopover(anchor: View?): Boolean {
     val dockVisible = if (parallelMode()) presentation.parallelControlsVisible() else dockShown && presentation.showsDock()
     return !ending && !paused && draft != null && dockVisible && anchor != null &&
         anchor.isAttachedToWindow && activeDialog?.isShowing != true
 }
 
-internal fun StageActivity.selectDockItem(item: StageDock.Item, anchor: View) {
+internal fun StageScreen.selectDockItem(item: StageDock.Item, anchor: View) {
     if (!item.isFolder()) {
         activateDockApp(item)
         return
@@ -244,7 +244,7 @@ internal fun StageActivity.selectDockItem(item: StageDock.Item, anchor: View) {
     updateDockHold()
 }
 
-internal fun StageActivity.activateDockApp(item: StageDock.Item) {
+internal fun StageScreen.activateDockApp(item: StageDock.Item) {
     if (ending || !item.available) return
     if (item.id >= 0) {
         val w = byId(item.id)
@@ -262,7 +262,7 @@ internal fun StageActivity.activateDockApp(item: StageDock.Item) {
     dockVisibility.reveal()
 }
 
-internal fun StageActivity.showDockMenu(
+internal fun StageScreen.showDockMenu(
     anchor: View,
     name: String,
     icon: Drawable?,
@@ -275,7 +275,7 @@ internal fun StageActivity.showDockMenu(
     updateDockHold()
 }
 
-internal fun StageActivity.showDockActions(item: StageDock.Item, anchor: View) {
+internal fun StageScreen.showDockActions(item: StageDock.Item, anchor: View) {
     if (!canShowDockPopover(anchor)) return
     val actions = ArrayList<DockPopover.Action>()
     if (item.isFolder()) {
@@ -307,7 +307,7 @@ internal fun StageActivity.showDockActions(item: StageDock.Item, anchor: View) {
         if (!WindowCanvasPolicy.requiresNativeCanvas(Build.MANUFACTURER, item.component)) {
             actions.add(
                 DockPopover.Action(
-                    WorkbenchIcon.Kind.APPEARANCE, getString(R.string.portrait_menu_title), false, false,
+                    WorkbenchIcon.Kind.APPEARANCE, host.getString(R.string.portrait_menu_title), false, false,
                 ) { showDockPortraitChoices(item, anchor) },
             )
         }
@@ -331,35 +331,35 @@ internal fun StageActivity.showDockActions(item: StageDock.Item, anchor: View) {
     showDockMenu(anchor, item.name, icon, actions)
 }
 
-internal fun StageActivity.showDockPortraitChoices(item: StageDock.Item, anchor: View) {
+internal fun StageScreen.showDockPortraitChoices(item: StageDock.Item, anchor: View) {
     val packageName = ComponentName.unflattenFromString(item.component!!)!!.packageName
     val window = byId(item.id)
-    val portrait = (if (window == null) portraitChoices[packageName] else window.portraitChoice) ==
+    val portrait = (if (window == null) portraitChoices[host.packageName] else window.portraitChoice) ==
         PortraitChoice.PORTRAIT
     showDockMenu(
-        anchor, getString(R.string.portrait_menu_title), item.icon,
+        anchor, host.getString(R.string.portrait_menu_title), item.icon,
         listOf(
             DockPopover.Action(
                 if (portrait) WorkbenchIcon.Kind.APPEARANCE else WorkbenchIcon.Kind.CHECK,
-                getString(R.string.portrait_follow_workbench), false,
-            ) { savePortraitChoice(packageName, window, PortraitChoice.FOLLOW) },
+                host.getString(R.string.portrait_follow_workbench), false,
+            ) { savePortraitChoice(host.packageName, window, PortraitChoice.FOLLOW) },
             DockPopover.Action(
                 if (portrait) WorkbenchIcon.Kind.CHECK else WorkbenchIcon.Kind.APPEARANCE,
-                getString(R.string.portrait_prefer_window), false,
-            ) { savePortraitChoice(packageName, window, PortraitChoice.PORTRAIT) },
+                host.getString(R.string.portrait_prefer_window), false,
+            ) { savePortraitChoice(host.packageName, window, PortraitChoice.PORTRAIT) },
         ),
     )
 }
 
-internal fun StageActivity.dockCard(window: AppWindow?): WorkspaceCard? =
+internal fun StageScreen.dockCard(window: AppWindow?): WorkspaceCard? =
     if (window == null || window.closing || window.removed) null else slots.card(window.id)
 
-internal fun StageActivity.withDockWindow(id: Int, action: Consumer<AppWindow>) {
+internal fun StageScreen.withDockWindow(id: Int, action: Consumer<AppWindow>) {
     val w = byId(id)
     if (!ending && dockCard(w) != null) action.accept(w!!)
 }
 
-internal fun StageActivity.chooseDockFolder(item: StageDock.Item, anchor: View) {
+internal fun StageScreen.chooseDockFolder(item: StageDock.Item, anchor: View) {
     val options = draft!!.snapshot().options
     val location = options.dockLocation(item.component!!)
     val actions = ArrayList<DockPopover.Action>()
@@ -380,7 +380,7 @@ internal fun StageActivity.chooseDockFolder(item: StageDock.Item, anchor: View) 
     showDockMenu(anchor, "移入文件夹", WorkbenchIcon(WorkbenchIcon.Kind.FOLDER, WorkbenchUi.MUTED), actions)
 }
 
-internal fun StageActivity.editDockPin(component: String) {
+internal fun StageScreen.editDockPin(component: String) {
     val options = draft!!.snapshot().options
     val location = options.dockLocation(component)
     try {
@@ -396,11 +396,11 @@ internal fun StageActivity.editDockPin(component: String) {
     }
 }
 
-internal fun StageActivity.dockPinLimit() {
+internal fun StageScreen.dockPinLimit() {
     notice("最多固定 " + WorkspaceOptions.MAX_DOCK_APPS + " 个应用")
 }
 
-internal fun StageActivity.beginDockDrag(item: StageDock.Item, anchor: View, rawX: Float, rawY: Float): Boolean {
+internal fun StageScreen.beginDockDrag(item: StageDock.Item, anchor: View, rawX: Float, rawY: Float): Boolean {
     if (ending || paused || item.isFolder() || !item.available || scene.width == 0) return false
     if (!parallelMode() && (!dockShown || !presentation.showsDock())) return false
     for (w in windows) w.cancelTouch()
@@ -423,7 +423,7 @@ internal fun StageActivity.beginDockDrag(item: StageDock.Item, anchor: View, raw
     return true
 }
 
-internal fun StageActivity.moveDockDrag(rawX: Float, rawY: Float) {
+internal fun StageScreen.moveDockDrag(rawX: Float, rawY: Float) {
     val item = activeDockDragItem ?: return
     if (!dockDragging) return
     scene.getLocationOnScreen(controlLocation)
@@ -482,7 +482,7 @@ internal fun StageActivity.moveDockDrag(rawX: Float, rawY: Float) {
     }
 }
 
-internal fun StageActivity.endDockDrag(rawX: Float, rawY: Float, commit: Boolean) {
+internal fun StageScreen.endDockDrag(rawX: Float, rawY: Float, commit: Boolean) {
     if (!dockDragging) return
     val item = activeDockDragItem
     activeDockDragItem = null
@@ -609,7 +609,7 @@ internal fun StageActivity.endDockDrag(rawX: Float, rawY: Float, commit: Boolean
     }, null)
 }
 
-internal fun StageActivity.handleDockDrag(event: android.view.DragEvent): Boolean {
+internal fun StageScreen.handleDockDrag(event: android.view.DragEvent): Boolean {
     val local = event.localState
     if (local !is StageDock.Drag || ending) return false
     val window = byId(local.id)
@@ -678,6 +678,6 @@ internal fun StageActivity.handleDockDrag(event: android.view.DragEvent): Boolea
     return true
 }
 
-internal fun StageActivity.localLauncherActions(component: String?) {
+internal fun StageScreen.localLauncherActions(component: String?) {
     if (component != null) launcherActions(component)
 }

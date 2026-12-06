@@ -15,8 +15,10 @@ import java.io.IOException
 import java.nio.charset.StandardCharsets
 import org.json.JSONObject
 
+import androidx.activity.ComponentActivity
+
 /** Offline device QA, armed only by a file in this debuggable app's private directory. No exported entry point. */
-internal class StageValidation private constructor(private val activity: StageActivity) {
+internal class StageValidation private constructor(private val activity: ComponentActivity) {
     private val main = Handler(Looper.getMainLooper())
     private val result = JSONObject()
     private val directory: File = File(activity.filesDir, "offline-validation").apply { mkdirs() }
@@ -36,7 +38,7 @@ internal class StageValidation private constructor(private val activity: StageAc
     }
 
     private fun select(window: Any) {
-        val m = StageActivity::class.java.getDeclaredMethod("select", window.javaClass)
+        val m = ComponentActivity::class.java.getDeclaredMethod("select", window.javaClass)
         m.isAccessible = true
         m.invoke(activity, window)
     }
@@ -126,7 +128,7 @@ internal class StageValidation private constructor(private val activity: StageAc
                             step(500) {
                                 picture(calculator!!, "after-input")
                                 result.put("binder_after_input", ActivationHost.ready())
-                                val back = StageActivity::class.java.getDeclaredMethod("sendBack")
+                                val back = ComponentActivity::class.java.getDeclaredMethod("sendBack")
                                 back.isAccessible = true
                                 back.invoke(activity)
                                 step(800) {
@@ -209,7 +211,7 @@ internal class StageValidation private constructor(private val activity: StageAc
 
     companion object {
         @JvmStatic
-        fun attach(activity: StageActivity) {
+        fun attach(activity: ComponentActivity) {
             val arm = File(activity.filesDir, "offline-validation-pending")
             val id = try {
                 BufferedReader(java.io.FileReader(arm)).use { it.readLine() }

@@ -9,9 +9,9 @@ import android.os.SystemClock
 import android.widget.Toast
 import cn.paperfly.workbench.R
 import cn.paperfly.workbench.MainActivity
-import cn.paperfly.workbench.StageActivity
+import cn.paperfly.workbench.stage.StageScreen
 import cn.paperfly.workbench.stage.window.AppWindow
-import cn.paperfly.workbench.StageActivity.Companion.PORTRAIT_PROBE_INTERVAL_MS
+import cn.paperfly.workbench.stage.StageScreen.Companion.PORTRAIT_PROBE_INTERVAL_MS
 import cn.paperfly.workbench.stage.window.LoadRequest
 import cn.paperfly.workbench.bridge.BridgeState
 import cn.paperfly.workbench.home.AppCatalog
@@ -44,13 +44,13 @@ import cn.paperfly.workbench.stage.host.target
 import cn.paperfly.workbench.stage.host.updateDockHold
 import cn.paperfly.workbench.stage.host.updateTitle
 
-internal fun StageActivity.connect() {
+internal fun StageScreen.connect() {
     if (ending) return
     val connected = BridgeState.service()
     if (connected == null || (started && service!!.asBinder() != connected.asBinder())) {
         notice("服务已断开 · 返回 App 后重新激活")
         if (started) {
-            Toast.makeText(this, "连接已断开，应用已交还系统，请重新激活", Toast.LENGTH_LONG).show()
+            Toast.makeText(host, "连接已断开，应用已交还系统，请重新激活", Toast.LENGTH_LONG).show()
             leave()
         }
         return
@@ -72,17 +72,17 @@ internal fun StageActivity.connect() {
         loadDockRecents()
         arrange(false)
         changed()
-        scene.post { if (started && !ending) AppCatalog.get(this).prewarm() }
+        scene.post { if (started && !ending) AppCatalog.get(host).prewarm() }
         if (windows.isEmpty()) pickApp()
     }
 }
 
-internal fun StageActivity.scheduleLoads() {
+internal fun StageScreen.scheduleLoads() {
     main.removeCallbacks(loadTick)
     if (!ending && !stopped && !stageSurfaceResumePending && loads.busy()) main.postDelayed(loadTick, 100)
 }
 
-internal fun StageActivity.advanceLoads() {
+internal fun StageScreen.advanceLoads() {
     if (ending || stopped || stageSurfaceResumePending) return
     val now = SystemClock.uptimeMillis()
     loads.expire(now)?.let { expired ->
@@ -98,7 +98,7 @@ internal fun StageActivity.advanceLoads() {
     scheduleLoads()
 }
 
-internal fun StageActivity.recoverFirstFrame(request: LoadRequest) {
+internal fun StageScreen.recoverFirstFrame(request: LoadRequest) {
     val window = request.window
     if (!request.reusedTask || window.activeSurface !== request.texture || !window.ready ||
         window.closing || window.display <= 0 || window.bufferEdge != 0 || paused || externalPicker ||
@@ -120,7 +120,7 @@ internal fun StageActivity.recoverFirstFrame(request: LoadRequest) {
     }
 }
 
-internal fun StageActivity.changed() {
+internal fun StageScreen.changed() {
     refreshDock()
     memoryGeneration++
     saveState()
@@ -131,30 +131,22 @@ internal fun StageActivity.changed() {
     syncRailActivity()
 }
 
-internal fun StageActivity.leave() {
+/** Tears the scene down. The Activity stays alive because it also hosts the home screen. */
+internal fun StageScreen.leave() {
     if (ending) return
     ending = true
     release()
-    finish()
+    released = true
 }
 
-internal fun StageActivity.returnHome() {
+/** Goes back to the home screen of the same Activity. */
+internal fun StageScreen.returnHome() {
     if (ending) return
-    startActivity(
-        Intent(this, MainActivity::class.java)
-            .putExtra(MainActivity.EXTRA_SHOW_HOME, true)
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-    )
     leave()
-    if (Build.VERSION.SDK_INT >= 34) {
-        overrideActivityTransition(android.app.Activity.OVERRIDE_TRANSITION_CLOSE, android.R.anim.fade_in, android.R.anim.fade_out)
-    } else {
-        @Suppress("DEPRECATION")
-        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
-    }
+    screenHost?.onStageReturnHome()
 }
 
-internal fun StageActivity.release() {
+internal fun StageScreen.release() {
     dismissDockInteraction()
     main.removeCallbacks(portraitTick)
     portraitHint.hide()
@@ -179,7 +171,7 @@ internal fun StageActivity.release() {
     }
 }
 
-internal fun StageActivity.resumeStageUi() {
+internal fun StageScreen.resumeStageUi() {
     if (paused || ending) return
     main.removeCallbacks(portraitTick)
     main.postDelayed(portraitTick, PORTRAIT_PROBE_INTERVAL_MS)
@@ -199,10 +191,10 @@ internal fun StageActivity.resumeStageUi() {
     }
 }
 
-internal fun StageActivity.stageSurfaceBlocksInput(window: AppWindow): Boolean =
+internal fun StageScreen.stageSurfaceBlocksInput(window: AppWindow): Boolean =
     stageSurfaceResumePending || stageSurfaceFailures.contains(window.display)
 
-internal fun StageActivity.retryStageWindow(target: AppWindow) {
+internal fun StageScreen.retryStageWindow(target: AppWindow) {
     if (stageSurfaceResumePending || stageReclaimRunning) return
     if (StagePresentation.parkBackgroundSurfaces(
             Build.MANUFACTURER, Build.DEVICE, Build.VERSION.SDK_INT,
@@ -214,7 +206,7 @@ internal fun StageActivity.retryStageWindow(target: AppWindow) {
     }
 }
 
-internal fun StageActivity.finishStageRetryTarget(retryTarget: AppWindow?) {
+internal fun StageScreen.finishStageRetryTarget(retryTarget: AppWindow?) {
     if (retryTarget == null || retryTarget.removed || retryTarget.closing) return
     if (stageSurfaceFailures.contains(retryTarget.display)) {
         stageSurfaceFailures.remove(retryTarget.display)
@@ -231,12 +223,12 @@ internal fun StageActivity.finishStageRetryTarget(retryTarget: AppWindow?) {
     }
 }
 
-internal fun StageActivity.parkStageSurfaces() {
+internal fun StageScreen.parkStageSurfaces() {
     stageReclaimPending = false
     stageReclaimRunning = false
     deferredStageSelection = null
     deferredStageSelectionAfter = null
-    if (!StagePresentation.reclaimTasksAfterStop(ending, started, isChangingConfigurations) ||
+    if (!StagePresentation.reclaimTasksAfterStop(ending, started, host.isChangingConfigurations) ||
         service == null ||
         !StagePresentation.parkBackgroundSurfaces(Build.MANUFACTURER, Build.DEVICE, Build.VERSION.SDK_INT)
     ) {
@@ -257,9 +249,9 @@ internal fun StageActivity.parkStageSurfaces() {
     }
 }
 
-internal fun StageActivity.snapshotStageTasks() {
+internal fun StageScreen.snapshotStageTasks() {
     stageReclaimRunning = false
-    if (!StagePresentation.reclaimTasksAfterStop(ending, started, isChangingConfigurations) ||
+    if (!StagePresentation.reclaimTasksAfterStop(ending, started, host.isChangingConfigurations) ||
         service == null
     ) {
         return
@@ -278,7 +270,7 @@ internal fun StageActivity.snapshotStageTasks() {
     }
 }
 
-internal fun StageActivity.restoreStageSurfaces(retryTarget: AppWindow?, attempt: Int) {
+internal fun StageScreen.restoreStageSurfaces(retryTarget: AppWindow?, attempt: Int) {
     if (ending || stopped || service == null) return
     stageSurfacesParked = false
     stageSurfaceResumePending = true
@@ -331,7 +323,7 @@ internal fun StageActivity.restoreStageSurfaces(retryTarget: AppWindow?, attempt
     }
 }
 
-internal fun StageActivity.reconcileStageTasks(retryTarget: AppWindow?, attempt: Int) {
+internal fun StageScreen.reconcileStageTasks(retryTarget: AppWindow?, attempt: Int) {
     if (ending || stopped || service == null) return
     stageReclaimPending = false
     stageReclaimRunning = true
@@ -381,14 +373,14 @@ internal fun StageActivity.reconcileStageTasks(retryTarget: AppWindow?, attempt:
     }
 }
 
-internal fun StageActivity.packageChanged(packageName: String) {
+internal fun StageScreen.packageChanged(packageName: String) {
     if (ending) return
     dockCatalog.invalidate()
     loadDockRecents()
     refreshDock()
-    val packages = packageManager
+    val packages = host.packageManager
     for (w in ArrayList(windows)) {
-        if (w.packageName != packageName) continue
+        if (w.packageName != host.packageName) continue
         val generation = ++w.metadataGeneration
         icons.execute {
             val info = AppLaunchEntries.find(packages, ComponentName.unflattenFromString(w.component))
@@ -396,7 +388,7 @@ internal fun StageActivity.packageChanged(packageName: String) {
             val label = if (readyToRetry) {
                 AppLaunchEntries.label(packages, info!!)
             } else {
-                packageName + " · 暂不可用"
+                host.packageName + " · 暂不可用"
             }
             val title = label + if (w.additionalInstance) " · 新窗口" else ""
             val loadedIcon = if (readyToRetry) loadAppIcon(info!!) else null
@@ -429,7 +421,7 @@ internal fun StageActivity.packageChanged(packageName: String) {
     }
 }
 
-internal fun StageActivity.retryWindow(w: AppWindow) {
+internal fun StageScreen.retryWindow(w: AppWindow) {
     if (ending || w.removed || w.activeSurface == null || w.retrying || !w.available) return
     val remote = service
     if (w.failed && w.display >= 0 && remote != null) {
@@ -470,7 +462,7 @@ internal fun StageActivity.retryWindow(w: AppWindow) {
     }
 }
 
-internal fun StageActivity.enqueueRetry(w: AppWindow) {
+internal fun StageScreen.enqueueRetry(w: AppWindow) {
     if (w.activeSurface == null || ending || w.removed || !w.available) return
     w.load?.let { loads.cancel(it, SystemClock.uptimeMillis()) }
     w.failed = false

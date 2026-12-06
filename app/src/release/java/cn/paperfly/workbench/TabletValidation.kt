@@ -1,7 +1,9 @@
 package cn.paperfly.workbench
 
+import androidx.activity.ComponentActivity
+
 /** Device validation is available only in debug builds. */
 internal object TabletValidation {
     @JvmStatic
-    fun attach(activity: StageActivity) {}
+    fun attach(activity: ComponentActivity) {}
 }

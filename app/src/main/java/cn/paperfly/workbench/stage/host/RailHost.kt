@@ -2,9 +2,9 @@ package cn.paperfly.workbench.stage.host
 
 import android.os.Bundle
 import android.view.MotionEvent
-import cn.paperfly.workbench.StageActivity
+import cn.paperfly.workbench.stage.StageScreen
 import cn.paperfly.workbench.stage.window.AppWindow
-import cn.paperfly.workbench.StageActivity.Companion.active
+import cn.paperfly.workbench.stage.StageScreen.Companion.active
 import cn.paperfly.workbench.stage.RailActivityPolicy
 import cn.paperfly.workbench.stage.RailGesture
 import cn.paperfly.workbench.stage.StageLayout
@@ -23,7 +23,7 @@ import cn.paperfly.workbench.stage.host.sideTilt
 import cn.paperfly.workbench.stage.host.startAnimation
 import kotlin.math.sign
 
-internal fun StageActivity.railCard(w: AppWindow?): RailActivityPolicy.Card? {
+internal fun StageScreen.railCard(w: AppWindow?): RailActivityPolicy.Card? {
     val card = w?.let { slots.card(it.id) } ?: return null
     val members = cardMembers(w)
     val displays = IntArray(members.size)
@@ -43,7 +43,7 @@ internal fun StageActivity.railCard(w: AppWindow?): RailActivityPolicy.Card? {
     )
 }
 
-internal fun StageActivity.railNeedsResume(w: AppWindow?): Boolean {
+internal fun StageScreen.railNeedsResume(w: AppWindow?): Boolean {
     val card = w?.let { slots.card(it.id) } ?: return false
     for (member in windows) {
         if (slots.card(member.id) === card && railActivity.inactive(member.display)) return true
@@ -51,7 +51,7 @@ internal fun StageActivity.railNeedsResume(w: AppWindow?): Boolean {
     return false
 }
 
-internal fun StageActivity.railCards(): List<RailActivityPolicy.Card> {
+internal fun StageScreen.railCards(): List<RailActivityPolicy.Card> {
     val result = ArrayList<RailActivityPolicy.Card>()
     for (i in 0 until slots.size()) {
         for (w in windows) {
@@ -63,7 +63,7 @@ internal fun StageActivity.railCards(): List<RailActivityPolicy.Card> {
     return result
 }
 
-internal fun StageActivity.railActivitySettled(): Boolean {
+internal fun StageScreen.railActivitySettled(): Boolean {
     return started && !ending && !paused && !stopped && !externalPicker && !restoring && !animating &&
         lastFrameNanos == 0L && !resizing && !canvasSettling() && !layoutDirty && !railDragArmed &&
         !trackingRail && !dockDragging && pendingSelection == -1 &&
@@ -71,7 +71,7 @@ internal fun StageActivity.railActivitySettled(): Boolean {
         activeDialog?.isShowing != true
 }
 
-internal fun StageActivity.syncRailActivity() {
+internal fun StageScreen.syncRailActivity() {
     if (railActivityFailed || railActivityCalls != 0 || ending || stageSurfaceResumePending ||
         service == null || draft == null
     ) {
@@ -91,12 +91,12 @@ internal fun StageActivity.syncRailActivity() {
     }
 }
 
-internal fun StageActivity.updateRailPausedVisuals() {
+internal fun StageScreen.updateRailPausedVisuals() {
     for (w in windows) w.activityPaused = railActivity.isPaused(w.display)
     applyFrame()
 }
 
-internal fun StageActivity.enqueueRailActivity(
+internal fun StageScreen.enqueueRailActivity(
     request: RailActivityPolicy.Request,
     resumed: Runnable?,
     cancelled: Runnable?,
@@ -162,7 +162,7 @@ internal fun StageActivity.enqueueRailActivity(
     }
 }
 
-internal fun StageActivity.retainRailFrames(members: List<AppWindow>): Boolean {
+internal fun StageScreen.retainRailFrames(members: List<AppWindow>): Boolean {
     val captured = ArrayList<AppWindow>()
     for (w in members) {
         if (w.activityPaused) continue
@@ -175,29 +175,29 @@ internal fun StageActivity.retainRailFrames(members: List<AppWindow>): Boolean {
     return true
 }
 
-internal fun StageActivity.resumeRailCard(w: AppWindow, resumed: Runnable?, cancelled: Runnable?) {
+internal fun StageScreen.resumeRailCard(w: AppWindow, resumed: Runnable?, cancelled: Runnable?) {
     railActivityFailed = false
     val request = railActivity.resume(railCard(w)!!)
     if (request == null) resumed?.run() else enqueueRailActivity(request, resumed, cancelled)
 }
 
-internal fun StageActivity.railTop(): Float = layout().railTop()
+internal fun StageScreen.railTop(): Float = layout().railTop()
 
-internal fun StageActivity.sceneGap(): Int = layout().gap()
+internal fun StageScreen.sceneGap(): Int = layout().gap()
 
-internal fun StageActivity.railBottom(): Float = layout().railBottom()
+internal fun StageScreen.railBottom(): Float = layout().railBottom()
 
-internal fun StageActivity.railWidth(): Float = layout().railWidth()
+internal fun StageScreen.railWidth(): Float = layout().railWidth()
 
-internal fun StageActivity.railEntries(): Int = layout().railEntries()
+internal fun StageScreen.railEntries(): Int = layout().railEntries()
 
-internal fun StageActivity.clampRail() {
+internal fun StageScreen.clampRail() {
     railOffset = layout().clampOffset(railOffset)
 }
 
-internal fun StageActivity.target(slot: Int): StageLayout.Bounds = layout().target(slot, railOffset)
+internal fun StageScreen.target(slot: Int): StageLayout.Bounds = layout().target(slot, railOffset)
 
-internal fun StageActivity.beginRailDrag(direct: Boolean) {
+internal fun StageScreen.beginRailDrag(direct: Boolean) {
     val side = touchedSide ?: return
     if (!trackingRail || railDragArmed) return
     railDragArmed = true
@@ -207,7 +207,7 @@ internal fun StageActivity.beginRailDrag(direct: Boolean) {
     side.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
 }
 
-internal fun StageActivity.handleRailTouch(window: AppWindow?, event: MotionEvent): Boolean {
+internal fun StageScreen.handleRailTouch(window: AppWindow?, event: MotionEvent): Boolean {
     if (ending || resizing) return false
     var action = event.actionMasked
     if (action == MotionEvent.ACTION_DOWN) {
@@ -219,7 +219,7 @@ internal fun StageActivity.handleRailTouch(window: AppWindow?, event: MotionEven
         trackingRail = true
         gestureOffset = railOffset
         gestureWidth = target(slots.slotOf(window.id)).width()
-        val decor = this@handleRailTouch.window.decorView
+        val decor = host.window.decorView
         decor.getLocationOnScreen(controlLocation)
         gestureWindowLeft = controlLocation[0].toFloat()
         gestureWindowRight = gestureWindowLeft + decor.width
@@ -354,6 +354,6 @@ internal fun StageActivity.handleRailTouch(window: AppWindow?, event: MotionEven
     return true
 }
 
-internal fun StageActivity.presentedRailTop(): Float = fullscreenMotion.railTop(railTop())
+internal fun StageScreen.presentedRailTop(): Float = fullscreenMotion.railTop(railTop())
 
-internal fun StageActivity.presentedRailBottom(): Float = fullscreenMotion.railBottom(railBottom())
+internal fun StageScreen.presentedRailBottom(): Float = fullscreenMotion.railBottom(railBottom())

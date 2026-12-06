@@ -8,7 +8,7 @@ import android.graphics.drawable.Icon
 import android.widget.Toast
 import cn.paperfly.workbench.MainActivity
 import cn.paperfly.workbench.R
-import cn.paperfly.workbench.StageActivity
+import cn.paperfly.workbench.stage.StageScreen
 import cn.paperfly.workbench.model.WorkspaceDefinition
 
 internal object WorkspaceShortcuts {
@@ -30,7 +30,7 @@ internal object WorkspaceShortcuts {
                     .putExtra(EXTRA_ID, definition.id),
             )
             .build()
-        StageActivity.holdForPin()
+        StageScreen.holdForPin()
         val accepted = manager.requestPinShortcut(shortcut, null)
         Toast.makeText(
             activity,

@@ -5,8 +5,8 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.FrameLayout
-import cn.paperfly.workbench.StageActivity
-import cn.paperfly.workbench.StageActivity.Companion.active
+import cn.paperfly.workbench.stage.StageScreen
+import cn.paperfly.workbench.stage.StageScreen.Companion.active
 import cn.paperfly.workbench.stage.CanvasSize
 import cn.paperfly.workbench.stage.StageLayout
 import cn.paperfly.workbench.stage.host.applyFrame
@@ -31,7 +31,7 @@ import cn.paperfly.workbench.stage.host.target
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-internal fun StageActivity.setFullscreen(value: Boolean) {
+internal fun StageScreen.setFullscreen(value: Boolean) {
     if (ending || presentation.workspaceFullscreen() == value) return
     if (value && primary() == null) {
         pickApp()
@@ -47,7 +47,7 @@ internal fun StageActivity.setFullscreen(value: Boolean) {
     updatePresentation(scheduleLayout)
 }
 
-internal fun StageActivity.cancelPresentationTouches() {
+internal fun StageScreen.cancelPresentationTouches() {
     dismissDockInteraction()
     if (parallelDragWindow != null) endParallelTileDrag(0f, 0f, false)
     parallelWindowControls.cancelSlotPick(false)
@@ -75,7 +75,7 @@ internal fun StageActivity.cancelPresentationTouches() {
     }
 }
 
-internal fun StageActivity.updatePresentation(scheduleLayout: Boolean) {
+internal fun StageScreen.updatePresentation(scheduleLayout: Boolean) {
     railActivity.invalidate()
     scene.rootWindowInsets?.let {
         fullscreenInsets = it.getInsetsIgnoringVisibility(
@@ -92,7 +92,7 @@ internal fun StageActivity.updatePresentation(scheduleLayout: Boolean) {
     focusCurrent()
 }
 
-internal fun StageActivity.layoutFullscreenFrame(): Boolean {
+internal fun StageScreen.layoutFullscreenFrame(): Boolean {
     scene.viewTreeObserver.removeOnPreDrawListener(fullscreenLayout)
     if (ending) {
         fullscreenMotion.cancelLayout()
@@ -122,7 +122,7 @@ internal fun StageActivity.layoutFullscreenFrame(): Boolean {
     return true
 }
 
-internal fun StageActivity.finishFullscreenContent() {
+internal fun StageScreen.finishFullscreenContent() {
     if (fullscreenContentCard == null || fullscreenMotion.waitingForLayout()) return
     for (w in windows) {
         val card = slots.card(w.id)
@@ -131,20 +131,20 @@ internal fun StageActivity.finishFullscreenContent() {
     fullscreenContentCard = null
 }
 
-internal fun StageActivity.stepFullscreenChrome(dt: Double): Boolean {
+internal fun StageScreen.stepFullscreenChrome(dt: Double): Boolean {
     if (!fullscreenMotion.active()) return false
     val moving = fullscreenMotion.step(dt)
     renderFullscreenChrome()
     return moving
 }
 
-internal fun StageActivity.finishFullscreenChrome() {
+internal fun StageScreen.finishFullscreenChrome() {
     if (!fullscreenMotion.active()) return
     fullscreenMotion.finish()
     renderFullscreenChrome()
 }
 
-internal fun StageActivity.renderFullscreenChrome() {
+internal fun StageScreen.renderFullscreenChrome() {
     val fullscreen = presentation.immersive()
     val transitioning = fullscreenMotion.active()
     val full = fullscreenMotion.progress()
@@ -185,14 +185,14 @@ internal fun StageActivity.renderFullscreenChrome() {
     restoreButton.translationX = if (transitioning && !fullscreen) -fullscreenInsets.left.toFloat() else 0f
 }
 
-internal fun StageActivity.renderChrome(view: View?, visible: Boolean, alpha: Float, translationY: Float) {
+internal fun StageScreen.renderChrome(view: View?, visible: Boolean, alpha: Float, translationY: Float) {
     if (view == null) return
     view.alpha = alpha
     view.translationY = translationY
     view.visibility = if (visible) View.VISIBLE else View.GONE
 }
 
-internal fun StageActivity.setChromeButtonInteractive(button: View?, interactive: Boolean) {
+internal fun StageScreen.setChromeButtonInteractive(button: View?, interactive: Boolean) {
     if (button == null || button.isClickable == interactive) return
     button.isClickable = interactive
     button.isFocusable = interactive
@@ -200,14 +200,14 @@ internal fun StageActivity.setChromeButtonInteractive(button: View?, interactive
         if (interactive) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO else View.IMPORTANT_FOR_ACCESSIBILITY_NO
 }
 
-internal fun StageActivity.configureFullscreenWindow() {
-    window.setDecorFitsSystemWindows(false)
-    val attributes = window.attributes
+internal fun StageScreen.configureFullscreenWindow() {
+    host.window.setDecorFitsSystemWindows(false)
+    val attributes = host.window.attributes
     // Keep cutout policy constant so fullscreen does not change the host configuration.
     attributes.layoutInDisplayCutoutMode =
         WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-    window.attributes = attributes
-    val controller = window.insetsController
+    host.window.attributes = attributes
+    val controller = host.window.insetsController
     if (controller != null) {
         controller.systemBarsBehavior =
             WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -220,7 +220,7 @@ internal fun StageActivity.configureFullscreenWindow() {
     backdropHost.fullscreen(presentation.immersive())
 }
 
-internal fun StageActivity.positionRestore(insets: WindowInsets) {
+internal fun StageScreen.positionRestore(insets: WindowInsets) {
     val cutout = insets.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout())
     val layout = restoreButton.layoutParams as FrameLayout.LayoutParams
     val bottom = cutout.bottom + dp(8f)
@@ -263,7 +263,7 @@ internal fun StageActivity.positionRestore(insets: WindowInsets) {
     }
 }
 
-internal fun StageActivity.updateStageControls() {
+internal fun StageScreen.updateStageControls() {
     val parallel = parallelMode()
     val controlsVisible = presentation.parallelControlsVisible()
     val cornerMenu = !parallel && presentation.immersive()
@@ -284,7 +284,7 @@ internal fun StageActivity.updateStageControls() {
     toolbar.translationX = if (style.railRight) (scene.width - barWidth).toFloat() else 0f
 }
 
-internal fun StageActivity.adaptFullscreenPrimary() {
+internal fun StageScreen.adaptFullscreenPrimary() {
     if (parallelMode() || ending || paused || stopped || resizing || animating || layoutDirty || trackingRail) {
         return
     }

@@ -51,11 +51,11 @@ class StageMenuSimplificationTest {
         assertNoMethods(StageMenu.Actions::class.java, "appFullscreen", "minimize", "rail", "apps")
         assertNoMethods(WindowChrome.Actions::class.java, "fullscreen", "minimize")
         assertNoMethods(
-            StageActivity::class.java,
+            cn.paperfly.workbench.stage.StageScreen::class.java,
             "enterAppFullscreen", "leaveAppFullscreen", "minimizeWindow", "minimizeNow",
             "toggleRail", "revealRail", "updateRailReveal", "isWindowShown",
         )
-        assertNoFields(StageActivity::class.java, "railReveal", "railAutoHide", "hideRailAgain", "railCollapsed")
+        assertNoFields(cn.paperfly.workbench.stage.StageScreen::class.java, "railReveal", "railAutoHide", "hideRailAgain", "railCollapsed")
     }
 
     @Test

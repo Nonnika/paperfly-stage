@@ -3,7 +3,7 @@ package cn.paperfly.workbench.stage.host
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.Surface
-import cn.paperfly.workbench.StageActivity
+import cn.paperfly.workbench.stage.StageScreen
 import cn.paperfly.workbench.stage.window.LoadRequest
 
 /**
@@ -13,7 +13,7 @@ import cn.paperfly.workbench.stage.window.LoadRequest
  * posted back to the main thread and checked against the request's texture before it is applied,
  * so a late answer can never revive a card the user already closed.
  */
-internal fun StageActivity.startLoad(request: LoadRequest) {
+internal fun StageScreen.startLoad(request: LoadRequest) {
         val w = request.window
         if (ending || w.removed || w.activeSurface !== request.texture) {
             loads.failed(request, SystemClock.uptimeMillis())
@@ -53,7 +53,7 @@ internal fun StageActivity.startLoad(request: LoadRequest) {
                     remote.rebindInstanceSurface(w.windowId, surface, session)
                 } else {
                     remote.openLiveInstanceWithBuffer(
-                        w.windowId, w.component, surface, width, height, dpi, taskId, bufferEdge, session,
+                        w.windowId, w.component, surface, width, height, dpi, hostTask, bufferEdge, session,
                     )
                 }
             } catch (error: Exception) {
@@ -145,7 +145,7 @@ internal fun StageActivity.startLoad(request: LoadRequest) {
                         w.cover.showStatus(result.getString("userMessage") ?: "暂时无法打开 · 点按重试")
                     }
                 }
-                getSharedPreferences("workspace", android.content.Context.MODE_PRIVATE).edit()
+                host.getSharedPreferences("workspace", android.content.Context.MODE_PRIVATE).edit()
                     .putString("last_stage_report", result.getString("detail")).apply()
                 changed()
                 scheduleLoads()

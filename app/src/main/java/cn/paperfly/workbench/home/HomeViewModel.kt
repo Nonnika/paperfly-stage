@@ -4,7 +4,7 @@ import android.app.Application
 import android.os.Handler
 import android.os.Looper
 import androidx.lifecycle.AndroidViewModel
-import cn.paperfly.workbench.StageActivity
+import cn.paperfly.workbench.stage.StageScreen
 import cn.paperfly.workbench.activation.RootActivation
 import cn.paperfly.workbench.activation.ShizukuActivation
 import cn.paperfly.workbench.bridge.Activation
@@ -13,7 +13,7 @@ import cn.paperfly.workbench.bridge.BridgeState
 import cn.paperfly.workbench.bridge.WorkbenchController
 import cn.paperfly.workbench.data.WorkspacePersistence
 import cn.paperfly.workbench.model.WorkspaceLibrary
-import cn.paperfly.workbench.ui.HomeUiState
+import cn.paperfly.workbench.home.ui.HomeUiState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -165,7 +165,7 @@ internal class HomeViewModel(application: Application) : AndroidViewModel(applic
         recentLoading = false
         routingStage = false
         workspaceLoaded = false
-        StageActivity.closeForLaunch()
+        StageScreen.closeForLaunch()
         render()
         reloadLibrary()
         controller?.refresh()
@@ -205,7 +205,7 @@ internal class HomeViewModel(application: Application) : AndroidViewModel(applic
         if (!isActive || launching || !workspaceLoaded || !authorized) return
         launching = true
         updateEntry()
-        StageActivity.closeForLaunch()
+        StageScreen.closeForLaunch()
         persistence.activate(
             id,
             { _ ->

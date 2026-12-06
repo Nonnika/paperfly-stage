@@ -1,4 +1,4 @@
-package cn.paperfly.workbench.ui
+package cn.paperfly.workbench.navigation
 
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -37,10 +37,13 @@ import cn.paperfly.workbench.bridge.Activation
 import cn.paperfly.workbench.update.SoftwareUpdateViewModel
 import cn.paperfly.workbench.update.UpdateClient
 import cn.paperfly.workbench.update.UpdateEffect
+import cn.paperfly.workbench.ui.ActivationComposeScreen
+import cn.paperfly.workbench.ui.SoftwareUpdateComposeScreen
 
 /** Every full-screen destination hosted by [cn.paperfly.workbench.MainActivity]. */
 sealed interface AppScreen {
     object Home : AppScreen
+    object Stage : AppScreen
     object SoftwareUpdate : AppScreen
     object Activation : AppScreen
 }
@@ -70,7 +73,7 @@ internal fun AppRoot(
     home: @Composable () -> Unit,
 ) {
     when (navigator.current) {
-        AppScreen.Home -> home()
+        AppScreen.Home, AppScreen.Stage -> home()
         AppScreen.SoftwareUpdate -> SoftwareUpdateRoute(updateViewModel, onBack = onCloseSubScreen)
         AppScreen.Activation -> ActivationRoute(activationViewModel, onBack = { onLeaveActivation(false) }, onLeave = onLeaveActivation)
     }

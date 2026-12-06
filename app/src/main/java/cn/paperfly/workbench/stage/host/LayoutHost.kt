@@ -4,7 +4,7 @@ import android.view.Choreographer
 import android.view.View
 import android.view.WindowInsets
 import android.widget.FrameLayout
-import cn.paperfly.workbench.StageActivity
+import cn.paperfly.workbench.stage.StageScreen
 import cn.paperfly.workbench.model.WorkspaceStyle
 import cn.paperfly.workbench.stage.CanvasSize
 import cn.paperfly.workbench.stage.StageLayout
@@ -45,13 +45,13 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-internal fun StageActivity.iconRail(): Boolean = style.cardMode == WorkspaceStyle.CARDS_ICONS
+internal fun StageScreen.iconRail(): Boolean = style.cardMode == WorkspaceStyle.CARDS_ICONS
 
-internal fun StageActivity.sideTilt(): Float =
+internal fun StageScreen.sideTilt(): Float =
     if (iconRail()) 0f else if (style.railRight) -StageLayout.SIDE_YAW else StageLayout.SIDE_YAW
 
-internal fun StageActivity.layout(): StageLayout {
-    val uiDensity = resources.displayMetrics.density
+internal fun StageScreen.layout(): StageLayout {
+    val uiDensity = host.resources.displayMetrics.density
     var current = geometry
     if (current == null || !current.matches(
             scene.width, scene.height, uiDensity, presentation.workspaceFullscreen(), slots.size(), style,
@@ -66,9 +66,9 @@ internal fun StageActivity.layout(): StageLayout {
     return current
 }
 
-internal fun StageActivity.canvasLayout(): StageLayout = canvasLayout(false)
+internal fun StageScreen.canvasLayout(): StageLayout = canvasLayout(false)
 
-internal fun StageActivity.canvasLayout(fullscreen: Boolean): StageLayout {
+internal fun StageScreen.canvasLayout(fullscreen: Boolean): StageLayout {
     // Workspace fullscreen fills the scene edge to edge, so the primary canvas follows the
     // same scene geometry and keeps the pane proportional. Every other presentation change
     // keeps the ordinary safe-area canvas untouched.
@@ -78,7 +78,7 @@ internal fun StageActivity.canvasLayout(fullscreen: Boolean): StageLayout {
         width = max(1, scene.width)
         height = max(1, scene.height)
     } else {
-        val metrics = windowManager.currentWindowMetrics
+        val metrics = host.windowManager.currentWindowMetrics
         val bounds = metrics.bounds
         val safe = metrics.windowInsets.getInsetsIgnoringVisibility(
             WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
@@ -86,7 +86,7 @@ internal fun StageActivity.canvasLayout(fullscreen: Boolean): StageLayout {
         width = max(1, bounds.width() - safe.left - safe.right)
         height = max(1, bounds.height() - safe.top - safe.bottom)
     }
-    val uiDensity = resources.displayMetrics.density
+    val uiDensity = host.resources.displayMetrics.density
     var current = canvasGeometry
     if (current == null || !current.matches(width, height, uiDensity, fullscreen, slots.size(), style)) {
         current = StageLayout(width, height, uiDensity, fullscreen, slots.size(), style)
@@ -96,7 +96,7 @@ internal fun StageActivity.canvasLayout(fullscreen: Boolean): StageLayout {
     return current
 }
 
-internal fun StageActivity.arrange(animate: Boolean) {
+internal fun StageScreen.arrange(animate: Boolean) {
     if (scene.width == 0) return
     var animateValue = animate
     val parallel = parallelMode()
@@ -151,7 +151,7 @@ internal fun StageActivity.arrange(animate: Boolean) {
     startAnimation()
 }
 
-internal fun StageActivity.startAnimation() {
+internal fun StageScreen.startAnimation() {
     if (animating || ending) return
     portraitHint.hide()
     if (lastFrameNanos == 0L) animationFrames = 0
@@ -159,7 +159,7 @@ internal fun StageActivity.startAnimation() {
     Choreographer.getInstance().postFrameCallback(animation)
 }
 
-internal fun StageActivity.animateFrame(time: Long) {
+internal fun StageScreen.animateFrame(time: Long) {
     if (!animating || ending) return
     animating = false
     // A commit that stalls the first frame must not advance the spring by the whole stall:
@@ -204,14 +204,14 @@ internal fun StageActivity.animateFrame(time: Long) {
     }
 }
 
-internal fun StageActivity.stopAnimation() {
+internal fun StageScreen.stopAnimation() {
     animating = false
     lastFrameNanos = 0
     finishFullscreenChrome()
     Choreographer.getInstance().removeFrameCallback(animation)
 }
 
-internal fun StageActivity.applyFrame() {
+internal fun StageScreen.applyFrame() {
     if (splitPreview != null || trackingRail || movingWindow != null || parallelMode()) portraitHint.hide()
     if (parallelMode()) {
         applyParallelFrame()
@@ -375,7 +375,7 @@ internal fun StageActivity.applyFrame() {
     updateSplitDivider()
 }
 
-internal fun StageActivity.updateSplitDivider() {
+internal fun StageScreen.updateSplitDivider() {
     val w = primary()
     val card = w?.let { slots.card(it.id) }
     val visible = !parallelMode() && card != null && card.apps.size > 1 &&
@@ -400,19 +400,19 @@ internal fun StageActivity.updateSplitDivider() {
     splitDivider.visibility = View.VISIBLE
 }
 
-internal fun StageActivity.presentedPerspectiveHorizon(): Float = (presentedRailTop() + presentedRailBottom()) / 2f
+internal fun StageScreen.presentedPerspectiveHorizon(): Float = (presentedRailTop() + presentedRailBottom()) / 2f
 
-internal fun StageActivity.relayout() {
+internal fun StageScreen.relayout() {
     relayout(liveReflow)
 }
 
-internal fun StageActivity.relayout(animate: Boolean) {
+internal fun StageScreen.relayout(animate: Boolean) {
     portraitHint.hide()
     if (ending || fullscreenMotion.waitingForLayout() || scene.width == 0 || scene.height == 0) return
     if (parallelMode()) syncParallelTiles()
     updateStageControls()
-    val bounds = windowManager.currentWindowMetrics.bounds
-    val size = CanvasSize.from(bounds.width(), bounds.height(), resources.displayMetrics.densityDpi)
+    val bounds = host.windowManager.currentWindowMetrics.bounds
+    val size = CanvasSize.from(bounds.width(), bounds.height(), host.resources.displayMetrics.densityDpi)
     val workspaceFullscreen = presentation.workspaceFullscreen()
     if (size.width != logicalWidth || size.height != logicalHeight || size.density != density || layoutDirty) {
         layoutDirty = false

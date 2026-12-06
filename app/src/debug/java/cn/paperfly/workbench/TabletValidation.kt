@@ -21,8 +21,10 @@ import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
 
+import androidx.activity.ComponentActivity
+
 /** Finite QA armed only by a private debug file. External steps act on the disposable probe only. */
-internal class TabletValidation private constructor(private val activity: StageActivity) {
+internal class TabletValidation private constructor(private val activity: ComponentActivity) {
     private val main = Handler(Looper.getMainLooper())
     private val dir = File(activity.filesDir, "tablet-validation").apply { mkdirs() }
     private var result = JSONObject()
@@ -38,7 +40,7 @@ internal class TabletValidation private constructor(private val activity: StageA
     }
 
     private fun call(name: String, vararg args: Any?): Any? {
-        for (m in StageActivity::class.java.declaredMethods) {
+        for (m in ComponentActivity::class.java.declaredMethods) {
             if (m.name == name && m.parameterCount == args.size) {
                 m.isAccessible = true
                 return m.invoke(activity, *args)
@@ -332,7 +334,7 @@ internal class TabletValidation private constructor(private val activity: StageA
             String(java.nio.file.Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).trim()
 
         @JvmStatic
-        fun attach(activity: StageActivity) {
+        fun attach(activity: ComponentActivity) {
             val arm = File(activity.filesDir, "tablet-validation-pending")
             if (!arm.isFile) return
             try {

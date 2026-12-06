@@ -5,11 +5,11 @@ import android.os.Bundle
 import android.os.RemoteException
 import android.widget.Toast
 import cn.paperfly.workbench.IWorkbenchService
-import cn.paperfly.workbench.StageActivity
+import cn.paperfly.workbench.stage.StageScreen
 import cn.paperfly.workbench.stage.window.AppWindow
 import cn.paperfly.workbench.stage.window.CanvasUpdate
-import cn.paperfly.workbench.StageActivity.Companion.INTERACTION_FRAME_GRACE_MS
-import cn.paperfly.workbench.StageActivity.Companion.LEGACY_FULLSCREEN_PREVIEW_GRACE_MS
+import cn.paperfly.workbench.stage.StageScreen.Companion.INTERACTION_FRAME_GRACE_MS
+import cn.paperfly.workbench.stage.StageScreen.Companion.LEGACY_FULLSCREEN_PREVIEW_GRACE_MS
 import cn.paperfly.workbench.live.LiveCanvasArea
 import cn.paperfly.workbench.live.LiveCanvasPolicy
 import cn.paperfly.workbench.model.WorkspaceCard
@@ -40,7 +40,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-internal fun StageActivity.resizeCanvas(
+internal fun StageScreen.resizeCanvas(
     size: CanvasSize,
     animate: Boolean,
     fullscreenCanvas: Boolean,
@@ -145,7 +145,7 @@ internal fun StageActivity.resizeCanvas(
                     if (wholeScene) for (w in windows) if (w.bufferEdge == 0) resizeSurface(w, false, false)
                 }
                 Toast.makeText(
-                    this,
+                    host,
                     if (fullscreenToggle) "部分应用未能调整窗口尺寸" else "应用方向调整失败，请退出后重新进入",
                     Toast.LENGTH_LONG,
                 ).show()
@@ -160,7 +160,7 @@ internal fun StageActivity.resizeCanvas(
     }
 }
 
-internal fun StageActivity.resizeLiveCanvas(remote: IWorkbenchService, update: CanvasUpdate): Bundle {
+internal fun StageScreen.resizeLiveCanvas(remote: IWorkbenchService, update: CanvasUpdate): Bundle {
     val size = update.size
     if (update.legacyFullscreen) {
         try {
@@ -172,7 +172,7 @@ internal fun StageActivity.resizeLiveCanvas(remote: IWorkbenchService, update: C
     return remote.resizeLiveWindow(update.display, size.width, size.height, size.density, session)
 }
 
-internal fun StageActivity.canvasResized(update: CanvasUpdate, resized: Bundle, alignFullscreenCanvas: Boolean) {
+internal fun StageScreen.canvasResized(update: CanvasUpdate, resized: Bundle, alignFullscreenCanvas: Boolean) {
     val w = update.window
     if (!ending && !w.removed && w.display == update.display) {
         if (resized.getBoolean("resumed")) {
@@ -228,7 +228,7 @@ internal fun StageActivity.canvasResized(update: CanvasUpdate, resized: Bundle, 
     }
 }
 
-internal fun StageActivity.deferCanvasInteraction(update: CanvasUpdate) {
+internal fun StageScreen.deferCanvasInteraction(update: CanvasUpdate) {
     val w = update.window
     if (ending || w.removed || w.display != update.display || w.canvasRevision != update.revision ||
         w.requestedCanvas !== update.size
@@ -250,10 +250,10 @@ internal fun StageActivity.deferCanvasInteraction(update: CanvasUpdate) {
     }
 }
 
-internal fun StageActivity.resizeSurface(w: AppWindow, preserveDensity: Boolean, fullscreenCanvas: Boolean): Boolean =
+internal fun StageScreen.resizeSurface(w: AppWindow, preserveDensity: Boolean, fullscreenCanvas: Boolean): Boolean =
     resizeSurface(w, preserveDensity, fullscreenCanvas, false)
 
-internal fun StageActivity.resizeSurface(
+internal fun StageScreen.resizeSurface(
     w: AppWindow,
     preserveDensity: Boolean,
     fullscreenCanvas: Boolean,
@@ -280,7 +280,7 @@ internal fun StageActivity.resizeSurface(
     val paneHeight = max(1, if (nativePixels) floor(pane.height()).toInt() else pane.height().roundToInt())
     val cardWidth = max(1, if (nativePixels) floor(cardCanvas.width()).toInt() else cardCanvas.width().roundToInt())
     val cardHeight = max(1, if (nativePixels) floor(cardCanvas.height()).toInt() else cardCanvas.height().roundToInt())
-    val displayDensity = resources.displayMetrics.densityDpi
+    val displayDensity = host.resources.displayMetrics.densityDpi
     val portraitSize = if (!parallelMode() && w.portraitChoice == PortraitChoice.PORTRAIT) {
         w.portraitLayout.canvas(pane, displayDensity, nativePixels)
     } else {
@@ -291,10 +291,10 @@ internal fun StageActivity.resizeSurface(
     } else {
         CanvasSize.paneWithin(paneWidth, paneHeight, displayDensity, cardWidth, cardHeight)
     }
-    val nativeBounds = windowManager.maximumWindowMetrics.bounds
+    val nativeBounds = host.windowManager.maximumWindowMetrics.bounds
     size = WindowCanvasPolicy.resolve(
         Build.MANUFACTURER, w.component, size,
-        nativeBounds.width(), nativeBounds.height(), resources.displayMetrics.densityDpi,
+        nativeBounds.width(), nativeBounds.height(), host.resources.displayMetrics.densityDpi,
     )
     val prior = w.requestedCanvas
     val previousWidth = if (prior == null) w.canvasWidth else prior.width
@@ -327,7 +327,7 @@ internal fun StageActivity.resizeSurface(
     return changed
 }
 
-internal fun StageActivity.memberInCard(
+internal fun StageScreen.memberInCard(
     w: AppWindow,
     card: WorkspaceCard,
     geometry: StageLayout,
@@ -341,7 +341,7 @@ internal fun StageActivity.memberInCard(
     }
 }
 
-internal fun StageActivity.memberBounds(w: AppWindow, cardBounds: StageLayout.Bounds): StageLayout.Bounds {
+internal fun StageScreen.memberBounds(w: AppWindow, cardBounds: StageLayout.Bounds): StageLayout.Bounds {
     var card = slots.card(w.id) ?: return cardBounds
     if (previewing(w)) card = splitPreview ?: card
     val placement = card.placements[w.windowId]
@@ -359,9 +359,9 @@ internal fun StageActivity.memberBounds(w: AppWindow, cardBounds: StageLayout.Bo
     return layout().member(cardBounds, memberIndex(w, card), card.weights, card.axis)
 }
 
-internal fun StageActivity.previewing(w: AppWindow): Boolean = slots.primaryCard(w.id) && sameSplitPreview(slots.card(w.id))
+internal fun StageScreen.previewing(w: AppWindow): Boolean = slots.primaryCard(w.id) && sameSplitPreview(slots.card(w.id))
 
-internal fun StageActivity.previewingMember(w: AppWindow): Boolean {
+internal fun StageScreen.previewingMember(w: AppWindow): Boolean {
     if (!previewing(w)) return false
     if (w.requestedCanvas != null) return true
     val card = slots.card(w.id) ?: return false
@@ -371,32 +371,32 @@ internal fun StageActivity.previewingMember(w: AppWindow): Boolean {
     return abs(preview.weights[index] - card.weights[index]) > 1e-5f
 }
 
-internal fun StageActivity.sameSplitPreview(card: WorkspaceCard?): Boolean {
+internal fun StageScreen.sameSplitPreview(card: WorkspaceCard?): Boolean {
     val preview = splitPreview ?: return false
     return card != null && !card.effectiveFreeform() && preview.id == card.id &&
         preview.axis == card.axis && preview.apps == card.apps
 }
 
-internal fun StageActivity.memberIndex(w: AppWindow, card: WorkspaceCard): Int {
+internal fun StageScreen.memberIndex(w: AppWindow, card: WorkspaceCard): Int {
     for (i in card.apps.indices) if (card.apps[i].id == w.windowId) return i
     return 0
 }
 
-internal fun StageActivity.windowTarget(w: AppWindow): StageLayout.Bounds? = windowTarget(w, null)
+internal fun StageScreen.windowTarget(w: AppWindow): StageLayout.Bounds? = windowTarget(w, null)
 
-internal fun StageActivity.ensureCanvasQuality(w: AppWindow, cardCanvas: StageLayout.Bounds) {
+internal fun StageScreen.ensureCanvasQuality(w: AppWindow, cardCanvas: StageLayout.Bounds) {
     if (w.qualityChosen) return
-    val displayDensity = resources.displayMetrics.densityDpi
+    val displayDensity = host.resources.displayMetrics.densityDpi
     val cardWidth = max(1, floor(cardCanvas.width()).toInt())
     val cardHeight = max(1, floor(cardCanvas.height()).toInt())
     val nativeFull = CanvasSize.nativePaneWithin(cardWidth, cardHeight, displayDensity, cardWidth, cardHeight)
     val legacyFull = CanvasSize.paneWithin(cardWidth, cardHeight, displayDensity, cardWidth, cardHeight)
-    val bounds = windowManager.maximumWindowMetrics.bounds
+    val bounds = host.windowManager.maximumWindowMetrics.bounds
     val stable = LiveCanvasPolicy.stableCanvasAllowed(
         Build.MANUFACTURER, Build.DEVICE, Build.VERSION.SDK_INT, w.packageName,
     )
     val edge = CanvasSize.stableBufferEdge(
-        bounds.width(), bounds.height(), resources.displayMetrics.density, slots.size(), style,
+        bounds.width(), bounds.height(), host.resources.displayMetrics.density, slots.size(), style,
     )
     var nativeCost = if (stable) (edge * edge).toLong() else (nativeFull.width * nativeFull.height).toLong()
     var legacyCost = if (stable) {
@@ -417,9 +417,9 @@ internal fun StageActivity.ensureCanvasQuality(w: AppWindow, cardCanvas: StageLa
     w.qualityChosen = true
 }
 
-internal fun StageActivity.nativePixelCanvas(w: AppWindow): Boolean = w.qualityChosen && w.nativePixels
+internal fun StageScreen.nativePixelCanvas(w: AppWindow): Boolean = w.qualityChosen && w.nativePixels
 
-internal fun StageActivity.presentCanvas(pane: StageLayout.Bounds, w: AppWindow, fill: Boolean): StageLayout.Bounds {
+internal fun StageScreen.presentCanvas(pane: StageLayout.Bounds, w: AppWindow, fill: Boolean): StageLayout.Bounds {
     if (w.portraitCanvas) {
         return StageLayout.fitPortraitCanvas(pane, w.canvasWidth, w.canvasHeight, nativePixelCanvas(w))
     }
@@ -429,7 +429,7 @@ internal fun StageActivity.presentCanvas(pane: StageLayout.Bounds, w: AppWindow,
     return if (fill) pane else StageLayout.fitCanvas(pane, w.canvasWidth, w.canvasHeight)
 }
 
-internal fun StageActivity.windowTarget(w: AppWindow, tiles: ParallelLayout?): StageLayout.Bounds? {
+internal fun StageScreen.windowTarget(w: AppWindow, tiles: ParallelLayout?): StageLayout.Bounds? {
     if (tiles != null) {
         val index = parallelTile(w)
         if (index >= 0) {
@@ -461,7 +461,7 @@ internal fun StageActivity.windowTarget(w: AppWindow, tiles: ParallelLayout?): S
     return presentCanvas(pane, w, fill)
 }
 
-internal fun StageActivity.canvasSettling(): Boolean {
+internal fun StageScreen.canvasSettling(): Boolean {
     for (w in windows) {
         if ((!parallelMode() || parallelTile(w) >= 0) &&
             (w.fullscreenPreview != null ||
@@ -473,7 +473,7 @@ internal fun StageActivity.canvasSettling(): Boolean {
     return false
 }
 
-internal fun StageActivity.finishSplitPreview() {
+internal fun StageScreen.finishSplitPreview() {
     if (!splitCommitting || resizing || splitDivider.dragging()) return
     for (w in windows) if (w.requestedCanvas != null && previewing(w)) return
     splitCommitting = false
@@ -483,7 +483,7 @@ internal fun StageActivity.finishSplitPreview() {
     }
 }
 
-internal fun StageActivity.computeCardBounds(card: WorkspaceCard, out: FloatArray) {
+internal fun StageScreen.computeCardBounds(card: WorkspaceCard, out: FloatArray) {
     var left = Float.POSITIVE_INFINITY
     var top = Float.POSITIVE_INFINITY
     var right = Float.NEGATIVE_INFINITY
@@ -504,7 +504,7 @@ internal fun StageActivity.computeCardBounds(card: WorkspaceCard, out: FloatArra
     out[3] = bottom
 }
 
-internal fun StageActivity.currentCardBounds(w: AppWindow): StageLayout.Bounds {
+internal fun StageScreen.currentCardBounds(w: AppWindow): StageLayout.Bounds {
     val card = slots.card(w.id)
         ?: return StageLayout.Bounds(
             Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY,
@@ -514,14 +514,14 @@ internal fun StageActivity.currentCardBounds(w: AppWindow): StageLayout.Bounds {
     return StageLayout.Bounds(groupBoundsScratch[0], groupBoundsScratch[1], groupBoundsScratch[2], groupBoundsScratch[3])
 }
 
-internal fun StageActivity.cardMembers(w: AppWindow): List<AppWindow> {
+internal fun StageScreen.cardMembers(w: AppWindow): List<AppWindow> {
     val result = ArrayList<AppWindow>()
     val card = slots.card(w.id) ?: return result
     for (member in windows) if (slots.card(member.id) === card) result.add(member)
     return result
 }
 
-internal fun StageActivity.cardName(w: AppWindow): String {
+internal fun StageScreen.cardName(w: AppWindow): String {
     val card = slots.card(w.id) ?: return w.name
     val snapshot = draft?.snapshot()
     if (namingDefinition !== snapshot || namingCount != windows.size) {

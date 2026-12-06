@@ -6,7 +6,7 @@ import android.graphics.drawable.Drawable
 import android.os.SystemClock
 import android.widget.FrameLayout
 import android.widget.Toast
-import cn.paperfly.workbench.StageActivity
+import cn.paperfly.workbench.stage.StageScreen
 import cn.paperfly.workbench.stage.window.AppWindow
 import cn.paperfly.workbench.home.AppLaunchEntries
 import cn.paperfly.workbench.home.AppPanel
@@ -51,10 +51,10 @@ import cn.paperfly.workbench.stage.host.syncRailActivity
 import cn.paperfly.workbench.stage.host.target
 import cn.paperfly.workbench.stage.host.updateDockHold
 
-internal fun StageActivity.addApp(component: String) = addApp(component, null)
+internal fun StageScreen.addApp(component: String) = addApp(component, null)
 
-internal fun StageActivity.addApp(component: String, targetCardId: String?) {
-    if (AppTarget(component).packageName == packageName) return
+internal fun StageScreen.addApp(component: String, targetCardId: String?) {
+    if (AppTarget(component).packageName == host.packageName) return
     for (w in windows) {
         if (AppTarget(w.component).packageName == AppTarget(component).packageName) {
             selectFromPicker(w, targetCardId)
@@ -72,7 +72,7 @@ internal fun StageActivity.addApp(component: String, targetCardId: String?) {
     }
 }
 
-internal fun StageActivity.selectFromPicker(w: AppWindow, targetCardId: String?) {
+internal fun StageScreen.selectFromPicker(w: AppWindow, targetCardId: String?) {
     if (parallelMode()) {
         val card = slots.card(w.id)
         if (targetCardId == null && card != null && parallelTiles.needsReplacementTarget(card.id)) {
@@ -85,17 +85,17 @@ internal fun StageActivity.selectFromPicker(w: AppWindow, targetCardId: String?)
     }
 }
 
-internal fun StageActivity.addTarget(target: AppTarget): AppWindow? {
+internal fun StageScreen.addTarget(target: AppTarget): AppWindow? {
     val component = target.component
     val name = ComponentName.unflattenFromString(component)
-    if (name == null || name.packageName == packageName) return null
+    if (name == null || name.packageName == host.packageName) return null
     for (w in windows) {
         if (w.windowId == target.id) {
             select(w)
             return null
         }
     }
-    val packages = packageManager
+    val packages = host.packageManager
     val info = AppLaunchEntries.find(packages, name)
     val label = if (info == null) name.packageName + " · 暂不可用" else AppLaunchEntries.label(packages, info)
     val w = AppWindow(windowHost, nextId++, target, label)
@@ -131,9 +131,9 @@ internal fun StageActivity.addTarget(target: AppTarget): AppWindow? {
     return w
 }
 
-internal fun StageActivity.select(w: AppWindow) = select(w, null)
+internal fun StageScreen.select(w: AppWindow) = select(w, null)
 
-internal fun StageActivity.select(w: AppWindow, after: Runnable?) {
+internal fun StageScreen.select(w: AppWindow, after: Runnable?) {
     if (ending || w.removed || w.closing) return
     if (stageSurfaceBlocksInput(w)) {
         if (stageSurfaceResumePending) {
@@ -151,7 +151,7 @@ internal fun StageActivity.select(w: AppWindow, after: Runnable?) {
     resumeRailCard(w, { if (!parallelMode()) selectNow(w, after) }, null)
 }
 
-internal fun StageActivity.selectNow(w: AppWindow, after: Runnable?) {
+internal fun StageScreen.selectNow(w: AppWindow, after: Runnable?) {
     if (ending || w.removed || w.closing) return
     keyboard.release(service, session)
     draft?.options(draft!!.snapshot().options.remember(w.component))
@@ -191,15 +191,15 @@ internal fun StageActivity.selectNow(w: AppWindow, after: Runnable?) {
     syncRailActivity()
 }
 
-internal fun StageActivity.notice(message: String) {
-    if (!ending) Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+internal fun StageScreen.notice(message: String) {
+    if (!ending) Toast.makeText(host, message, Toast.LENGTH_SHORT).show()
 }
 
-internal fun StageActivity.updateTitle() {
+internal fun StageScreen.updateTitle() {
     for (w in windows) if (w.id == slots.primary()) toolbar.appName(cardName(w))
 }
 
-internal fun StageActivity.remove(w: AppWindow) {
+internal fun StageScreen.remove(w: AppWindow) {
     if (w.removed) return
     if (parallelSelection?.window === w) parallelSelection = null
     if (parallelFocus === w) {
@@ -253,20 +253,20 @@ internal fun StageActivity.remove(w: AppWindow) {
     changed()
 }
 
-internal fun StageActivity.byId(id: Int): AppWindow? {
+internal fun StageScreen.byId(id: Int): AppWindow? {
     for (w in windows) if (w.id == id) return w
     return null
 }
 
-internal fun StageActivity.pickApp() = pickApp(null)
+internal fun StageScreen.pickApp() = pickApp(null)
 
-internal fun StageActivity.pickApp(targetCardId: String?) {
+internal fun StageScreen.pickApp(targetCardId: String?) {
     if (ending) return
     if (appPanel?.isShowing == true) return
     dismissDockInteraction()
     setParallelControlsVisible(false)
     parallelSelection = null
-    val panel = AppPanel(this, object : AppPanel.Host {
+    val panel = AppPanel(host, object : AppPanel.Host {
         override fun selected(): List<AppPanel.Item> {
             val result = ArrayList<AppPanel.Item>()
             for (i in 0 until slots.size()) {
@@ -327,21 +327,21 @@ internal fun StageActivity.pickApp(targetCardId: String?) {
     updateDockHold()
 }
 
-internal fun StageActivity.focusCurrent() {
+internal fun StageScreen.focusCurrent() {
     if (ending || externalPicker || paused || stopped || stageSurfaceResumePending) return
     if (activeDialog?.isShowing == true) focusPicker() else focusInputTarget()
 }
 
-internal fun StageActivity.recoverAfterDialog() {
+internal fun StageScreen.recoverAfterDialog() {
     updateDockHold()
     syncParallelEdgeGesture()
     focusCurrent()
     syncRailActivity()
 }
 
-internal fun StageActivity.newInstance(w: AppWindow) {
+internal fun StageScreen.newInstance(w: AppWindow) {
     try {
-        val info = AppLaunchEntries.find(packageManager, ComponentName.unflattenFromString(w.component))
+        val info = AppLaunchEntries.find(host.packageManager, ComponentName.unflattenFromString(w.component))
         if (info == null) {
             notice("暂时无法新建窗口")
             return
@@ -356,7 +356,7 @@ internal fun StageActivity.newInstance(w: AppWindow) {
     }
 }
 
-internal fun StageActivity.toggleFreeform() {
+internal fun StageScreen.toggleFreeform() {
     val w = primary() ?: return
     val card = slots.card(w.id) ?: return
     if (card.apps.size < 2) return
@@ -364,12 +364,12 @@ internal fun StageActivity.toggleFreeform() {
     groupChanged()
 }
 
-internal fun StageActivity.arrangementPanel() {
+internal fun StageScreen.arrangementPanel() {
     val current = primary() ?: return
     val card = slots.card(current.id) ?: return
     if (card.apps.size < 2) return
     showWorkbenchDialog(
-        WindowArrangementPanel.create(this, card.effectiveFreeform(), object : WindowArrangementPanel.Actions {
+        WindowArrangementPanel.create(host, card.effectiveFreeform(), object : WindowArrangementPanel.Actions {
             override fun split() = editGroup()
             override fun freeform() = toggleFreeform()
             override fun tile() = arrangeGroup(false)
@@ -378,7 +378,7 @@ internal fun StageActivity.arrangementPanel() {
     )
 }
 
-internal fun StageActivity.arrangeGroup(cascade: Boolean) {
+internal fun StageScreen.arrangeGroup(cascade: Boolean) {
     val current = primary() ?: return
     val members = cardMembers(current)
     if (members.size < 2) return
@@ -402,8 +402,8 @@ internal fun StageActivity.arrangeGroup(cascade: Boolean) {
     groupChanged()
 }
 
-internal fun StageActivity.loadAppIcon(info: ActivityInfo): Drawable? = try {
-    info.loadIcon(packageManager)
+internal fun StageScreen.loadAppIcon(info: ActivityInfo): Drawable? = try {
+    info.loadIcon(host.packageManager)
 } catch (unavailable: RuntimeException) {
     null
 }
