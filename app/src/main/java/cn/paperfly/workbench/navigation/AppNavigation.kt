@@ -73,7 +73,10 @@ internal fun AppRoot(
     home: @Composable () -> Unit,
 ) {
     when (navigator.current) {
-        AppScreen.Home, AppScreen.Stage -> home()
+        // The workbench scene is a native view hosted by the Activity, so Compose leaves its frame
+        // empty instead of drawing the home screen underneath it.
+        AppScreen.Home -> home()
+        AppScreen.Stage -> Unit
         AppScreen.SoftwareUpdate -> SoftwareUpdateRoute(updateViewModel, onBack = onCloseSubScreen)
         AppScreen.Activation -> ActivationRoute(activationViewModel, onBack = { onLeaveActivation(false) }, onLeave = onLeaveActivation)
     }

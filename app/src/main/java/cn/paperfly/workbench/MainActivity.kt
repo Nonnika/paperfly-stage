@@ -59,7 +59,10 @@ class MainActivity : ComponentActivity(), StageScreenHost {
     private var activeDialog: Dialog? = null
     private var stage: StageScreen? = null
     private var stageContainer: FrameLayout? = null
-    private var backgroundPicker: StageImagePicker? = null
+    /** Registered eagerly: ActivityResult contracts can only be registered before STARTED. */
+    private val backgroundPicker: StageImagePicker by lazy {
+        StageImagePicker(this) { result, data -> stage?.onBackgroundImagePicked(result, data) }
+    }
 
     /** The retained scene was brought back to the front; the home entry sequence must not run. */
     private var resumingRetained = false
@@ -91,6 +94,7 @@ class MainActivity : ComponentActivity(), StageScreenHost {
         applySystemBars()
         lifecycleScope.launch { homeViewModel.effects.collect(::handleHomeEffect) }
         if (opensActivation && savedInstanceState == null) openActivation(returnAfterActivation = true)
+        if (!opensActivation && StageLaunchHook.shouldOpenStage(intent)) openStage()
     }
 
     override fun onStart() {
@@ -138,6 +142,10 @@ class MainActivity : ComponentActivity(), StageScreenHost {
             } else {
                 openActivation(returnAfterActivation = true)
             }
+            return
+        }
+        if (StageLaunchHook.shouldOpenStage(intent)) {
+            openStage()
             return
         }
         val showHome = intent.getBooleanExtra(EXTRA_SHOW_HOME, false)
@@ -235,6 +243,7 @@ class MainActivity : ComponentActivity(), StageScreenHost {
         val scene = if (existing != null && existing.isAlive) existing else createStage()
         stage = scene
         stageContainer?.visibility = FrameLayout.VISIBLE
+        setHomeInteractionEnabled(false)
         scene.start()
         navigator.open(AppScreen.Stage)
         applyStageSystemBars()
@@ -252,11 +261,14 @@ class MainActivity : ComponentActivity(), StageScreenHost {
             stageContainer = it
         }
         val scene = StageScreen(this)
-        backgroundPicker = StageImagePicker(this) { result, data -> scene.onBackgroundImagePicked(result, data) }
         scene.screenHost = this
         scene.attach(null)
         container.addView(scene, FrameLayout.LayoutParams(-1, -1))
-        addContentView(container, FrameLayout.LayoutParams(-1, -1))
+        // Host the scene in the Activity's own content frame, *below* the Compose view, so the
+        // home screen keeps drawing its fade-out while the workbench takes over.
+        val content = findViewById<android.view.ViewGroup>(android.R.id.content)
+        content.addView(container, 0, FrameLayout.LayoutParams(-1, -1))
+        applyStageSystemBars()
         return scene
     }
 
@@ -272,16 +284,23 @@ class MainActivity : ComponentActivity(), StageScreenHost {
         stageContainer = null
     }
 
+    /** The Compose home stays mounted underneath; it must not receive input while the scene runs. */
+    private fun setHomeInteractionEnabled(enabled: Boolean) {
+        val content = findViewById<android.view.ViewGroup>(android.R.id.content)
+        for (index in 0 until content.childCount) {
+            val child = content.getChildAt(index)
+            if (child !== stageContainer) child.isEnabled = enabled
+        }
+    }
+
     // endregion
 
     // region StageScreenHost
 
+    /** The scene ended by itself (helper lost, configuration rejected, user exited from the menu). */
     override fun onStageLeave() {
-        // The scene coloured the system bars transparently; restore the home chrome.
-        applySystemBars()
-    }
-
-    override fun onStageReturnHome() {
+        restoreHostWindow()
+        setHomeInteractionEnabled(true)
         hideStage()
         navigator.back()
         homeViewModel.restartEntry(showHome = true, shortcutId = null)
@@ -289,7 +308,7 @@ class MainActivity : ComponentActivity(), StageScreenHost {
     }
 
     override fun onStageBackgroundImagePick(intent: Intent) {
-        backgroundPicker?.launch(intent)
+        backgroundPicker.launch(intent)
     }
 
     override fun onStageToast(message: String) {
@@ -372,6 +391,19 @@ class MainActivity : ComponentActivity(), StageScreenHost {
     // endregion
 
     // region System bars
+
+    /**
+     * The scene needs a chromeless window (transparent bars, no decor fitting, IME layering flags).
+     * Everything it changed is restored here so the Compose home screen gets a normal window back.
+     */
+    private fun restoreHostWindow() {
+        window.setDecorFitsSystemWindows(true)
+        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
+        window.insetsController?.systemBarsBehavior =
+            WindowInsetsController.BEHAVIOR_DEFAULT
+        window.insetsController?.show(android.view.WindowInsets.Type.systemBars())
+        applySystemBars()
+    }
 
     private fun applySystemBars() {
         val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES

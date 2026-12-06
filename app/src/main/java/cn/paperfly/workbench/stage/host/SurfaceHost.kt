@@ -131,19 +131,28 @@ internal fun StageScreen.changed() {
     syncRailActivity()
 }
 
-/** Tears the scene down. The Activity stays alive because it also hosts the home screen. */
+/**
+ * Tears the scene down.
+ *
+ * The Activity stays alive because it also hosts the home screen, so ending the scene always has to
+ * ask the host to show home again; otherwise a helper disconnect would leave a frozen scene on
+ * screen (the old two-Activity build got that for free from `finish()`).
+ */
 internal fun StageScreen.leave() {
     if (ending) return
     ending = true
     release()
     released = true
+    screenHost?.onStageLeave()
 }
 
 /** Goes back to the home screen of the same Activity. */
 internal fun StageScreen.returnHome() {
-    if (ending) return
+    if (ending) {
+        screenHost?.onStageLeave()
+        return
+    }
     leave()
-    screenHost?.onStageReturnHome()
 }
 
 internal fun StageScreen.release() {

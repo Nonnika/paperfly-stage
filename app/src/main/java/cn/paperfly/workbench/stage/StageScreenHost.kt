@@ -13,9 +13,8 @@ import androidx.activity.result.contract.ActivityResultContracts
  * focused on rendering live windows.
  */
 internal interface StageScreenHost {
+    /** The scene ended; show home again. */
     fun onStageLeave()
-
-    fun onStageReturnHome()
 
     fun onStageBackgroundImagePick(intent: Intent)
 
