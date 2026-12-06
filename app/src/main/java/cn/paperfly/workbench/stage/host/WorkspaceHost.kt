@@ -145,7 +145,7 @@ internal fun StageScreen.editStyle() {
 internal fun StageScreen.applyAppearance(value: WorkspaceStyle, parallel: Boolean) {
     val modeChanged = presentation.setParallelMode(parallel)
     if (modeChanged) {
-        parallelLayoutChanged = true
+        parallelUi.layoutChanged = true
         splitDivider.cancel()
         splitCommitting = false
         splitPreview = null
@@ -194,13 +194,13 @@ internal fun StageScreen.applyDefinition(definition: WorkspaceDefinition) {
     loads.clear(SystemClock.uptimeMillis())
     main.removeCallbacks(loadTick)
     pendingSelection = -1
-    trackingRail = false
-    railOffset = 0f
+    railGesture.tracking = false
+    railGesture.offset = 0f
     dismissDockInteraction()
     parallelSelection = null
-    if (parallelFocus != null) {
+    if (parallelUi.focused != null) {
         keyboard.release(service, session)
-        parallelFocus = null
+        parallelUi.focused = null
     }
     parallelTiles.clear()
     activeDialog?.dismiss()

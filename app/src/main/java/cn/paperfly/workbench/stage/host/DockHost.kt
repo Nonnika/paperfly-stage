@@ -416,7 +416,7 @@ internal fun StageScreen.beginDockDrag(item: StageDock.Item, anchor: View, rawX:
     val anchorY = (anchorLoc[1] - controlLocation[1] + anchor.height / 2).toFloat()
     if (parallelMode()) {
         val source = byId(item.id)
-        parallelDropSourceId = if (source == null) item.component else slots.card(source.id)?.id
+        parallelUi.dropSourceCardId = if (source == null) item.component else slots.card(source.id)?.id
     }
     dockDragOverlay.begin(item.icon, anchorX, anchorY, sceneX, sceneY, if (parallelMode()) 10f else 16f)
     moveDockDrag(rawX, rawY)
@@ -501,7 +501,7 @@ internal fun StageScreen.endDockDrag(rawX: Float, rawY: Float, commit: Boolean) 
             else -> geometry.tile(drop)
         }
         dockDragging = false
-        parallelDropSourceId = null
+        parallelUi.dropSourceCardId = null
         setParallelDropTarget(null)
         syncParallelEdgeGesture()
         updateDockHold()

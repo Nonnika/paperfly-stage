@@ -49,15 +49,15 @@ internal fun StageScreen.setFullscreen(value: Boolean) {
 
 internal fun StageScreen.cancelPresentationTouches() {
     dismissDockInteraction()
-    if (parallelDragWindow != null) endParallelTileDrag(0f, 0f, false)
+    if (parallelUi.dragWindow != null) endParallelTileDrag(0f, 0f, false)
     parallelWindowControls.cancelSlotPick(false)
     cancelParallelResize()
     parallelEdgeGesture.cancel()
     backGesture.cancel()
-    trackingRail = false
-    touchedSide = null
-    railDragArmed = false
-    railDragDirect = false
+    railGesture.tracking = false
+    railGesture.card = null
+    railGesture.dragArmed = false
+    railGesture.dragDirect = false
     main.removeCallbacks(armRailDrag)
     for (w in ArrayList(windows)) {
         w.cancelTouch()
@@ -285,7 +285,7 @@ internal fun StageScreen.updateStageControls() {
 }
 
 internal fun StageScreen.adaptFullscreenPrimary() {
-    if (parallelMode() || ending || paused || stopped || resizing || animating || layoutDirty || trackingRail) {
+    if (parallelMode() || ending || paused || stopped || resizing || animating || layoutDirty || railGesture.tracking) {
         return
     }
     for (w in windows) if (w.touching && slots.primaryCard(w.id)) return

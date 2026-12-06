@@ -52,9 +52,9 @@ internal fun StageScreen.resizeCanvas(
     val wholeScene = !primaryOnly && selectedWindows == null
     val fullscreenToggle = applyingFullscreenLayout
     val alignFullscreenCanvas = primaryOnly || fullscreenToggle || selectedWindows != null
-    val parallelTransition = parallelLayoutChanged
+    val parallelTransition = parallelUi.layoutChanged
     if (wholeScene) {
-        parallelLayoutChanged = false
+        parallelUi.layoutChanged = false
         for (w in ArrayList(windows)) if (w.closing) remove(w)
     }
     val oldWidth = logicalWidth
@@ -64,8 +64,8 @@ internal fun StageScreen.resizeCanvas(
     logicalHeight = size.height
     density = size.density
     if (wholeScene) {
-        trackingRail = false
-        touchedSide = null
+        railGesture.tracking = false
+        railGesture.card = null
         if (!liveReflow && !animate) stopAnimation()
     }
     val changedWindows = ArrayList<AppWindow>()

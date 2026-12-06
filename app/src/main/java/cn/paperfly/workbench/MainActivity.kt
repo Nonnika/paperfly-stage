@@ -59,10 +59,13 @@ class MainActivity : ComponentActivity(), StageScreenHost {
     private var activeDialog: Dialog? = null
     private var stage: StageScreen? = null
     private var stageContainer: FrameLayout? = null
-    /** Registered eagerly: ActivityResult contracts can only be registered before STARTED. */
-    private val backgroundPicker: StageImagePicker by lazy {
-        StageImagePicker(this) { result, data -> stage?.onBackgroundImagePicked(result, data) }
-    }
+    /**
+     * Registered eagerly at Activity creation.
+     *
+     * ActivityResult contracts must be registered before the Activity reaches STARTED, but the scene
+     * they feed is only created when the user enters the workbench.
+     */
+    private lateinit var backgroundPicker: StageImagePicker
 
     /** The retained scene was brought back to the front; the home entry sequence must not run. */
     private var resumingRetained = false
@@ -71,6 +74,7 @@ class MainActivity : ComponentActivity(), StageScreenHost {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        backgroundPicker = StageImagePicker(this) { result, data -> stage?.onBackgroundImagePicked(result, data) }
         val shortcutId = intent.getStringExtra(WorkspaceShortcuts.EXTRA_ID)
         val opensActivation = intent.getBooleanExtra(EXTRA_OPEN_ACTIVATION, false)
         val showHome = intent.getBooleanExtra(EXTRA_SHOW_HOME, false) || opensActivation

@@ -102,7 +102,7 @@ internal fun StageScreen.arrange(animate: Boolean) {
     val parallel = parallelMode()
     if (parallel) {
         syncParallelTiles()
-        if (parallelResizeAxis != null) animateValue = false
+        if (parallelUi.resizeAxis != null) animateValue = false
     }
     clampRail()
     if (!animateValue) stopAnimation()
@@ -212,7 +212,7 @@ internal fun StageScreen.stopAnimation() {
 }
 
 internal fun StageScreen.applyFrame() {
-    if (splitPreview != null || trackingRail || movingWindow != null || parallelMode()) portraitHint.hide()
+    if (splitPreview != null || railGesture.tracking || windowDrag.window != null || parallelMode()) portraitHint.hide()
     if (parallelMode()) {
         applyParallelFrame()
         return
@@ -336,7 +336,7 @@ internal fun StageScreen.applyFrame() {
         var badgeX: Float
         var badgeY: Float
         if (iconCard && split) {
-            val badgeBounds = frameLayout.target(slots.slotOf(w.id), railOffset)
+            val badgeBounds = frameLayout.target(slots.slotOf(w.id), railGesture.offset)
             badgeX = badgeBounds.left + (badgeBounds.width() - iconBadgeSize) / 2
             badgeY = badgeBounds.top + (badgeBounds.height() - iconBadgeSize) / 2
         } else {

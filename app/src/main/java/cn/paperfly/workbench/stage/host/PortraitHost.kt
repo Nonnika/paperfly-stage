@@ -26,8 +26,8 @@ import cn.paperfly.workbench.stage.host.windowTarget
 internal fun StageScreen.portraitSceneSettled(): Boolean {
     val insets = scene.rootWindowInsets
     return started && !ending && !paused && !stopped && !externalPicker && !restoring && !animating &&
-        lastFrameNanos == 0L && !resizing && !layoutDirty && !canvasSettling() && !trackingRail &&
-        !dockDragging && movingWindow == null && splitPreview == null && !parallelMode() &&
+        lastFrameNanos == 0L && !resizing && !layoutDirty && !canvasSettling() && !railGesture.tracking &&
+        !dockDragging && windowDrag.window == null && splitPreview == null && !parallelMode() &&
         (insets == null || !insets.isVisible(WindowInsets.Type.ime())) &&
         activeDialog?.isShowing != true && !dockPopover.isShowing()
 }

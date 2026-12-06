@@ -221,22 +221,20 @@ internal class StageScreen(
     // endregion
 
     // region Parallel layout
+    /** Slot bindings of the parallel grid; the scene draws from it, this class does not mutate it. */
     val parallelTiles = ParallelSession()
     lateinit var parallelDividers: ParallelDividers
-    var parallelResizePreview = 0f
-    var parallelResizePending = 0f
-    var parallelResizeAxis: ParallelLayout.Axis? = null
-    var parallelResizeCommitted: ParallelLayout? = null
+
+    /** Grid interactions (focus, pending selection, divider drag, Dock drop) in one place. */
+    val parallelUi = ParallelUiState()
     val parallelFractionsScratch = FloatArray(ParallelLayout.Axis.entries.size)
-    var parallelResizeFramePending = false
     val parallelResizeFrame = Choreographer.FrameCallback {
-        parallelResizeFramePending = false
-        parallelResizeAxis?.let {
-            parallelResizePreview = parallelResizePending
+        parallelUi.resizeFramePending = false
+        parallelUi.resizeAxis?.let {
+            parallelUi.resizePreview = parallelUi.resizePending
             applyParallelResizePreview()
         }
     }
-    var parallelResizeReturn: ValueAnimator? = null
     var splitPreview: WorkspaceCard? = null
     var splitCommitting = false
     // Retain the displayed rectangle across a close and its asynchronous canvas commit.
@@ -277,19 +275,17 @@ internal class StageScreen(
 
     var dockShown = true
     var dockHasItems = false
-    var railDragArmed = false
-    var railDragDirect = false
+    var dockRailDragArmed = false
+    var dockRailDragDirect = false
     var dockDragging = false
     val armRailDrag = Runnable {
-        if (trackingRail && touchedSide != null && railGesture!!.tap()) {
+        if (railGesture.tracking && railGesture.card != null && railGesture.detector?.tap() == true) {
             beginRailDrag(false)
             notice("拖到主区域加入当前组")
         }
     }
-    var movingWindow: AppWindow? = null
-    var dragOriginal: WindowPlacement? = null
-    var dragX = 0f
-    var dragY = 0f
+    /** The freeform window drag or resize in progress on the primary card. */
+    val windowDrag = WindowDragState()
 
     // endregion
 
@@ -310,7 +306,6 @@ internal class StageScreen(
     // endregion
 
     // region Gestures & drag state
-    var parallelFocus: AppWindow? = null
     var parallelSelection: ParallelSelection? = null
     class ParallelSelection(
         @JvmField val window: AppWindow,
@@ -318,31 +313,15 @@ internal class StageScreen(
         @JvmField val drop: Boolean,
         @JvmField val addedForDrop: Boolean,
     )
-    var parallelDropTarget: String? = null
-    var parallelDropSourceId: String? = null
-    var parallelDropLabel: String? = null
-    var parallelDropDebug = ""
-    var parallelDragWindow: AppWindow? = null
-    var parallelDragCardId: String? = null
-    var parallelDragStartX = 0f
-    var parallelDragStartY = 0f
-    var parallelDragOrigin: StageLayout.Bounds? = null
-    var parallelInsertPreviewSlot = -1
-    var parallelLayoutChanged = false
+
     var canvasGeneration = 0
     var memoryReport: Bundle? = null
     var sampling = false
     var memoryGeneration = 0
     val memorySampling = MemorySamplingPolicy()
     val memoryTick = Runnable { sampleMemory() }
-    var railGesture: RailGesture? = null
-    var touchedSide: AppWindow? = null
-    var trackingRail = false
-    var railOffset = 0f
-    var gestureOffset = 0f
-    var gestureWidth = 0f
-    var gestureWindowLeft = 0f
-    var gestureWindowRight = 0f
+    /** The rail swipe in progress: which card, how far it has travelled, and its gesture window. */
+    val railGesture = RailGestureState()
     var animating = false
     var lastFrameNanos = 0L
     var animationFrames = 0
@@ -456,10 +435,10 @@ internal class StageScreen(
         stopped = true
         main.removeCallbacks(memoryTick)
         if (!ending && !externalPicker && !host.isChangingConfigurations) {
-            trackingRail = false
-            touchedSide = null
-            railDragArmed = false
-            railDragDirect = false
+            railGesture.tracking = false
+            railGesture.card = null
+            railGesture.dragArmed = false
+            railGesture.dragDirect = false
             main.removeCallbacks(armRailDrag)
             for (w in ArrayList(windows)) {
                 w.cancelTouch()

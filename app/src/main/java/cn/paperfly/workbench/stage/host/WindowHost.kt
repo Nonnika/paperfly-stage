@@ -202,9 +202,9 @@ internal fun StageScreen.updateTitle() {
 internal fun StageScreen.remove(w: AppWindow) {
     if (w.removed) return
     if (parallelSelection?.window === w) parallelSelection = null
-    if (parallelFocus === w) {
+    if (parallelUi.focused === w) {
         keyboard.release(service, session)
-        parallelFocus = null
+        parallelUi.focused = null
     }
     val previousPrimary = slots.primary()
     stageSurfaceFailures.remove(w.display)
@@ -228,9 +228,9 @@ internal fun StageScreen.remove(w: AppWindow) {
     scene.removeView(w.badge)
     scene.removeView(w.chrome)
     if (pendingSelection == w.id) pendingSelection = -1
-    if (touchedSide === w) {
-        touchedSide = null
-        trackingRail = false
+    if (railGesture.card === w) {
+        railGesture.card = null
+        railGesture.tracking = false
     }
     val remote = service
     if (remote != null && w.display >= 0) {
