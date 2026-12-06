@@ -161,12 +161,13 @@ class MainActivity : ComponentActivity(), StageScreenHost {
         stage?.onHostConfigurationChanged()
     }
 
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override fun onBackPressed() {
         if (navigator.current == AppScreen.Stage) {
+            // The scene owns its own back gesture (rail step, split cancel, …).
             stage?.requestSystemBack()
             return
         }
-        @Suppress("DEPRECATION")
         super.onBackPressed()
     }
 
@@ -230,7 +231,8 @@ class MainActivity : ComponentActivity(), StageScreenHost {
     /** Shows the workbench scene in place of the home screen, keeping every sibling view alive. */
     private fun openStage() {
         activeDialog?.let { if (it.isShowing) it.dismiss() }
-        val scene = stage ?: createStage()
+        val existing = stage
+        val scene = if (existing != null && existing.isAlive) existing else createStage()
         stage = scene
         stageContainer?.visibility = FrameLayout.VISIBLE
         scene.start()
@@ -239,6 +241,12 @@ class MainActivity : ComponentActivity(), StageScreenHost {
     }
 
     private fun createStage(): StageScreen {
+        // A finished scene cannot be revived; drop it before building the replacement.
+        stage?.let { old ->
+            old.detach()
+            stageContainer?.removeView(old)
+        }
+        stageContainer?.let { removeViewFromContent(it) }
         val container = FrameLayout(this).also {
             it.layoutParams = FrameLayout.LayoutParams(-1, -1)
             stageContainer = it
@@ -256,6 +264,12 @@ class MainActivity : ComponentActivity(), StageScreenHost {
     private fun hideStage() {
         stageContainer?.visibility = FrameLayout.GONE
         applySystemBars()
+    }
+
+    /** Removes a previously added stage container from the Activity's content view. */
+    private fun removeViewFromContent(view: FrameLayout) {
+        (view.parent as? android.view.ViewGroup)?.removeView(view)
+        stageContainer = null
     }
 
     // endregion

@@ -404,6 +404,9 @@ internal class StageScreen(
 
     // region Host lifecycle
 
+    /** True while this scene still renders live windows; a finished scene must be rebuilt. */
+    val isAlive: Boolean get() = !ending && !released
+
     /** Builds the scene. Call once, from the Activity's onCreate. */
     fun attach(state: Bundle?) {
         buildScene()
