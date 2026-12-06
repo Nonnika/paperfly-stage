@@ -2,7 +2,7 @@ package cn.paperfly.workbench.live
 
 import android.annotation.SuppressLint
 import android.os.Binder
-import cn.paperfly.workbench.bridge.WorkbenchService
+import cn.paperfly.workbench.bridge.TaskRecord
 import java.lang.reflect.InvocationTargetException
 
 /** Uses system-checked task transactions from the USB-activated shell process. */
@@ -10,7 +10,7 @@ internal object TaskTransactionBridge {
     // This code runs in app_process with shell UID; system Binder permission checks still apply.
     @JvmStatic
     @SuppressLint("PrivateApi", "BlockedPrivateApi")
-    fun requestFreeform(target: WorkbenchService.TaskRecord, user: Int): String {
+    fun requestFreeform(target: TaskRecord, user: Int): String {
         val uid = android.os.Process.myUid()
         if (uid != 2000 && uid != 0) return "未转换：请先完成无线或 USB 激活。"
         val identity = Binder.clearCallingIdentity()

@@ -1,5 +1,7 @@
 package cn.paperfly.workbench.bridge
 
+import cn.paperfly.workbench.bridge.CommandResult
+import cn.paperfly.workbench.bridge.TaskRecord
 import android.content.ComponentName
 import android.content.Context
 import android.os.Binder
@@ -580,61 +582,6 @@ open class WorkbenchService(
             Binder.restoreCallingIdentity(identity)
             System.exit(0)
         }
-    }
-
-    class TaskRecord(
-        @JvmField val id: Int,
-        @JvmField val component: String,
-        @JvmField val freeform: Boolean,
-        @JvmField val visible: Boolean,
-        @JvmField val bounds: IntArray?,
-    )
-
-    class CommandResult(
-        @JvmField val exit: Int,
-        @JvmField val output: String,
-        @JvmField val error: String?,
-    ) {
-        fun ok(): Boolean = exit == 0 && error == null && !output.contains("Error:") &&
-            !output.contains("Exception") && !output.contains("Permission Denial")
-
-        fun describe(): String {
-            var message = output.trim()
-            if (message.length > 3000) message = message.substring(0, 3000) + "\n[已截断]"
-            return (error ?: ("退出码 " + exit)) + if (message.isEmpty()) "（无文本输出）" else "\n$message"
-        }
-    }
-
-    private class Placement(
-        @JvmField val component: String,
-        @JvmField val resolvedComponent: String,
-        @JvmField val taskId: Int,
-        @JvmField val bounds: IntArray,
-    )
-
-    private class OutputCollector(private val stream: InputStream) : Runnable {
-        private val bytes = ByteArrayOutputStream()
-        private var truncated = false
-
-        override fun run() {
-            val buffer = ByteArray(4096)
-            try {
-                while (true) {
-                    val read = stream.read(buffer)
-                    if (read == -1) break
-                    synchronized(this) {
-                        val keep = minOf(read, OUTPUT_LIMIT - bytes.size())
-                        if (keep > 0) bytes.write(buffer, 0, keep)
-                        if (keep < read) truncated = true
-                    }
-                }
-            } catch (ignored: IOException) {
-            }
-        }
-
-        @Synchronized
-        fun text(): String =
-            String(bytes.toByteArray(), StandardCharsets.UTF_8) + if (truncated) "\n[输出超过 64 KiB，已截断]" else ""
     }
 
     companion object {

@@ -2,6 +2,7 @@ package cn.paperfly.workbench.stage
 
 import android.os.SystemClock
 import android.util.AtomicFile
+import cn.paperfly.workbench.bridge.CommandResult
 import cn.paperfly.workbench.bridge.WorkbenchService
 import java.io.File
 import java.io.FileOutputStream
@@ -80,7 +81,7 @@ internal class TransitionScale {
     private companion object {
         private val KEYS = arrayOf("transition_animation_scale", "animator_duration_scale")
 
-        private fun require(result: WorkbenchService.CommandResult) {
+        private fun require(result: CommandResult) {
             if (!result.ok()) throw IllegalStateException(result.describe())
         }
     }

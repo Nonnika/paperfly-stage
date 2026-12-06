@@ -17,6 +17,8 @@ import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
+import cn.paperfly.workbench.bridge.CommandResult
+import cn.paperfly.workbench.bridge.TaskRecord
 import cn.paperfly.workbench.bridge.WorkbenchService
 import cn.paperfly.workbench.home.AppLaunchEntries
 import cn.paperfly.workbench.model.AppTarget
@@ -25,14 +27,15 @@ import cn.paperfly.workbench.stage.InstancePolicy
 import java.lang.reflect.Method
 import java.util.concurrent.ConcurrentHashMap
 
+
 /** Helper-owned displays feed app-owned Surfaces directly. No screenshots or video encoding. */
 @SuppressLint("PrivateApi", "BlockedPrivateApi")
 internal class LiveWindowEngine(
     private val context: Context,
-    private val recentTasks: RecentTaskAccess,
+    internal val recentTasks: RecentTaskAccess,
     private val ownerUser: Int,
 ) {
-    private class Window(
+    internal class Window(
         @JvmField val display: VirtualDisplay,
         @JvmField var surface: Surface,
         @JvmField val component: String,
@@ -61,16 +64,33 @@ internal class LiveWindowEngine(
         override fun inputTokens(): MutableSet<Any> = inputTokens
     }
 
-    private enum class ReclaimOutcome { PRESENT, RECLAIMED, HOST_NOT_VISIBLE, MISSING }
+    internal enum class ReclaimOutcome { PRESENT, RECLAIMED, HOST_NOT_VISIBLE, MISSING }
 
-    private val windows = ConcurrentHashMap<Int, Window>()
+    internal val windows = ConcurrentHashMap<Int, Window>()
     private var inputManager: Any? = null
     private var inject: Method? = null
     private var setDisplay: Method? = null
-    private var host = -1
-    private var focusedDisplay = -1
+    internal var host = -1
+    internal var focusedDisplay = -1
     private var stagePresented = true
     private val power: LivePower? = LivePower.create(context)
+    /** Present/park/reclaim state machine, kept in its own class for readability. */
+    internal val presentation = DisplayPresentation(this) { presented -> parkedTaskSnapshot(presented) }
+    private val resize = DisplayResize(this)
+
+    fun resizeOne(id: Int, width: Int, height: Int, density: Int, fullscreen: Boolean): Bundle =
+        resize.resizeOne(id, width, height, density, fullscreen)
+
+    fun resize(width: Int, height: Int, density: Int): Bundle = resize.resize(width, height, density)
+
+    @Synchronized
+    fun setStagePresented(presented: Boolean): Bundle = presentation.setStagePresented(presented)
+
+    @Synchronized
+    fun reconcileStage(snapshotOnly: Boolean): Bundle = presentation.reconcileStage(snapshotOnly)
+
+    /** Wakes one display after an activation change; used by [DisplayPresentation]. */
+    internal fun focusDisplay(id: Int) = power?.focus(id)
 
     fun open(value: String, surface: Surface, width: Int, height: Int, density: Int, hostTask: Int): Bundle =
         openInstance(cn.paperfly.workbench.model.AppTarget(value).id, value, surface, width, height, density, hostTask)
@@ -90,7 +110,7 @@ internal class LiveWindowEngine(
         var display: VirtualDisplay? = null
         var area: LiveCanvasArea? = null
         try {
-            if (!stagePresented) throw IllegalStateException("工作台已暂离")
+            if (!presentation.isPresented()) throw IllegalStateException("工作台已暂离")
             if (!surface.isValid || width < 320 || height < 320 ||
                 width > 3200 || height > 3200 || density < 100 || density > 640
             ) {
@@ -458,134 +478,31 @@ internal class LiveWindowEngine(
 
     @Synchronized
     fun setLiveWindowsActive(displayIds: IntArray?, active: Boolean): Bundle {
-        if (!stagePresented) {
+        if (!presentation.isPresented()) {
             return Bundle().apply {
                 putBoolean("success", false)
                 putString("detail", "工作台已暂离")
             }
         }
-        return changeActive(displayIds, active, true)
+        return presentation.changeActive(displayIds, active, true)
     }
 
-    @Synchronized
-    fun setStagePresented(presented: Boolean): Bundle {
-        stagePresented = presented
-        focusedDisplay = -1
-        val roots = parkedTaskSnapshot(presented)
-        val failed = ArrayList<Int>()
-        var hostPending = false
-        for (window in windows.values) {
-            val id = window.displayId()
+    private fun parkedTaskSnapshot(presented: Boolean): List<LiveTaskCompat.Root> {
+        if (!presented && windows.isNotEmpty()) {
             try {
-                if (presented) {
-                    if (resumePresentation(window, true) == ReclaimOutcome.HOST_NOT_VISIBLE) hostPending = true
-                } else if (window.surfaceAttached) {
-                    val root = ownedRoot(window, roots)
-                    if (root != null) rememberTask(window, root)
-                    window.restorePending = true
-                    // DisplayManager no longer asks SurfaceFlinger to dequeue from the
-                    // app-owned queue, which may stop answering while the host is frozen.
-                    window.display.surface = null
-                    window.surfaceAttached = false
-                }
-            } catch (error: Exception) {
-                failed.add(id)
-                Log.w("WorkbenchLive", "Stage presentation failed display=$id presented=$presented", error)
+                return LiveTaskCompat.connect().roots()
+            } catch (error: ReflectiveOperationException) {
+                Log.w("WorkbenchLive", "Unable to read tasks before parking display surfaces", error)
+            } catch (error: RuntimeException) {
+                Log.w("WorkbenchLive", "Unable to read tasks before parking display surfaces", error)
             } catch (error: LinkageError) {
-                failed.add(id)
-                Log.w("WorkbenchLive", "Stage presentation failed display=$id presented=$presented", error)
+                Log.w("WorkbenchLive", "Unable to read tasks before parking display surfaces", error)
             }
         }
-        val result = Bundle()
-        result.putBoolean("success", failed.isEmpty() && !hostPending)
-        result.putBoolean("hostPending", hostPending)
-        result.putIntArray("failedDisplays", toIntArray(failed))
-        if (failed.isNotEmpty()) {
-            result.putString("detail", if (presented) "部分应用窗口暂时无法接续" else "部分应用窗口暂离失败")
-        }
-        Log.i(
-            "WorkbenchLive",
-            "STAGE_PRESENTED presented=$presented windows=${windows.size} failures=$failed hostPending=$hostPending",
-        )
-        return result
+        return emptyList()
     }
 
-    @Synchronized
-    fun reconcileStage(snapshotOnly: Boolean): Bundle {
-        val result = Bundle()
-        if (snapshotOnly) {
-            val roots = parkedTaskSnapshot(false)
-            for (window in windows.values) {
-                val root = ownedRoot(window, roots)
-                if (root != null) rememberTask(window, root)
-            }
-            result.putBoolean("success", true)
-            result.putIntArray("reclaimedDisplays", IntArray(0))
-            result.putIntArray("failedDisplays", IntArray(0))
-            return result
-        }
-        val reclaimed = ArrayList<Int>()
-        val failed = ArrayList<Int>()
-        var hostPending = false
-        if (stagePresented && windows.isNotEmpty()) {
-            try {
-                val tasks = LiveTaskCompat.connect()
-                val hostVisible = isHostVisible(tasks)
-                for (window in windows.values) {
-                    val id = window.displayId()
-                    try {
-                        when (reclaimWindowTask(window, tasks, hostVisible)) {
-                            ReclaimOutcome.PRESENT -> window.restorePending = false
-                            ReclaimOutcome.RECLAIMED -> {
-                                window.restorePending = false
-                                reclaimed.add(id)
-                            }
-                            ReclaimOutcome.HOST_NOT_VISIBLE -> hostPending = true
-                            ReclaimOutcome.MISSING -> {
-                                window.restorePending = true
-                                failed.add(id)
-                            }
-                        }
-                    } catch (error: Exception) {
-                        window.restorePending = true
-                        failed.add(id)
-                        Log.w("WorkbenchLive", "Stage task reconcile failed display=$id", error)
-                    } catch (error: LinkageError) {
-                        window.restorePending = true
-                        failed.add(id)
-                        Log.w("WorkbenchLive", "Stage task reconcile failed display=$id", error)
-                    }
-                }
-            } catch (error: Exception) {
-                for (window in windows.values) {
-                    window.restorePending = true
-                    failed.add(window.displayId())
-                }
-                Log.w("WorkbenchLive", "Stage task reconcile failed", error)
-            } catch (error: LinkageError) {
-                for (window in windows.values) {
-                    window.restorePending = true
-                    failed.add(window.displayId())
-                }
-                Log.w("WorkbenchLive", "Stage task reconcile failed", error)
-            }
-        }
-        if (reclaimed.isNotEmpty() || failed.isNotEmpty()) focusedDisplay = -1
-        result.putBoolean("success", failed.isEmpty() && !hostPending)
-        result.putBoolean("hostPending", hostPending)
-        result.putIntArray("reclaimedDisplays", toIntArray(reclaimed))
-        result.putIntArray("failedDisplays", toIntArray(failed))
-        if (failed.isNotEmpty()) result.putString("detail", "部分应用窗口暂时无法接续")
-        if (reclaimed.isNotEmpty() || failed.isNotEmpty() || hostPending) {
-            Log.i(
-                "WorkbenchLive",
-                "STAGE_RECONCILE windows=${windows.size} reclaimed=$reclaimed failures=$failed hostPending=$hostPending",
-            )
-        }
-        return result
-    }
-
-    private fun isHostVisible(tasks: LiveTaskCompat): Boolean {
+    internal fun isHostVisible(tasks: LiveTaskCompat): Boolean {
         for (candidate in tasks.rootsOnDisplay(0)) if (isVisibleHost(candidate, host)) return true
         return false
     }
@@ -629,107 +546,12 @@ internal class LiveWindowEngine(
         }
     }
 
-    private fun parkedTaskSnapshot(presented: Boolean): List<LiveTaskCompat.Root> {
-        if (!presented && windows.isNotEmpty()) {
-            try {
-                return LiveTaskCompat.connect().roots()
-            } catch (error: ReflectiveOperationException) {
-                Log.w("WorkbenchLive", "Unable to read tasks before parking display surfaces", error)
-            } catch (error: RuntimeException) {
-                Log.w("WorkbenchLive", "Unable to read tasks before parking display surfaces", error)
-            } catch (error: LinkageError) {
-                Log.w("WorkbenchLive", "Unable to read tasks before parking display surfaces", error)
-            }
-        }
-        return emptyList()
-    }
-
-    @Throws(Exception::class)
-    private fun resumePresentation(window: Window, deferWhenHostHidden: Boolean): ReclaimOutcome {
-        if (!window.surfaceAttached) {
-            // If the host recreated its TextureView, rebind() will supply the new queue
-            // and finish any task recovery while keeping this display.
-            if (!window.surface.isValid) return ReclaimOutcome.PRESENT
-            window.display.surface = window.surface
-            window.surfaceAttached = true
-        }
-        if (!window.restorePending) return ReclaimOutcome.PRESENT
-
-        val tasks = LiveTaskCompat.connect()
-        val outcome = reclaimWindowTask(window, tasks, isHostVisible(tasks))
-        if (outcome == ReclaimOutcome.HOST_NOT_VISIBLE && deferWhenHostHidden) return outcome
-        if (outcome != ReclaimOutcome.PRESENT && outcome != ReclaimOutcome.RECLAIMED) {
-            throw IllegalStateException("无法核实当前应用任务")
-        }
-        window.restorePending = false
-        return outcome
-    }
-
-    @Throws(Exception::class)
-    private fun reclaimWindowTask(window: Window, tasks: LiveTaskCompat, hostVisible: Boolean): ReclaimOutcome {
-        val id = window.displayId()
-        val destination = tasks.rootsOnDisplay(id)
-        var root = ownedRoot(window, destination)
-        if (root != null) {
-            rememberTask(window, root)
-            return ReclaimOutcome.PRESENT
-        }
-        if (destination.isEmpty()) {
-            if (!hostVisible) return ReclaimOutcome.HOST_NOT_VISIBLE
-            val component = ComponentName.unflattenFromString(window.component)
-            if (component != null && recentTasks.restoreMovedTask(
-                    component, window.taskId, window.taskToken, id, window.area, !window.active,
-                )
-            ) {
-                root = ownedRoot(window, tasks.rootsOnDisplay(id))
-                if (root != null) {
-                    rememberTask(window, root)
-                    // The Stage requests focus after the restore reply. Waking the
-                    // display here can black out the game during Surface reattachment.
-                    if (window.active && LiveFocusPolicy.restoreTaskFocusability(
-                            Build.MANUFACTURER, Build.DEVICE, Build.VERSION.SDK_INT,
-                        )
-                    ) {
-                        recentTasks.restoreFocusability(root.token)
-                    }
-                    Log.i("WorkbenchLive", "STAGE_RECLAIM display=$id task=${root.id}")
-                    return ReclaimOutcome.RECLAIMED
-                }
-            }
-        }
-        return ReclaimOutcome.MISSING
-    }
-
-    private fun changeActive(displayIds: IntArray?, active: Boolean, wake: Boolean): Bundle {
-        val changed = try {
-            LiveWindowActivity.setActive(
-                ArrayList(windows.values), displayIds?.clone(), active, LiveTaskVisibility(),
-            )
-        } catch (error: Exception) {
-            var cause: Throwable = error
-            while (cause.cause != null) cause = cause.cause!!
-            LiveWindowActivity.Result(false, "窗口状态事务不可用：$cause")
-        } catch (error: LinkageError) {
-            var cause: Throwable = error
-            while (cause.cause != null) cause = cause.cause!!
-            LiveWindowActivity.Result(false, "窗口状态事务不可用：$cause")
-        }
-        val result = Bundle()
-        result.putBoolean("success", changed.success)
-        result.putString("detail", changed.detail)
-        if (changed.success && active && wake) {
-            displayIds?.let { ids -> for (id in ids) power?.focus(id) }
-        }
-        Log.i("WorkbenchLive", "SET_ACTIVE active=$active success=${changed.success} ${changed.detail}")
-        return result
-    }
-
-    private fun restoreBeforeHandoff(candidates: List<Window>) {
+    internal fun restoreBeforeHandoff(candidates: List<Window>) {
         val paused = ArrayList<Int>()
         for (window in candidates) if (!window.active) paused.add(window.displayId())
         if (paused.isEmpty()) return
         val displays = IntArray(paused.size) { paused[it] }
-        val restored = changeActive(displays, true, false)
+        val restored = presentation.changeActive(displays, true, false)
         if (!restored.getBoolean("success")) {
             Log.w("WorkbenchLive", "Unable to restore paused tasks before handoff: " + restored.getString("detail"))
         }
@@ -791,7 +613,7 @@ internal class LiveWindowEngine(
                 w.surface = surface
                 adopted = true
                 old.release()
-                if (stagePresented) resumePresentation(w, false)
+                if (presentation.isPresented()) presentation.resumePresentation(w, false)
                 result.putBoolean("success", true)
                 result.putBoolean("reusedTask", true)
                 result.putInt("displayId", w.display.display.displayId)
@@ -814,120 +636,6 @@ internal class LiveWindowEngine(
         }
     }
 
-    fun resizeOne(id: Int, width: Int, height: Int, density: Int, fullscreen: Boolean): Bundle {
-        val result = Bundle()
-        result.putBoolean("resumed", false)
-        val w = windows[id]
-        try {
-            if (w == null || width < 320 || height < 320 || width > 3200 || height > 3200 ||
-                density < 100 || density > 640
-            ) {
-                throw IllegalArgumentException("窗口参数无效")
-            }
-            if (!stagePresented) throw IllegalStateException("工作台已暂离")
-            val changed = w.width != width || w.height != height || w.density != density
-            val frameAfter = longArrayOf(0)
-            val resized = LiveWindowActivity.runResumed(
-                ArrayList(windows.values), intArrayOf(id), { LiveTaskVisibility() },
-            ) {
-                if (changed) {
-                    frameAfter[0] = if (fullscreen && w.area == null && Build.VERSION.SDK_INT == Build.VERSION_CODES.R) {
-                        reattachResizedSurface(w, width, height, density)
-                    } else {
-                        resizeWindow(w, width, height, density)
-                    }
-                }
-                w.width = width
-                w.height = height
-                w.density = density
-            }
-            for (display in resized.resumedDisplays()) if (display == id) result.putBoolean("resumed", true)
-            result.putBoolean("success", resized.success)
-            if (resized.success && changed) result.putLong("frameAfterNanos", frameAfter[0])
-            if (!resized.success) result.putString("detail", resized.detail)
-        } catch (error: Exception) {
-            result.putString("detail", error.toString())
-        }
-        return result
-    }
-
-    fun resize(width: Int, height: Int, density: Int): Bundle {
-        val result = Bundle()
-        result.putIntArray("resumedDisplays", IntArray(0))
-        val changed = ArrayList<Window>()
-        try {
-            if (width < 320 || height < 320 || width > 3200 || height > 3200 ||
-                density < 100 || density > 640
-            ) {
-                throw IllegalArgumentException("画布尺寸无效")
-            }
-            if (!stagePresented) throw IllegalStateException("工作台已暂离")
-            val targets = ArrayList(windows.values)
-            val displays = IntArray(targets.size) { targets[it].displayId() }
-            val resized = LiveWindowActivity.runResumed(
-                ArrayList(targets), displays, { LiveTaskVisibility() },
-            ) {
-                try {
-                    for (w in targets) {
-                        resizeWindow(w, width, height, density)
-                        changed.add(w)
-                    }
-                    for (w in changed) {
-                        w.width = width
-                        w.height = height
-                        w.density = density
-                    }
-                } catch (error: Exception) {
-                    for (w in changed) {
-                        try {
-                            resizeWindow(w, w.width, w.height, w.density)
-                        } catch (rollback: Exception) {
-                            Log.e("WorkbenchLive", "Resize rollback failed", rollback)
-                        }
-                    }
-                    throw error
-                }
-            }
-            result.putBoolean("success", resized.success)
-            result.putIntArray("resumedDisplays", resized.resumedDisplays())
-            if (!resized.success) {
-                result.putString("detail", resized.detail)
-                Log.e("WorkbenchLive", "Resize failed: " + resized.detail)
-            } else {
-                println("RESIZE windows=${changed.size} ${width}x$height density=$density")
-            }
-        } catch (error: Exception) {
-            result.putString("detail", error.toString())
-            Log.e("WorkbenchLive", "Resize failed", error)
-        }
-        return result
-    }
-
-    @Throws(Exception::class)
-    private fun resizeWindow(window: Window, width: Int, height: Int, density: Int): Long {
-        window.area?.let { return it.resize(width, height, density) }
-        // Ordinary displays have no synchronized WM transaction. Frames queued before the
-        // resize call completes can still contain the previous display geometry.
-        window.display.resize(width, height, density)
-        return System.nanoTime()
-    }
-
-    @Throws(Exception::class)
-    private fun reattachResizedSurface(window: Window, width: Int, height: Int, density: Int): Long {
-        // Android 11 can keep the previous compositor projection after resizing in place.
-        // Give its detached state a display traversal before reattaching the same producer.
-        if (!window.surfaceAttached) return resizeWindow(window, width, height, density)
-        window.display.surface = null
-        try {
-            SystemClock.sleep(50)
-            window.display.resize(width, height, density)
-            return System.nanoTime()
-        } finally {
-            window.display.surface = window.surface
-        }
-    }
-
-    @Synchronized
     fun close(): String {
         val identity = android.os.Binder.clearCallingIdentity()
         try {
@@ -977,7 +685,7 @@ internal class LiveWindowEngine(
             user: Int,
             display: Int,
             additional: Boolean,
-        ): WorkbenchService.CommandResult = WorkbenchService.run(
+        ): CommandResult = WorkbenchService.run(
             "/system/bin/am", "start", "-W", "--user", user.toString(),
             "--display", display.toString(), "--windowingMode", "1", "-a", "android.intent.action.MAIN",
             "-c", "android.intent.category.LAUNCHER", "-n", launcher.flattenToString(),
@@ -1025,9 +733,9 @@ internal class LiveWindowEngine(
             }
         }
 
-        private fun toIntArray(values: List<Int>): IntArray = IntArray(values.size) { values[it] }
+        internal fun toIntArray(values: List<Int>): IntArray = IntArray(values.size) { values[it] }
 
-        private fun ownedRoot(window: Window, roots: List<LiveTaskCompat.Root>): LiveTaskCompat.Root? {
+        internal fun ownedRoot(window: Window, roots: List<LiveTaskCompat.Root>): LiveTaskCompat.Root? {
             val component = ComponentName.unflattenFromString(window.component) ?: return null
             var found: LiveTaskCompat.Root? = null
             var ambiguous = false
@@ -1045,7 +753,7 @@ internal class LiveWindowEngine(
             return if (ambiguous) null else found
         }
 
-        private fun rememberTask(window: Window, task: LiveTaskCompat.Root) {
+        internal fun rememberTask(window: Window, task: LiveTaskCompat.Root) {
             window.taskId = task.id
             window.taskToken = task.token
         }
