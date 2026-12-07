@@ -171,7 +171,6 @@ internal fun FlatCard(
         modifier = modifier,
         shape = RoundedCornerShape(cornerRadius),
         color = backgroundColor,
-        border = if (borderWidth > 0.dp) BorderStroke(borderWidth, borderColor) else null,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {
@@ -240,7 +239,6 @@ internal fun FlatSecondaryButton(
             .height(height)
             .clip(RoundedCornerShape(cornerRadius))
             .background(if (enabled) bg else bg.copy(alpha = 0.5f))
-            .border(1.dp, stroke, RoundedCornerShape(cornerRadius))
             .flatSpringPress(pressedScale = 0.965f, enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.Center,
@@ -284,7 +282,6 @@ internal fun FlatIconButton(
             .size(size)
             .clip(RoundedCornerShape(cornerRadius))
             .background(if (enabled) containerColor else containerColor.copy(alpha = 0.5f))
-            .border(1.dp, borderColor, RoundedCornerShape(cornerRadius))
             .semantics { this.contentDescription = contentDescription }
             .flatSpringPress(pressedScale = 0.92f, enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -405,7 +402,6 @@ internal fun PulseStatusPill(
             .height(36.dp)
             .clip(CircleShape)
             .background(bg)
-            .border(1.dp, fg.copy(alpha = 0.25f), CircleShape)
             .flatSpringPress(pressedScale = 0.95f, role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,

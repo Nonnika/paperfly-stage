@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,18 +20,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.paperfly.workbench.R
-import cn.paperfly.workbench.ui.WorkbenchIcon
 import cn.paperfly.workbench.ui.DrawableIcon
 import cn.paperfly.workbench.ui.FlatIconButton
 import cn.paperfly.workbench.ui.FlatTheme
+import cn.paperfly.workbench.ui.FlatWorkbenchTheme
 import cn.paperfly.workbench.ui.PulseStatusPill
+import cn.paperfly.workbench.ui.WorkbenchIcon
 
+/** 这是主屏幕的 header
+ * <p>
+ *     提供了一些状态信息
+ * @author Nonnika.Y
+ */
 @Composable
 internal fun HomeHeader(
     compact: Boolean,
@@ -46,21 +53,6 @@ internal fun HomeHeader(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(13.dp))
-                .background(c.surface)
-                .border(1.dp, c.border, RoundedCornerShape(13.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            DrawableIcon(
-                drawable = markDrawable,
-                contentDescription = null,
-                modifier = Modifier.size(44.dp),
-                cornerRadius = 13.dp,
-            )
-        }
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -72,16 +64,6 @@ internal fun HomeHeader(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (!compact) {
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = stringResource(R.string.home_tagline),
-                    color = c.inkMuted,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
         }
         Spacer(Modifier.width(10.dp))
         PulseStatusPill(
@@ -97,5 +79,20 @@ internal fun HomeHeader(
             size = 40.dp,
             iconSize = 18.dp,
         )
+    }
+}
+
+@Preview(name = "HomeHeader", showBackground = true, widthDp = 420)
+@Composable
+private fun HomeHeaderPreview() {
+    FlatWorkbenchTheme {
+        Box(Modifier.padding(16.dp)) {
+            HomeHeader(
+                compact = false,
+                authorized = true,
+                onActivate = {},
+                onHelp = {},
+            )
+        }
     }
 }

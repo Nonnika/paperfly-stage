@@ -18,9 +18,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.tooling.preview.Preview
 import cn.paperfly.workbench.home.HomePresentation
+import cn.paperfly.workbench.model.WorkspaceDefinition
+import cn.paperfly.workbench.model.WorkspaceLibrary
+import cn.paperfly.workbench.model.WorkspaceStyle
 import cn.paperfly.workbench.R
 import cn.paperfly.workbench.ui.FlatTheme
+import cn.paperfly.workbench.ui.FlatWorkbenchTheme
 import cn.paperfly.workbench.ui.flatReveal
 
 @Composable
@@ -60,7 +65,7 @@ internal fun HomeComposeScreen(
             .verticalScroll(scroll),
         contentAlignment = Alignment.TopCenter,
     ) {
-        val availableWidth = maxWidth
+        val availableWidth = this.maxWidth
         val compact = availableWidth < 540.dp
         val wide = availableWidth >= 820.dp
         val horizontalPad = if (compact) 18.dp else if (wide) 36.dp else 28.dp
@@ -133,5 +138,39 @@ internal fun HomeComposeScreen(
             }
             Spacer(Modifier.height(16.dp))
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HomeComposeScreenPreview() {
+    FlatWorkbenchTheme {
+        HomeComposeScreen(
+            state = HomeUiState(
+                authorized = false,
+                workspaceLoaded = true,
+                library = WorkspaceLibrary(
+                    current = WorkspaceDefinition(
+                        id = WorkspaceDefinition.CURRENT_ID,
+                        name = "Draft",
+                        cards = emptyList(),
+                        style = WorkspaceStyle.DEFAULT
+                    ),
+                    saved = emptyList()
+                )
+            ),
+            actions = object : HomeActions {
+                override fun resume() {}
+                override fun recent() {}
+                override fun open(id: String) {}
+                override fun create() {}
+                override fun manage() {}
+                override fun activate() {}
+                override fun shizukuQuickActivate() {}
+                override fun help() {}
+                override fun retry() {}
+                override fun cancelRoot() {}
+            }
+        )
     }
 }

@@ -2,6 +2,7 @@ package cn.paperfly.workbench.home.ui
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,16 +18,30 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cn.paperfly.workbench.home.HomeAppAssets
 import cn.paperfly.workbench.home.HomePresentation
+import cn.paperfly.workbench.model.AppTarget
+import cn.paperfly.workbench.model.WorkspaceCard
+import cn.paperfly.workbench.model.WorkspaceDefinition
+import cn.paperfly.workbench.model.WorkspaceLibrary
+import cn.paperfly.workbench.model.WorkspaceStyle
 import cn.paperfly.workbench.R
 import cn.paperfly.workbench.ui.WorkbenchIcon
 import cn.paperfly.workbench.ui.FlatCard
 import cn.paperfly.workbench.ui.FlatPrimaryButton
 import cn.paperfly.workbench.ui.FlatSecondaryButton
 import cn.paperfly.workbench.ui.FlatTheme
+import cn.paperfly.workbench.ui.FlatWorkbenchTheme
 
+/**
+ * 主页大卡片
+ * <P>
+ *     原作者我靠你妈，妈的草泥马用 AI 写出一坨屎
+ *  @author Nonnika.Y
+ */
 @Composable
 internal fun HomeHeroCard(
     compact: Boolean,
@@ -217,6 +232,64 @@ internal fun HomeHeroCard(
                 Modifier
                     .fillMaxWidth()
                     .padding(22.dp),
+            )
+        }
+    }
+}
+
+@Preview(name = "HomeHeroCard", showBackground = true, widthDp = 520, heightDp = 320)
+@Composable
+private fun HomeHeroCardPreview() {
+    val messaging = AppTarget("com.google.android.apps.messaging/.ui.ConversationListActivity")
+    val chrome = AppTarget("com.android.chrome/com.google.android.apps.chrome.Main")
+    val maps = AppTarget("com.google.android.apps.maps/com.google.android.maps.MapsActivity")
+    val library = WorkspaceLibrary(
+        current = WorkspaceDefinition(
+            id = WorkspaceDefinition.CURRENT_ID,
+            name = "Weeknight",
+            cards = listOf(
+                WorkspaceCard("card-1", listOf(messaging, chrome), messaging.id),
+                WorkspaceCard("card-2", listOf(maps), maps.id),
+            ),
+            style = WorkspaceStyle.DEFAULT,
+        ),
+        saved = emptyList(),
+    )
+    FlatWorkbenchTheme {
+        Box(Modifier.padding(16.dp)) {
+            HomeHeroCard(
+                compact = false,
+                wide = true,
+                state = HomeUiState(
+                    authorized = true,
+                    workspaceLoaded = true,
+                    library = library,
+                    assets = mapOf(
+                        messaging.component to HomeAppAssets.Entry("Messages", null),
+                        chrome.component to HomeAppAssets.Entry("Chrome", null),
+                        maps.component to HomeAppAssets.Entry("Maps", null),
+                    ),
+                ),
+                presentation = HomePresentation.create(
+                    authorized = true,
+                    loaded = true,
+                    launching = false,
+                    recentLoading = false,
+                    hasCurrent = true,
+                    autoImportRecentApps = false,
+                ),
+                actions = object : HomeActions {
+                    override fun resume() {}
+                    override fun recent() {}
+                    override fun open(id: String) {}
+                    override fun create() {}
+                    override fun manage() {}
+                    override fun activate() {}
+                    override fun shizukuQuickActivate() {}
+                    override fun help() {}
+                    override fun retry() {}
+                    override fun cancelRoot() {}
+                },
             )
         }
     }
