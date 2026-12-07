@@ -119,8 +119,6 @@ internal fun StageScreen.remove(w: AppWindow) {
     slots.remove(w.id)
     layoutDirty = true
     scene.removeView(w)
-    scene.removeView(w.badge)
-    scene.removeView(w.chrome)
     if (pendingSelection == w.id) pendingSelection = -1
     if (railGesture.cardId == w.id) {
         railGesture.cardId = null

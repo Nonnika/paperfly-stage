@@ -137,16 +137,18 @@ internal fun StageScreen.applyFrame() {
         if (primaryId == w.id) baseZ = dp40
         if (w.railDragging) baseZ = dp44
         if (w.translationZ != baseZ) w.translationZ = baseZ
+        // Chrome presentation goes through Compose now; the stage keeps the geometry.
         val chromeVisible = primaryCard && card.effectiveFreeform()
-        val nextChromeVisibility = if (chromeVisible) View.VISIBLE else View.GONE
-        if (w.chrome.visibility != nextChromeVisibility) w.chrome.visibility = nextChromeVisibility
         if (chromeVisible) {
-            w.chrome.position(
+            w.overlay.chrome(
+                true,
                 (w.x.value + w.sweep.value).toFloat(),
                 (w.y.value + w.sweepY.value).toFloat(),
                 w.width.value.toFloat(), w.height.value.toFloat(),
-                baseZ + dp1,
+                baseZ + dp1, w.name,
             )
+        } else {
+            w.overlay.chrome(false, 0f, 0f, 0f, 0f, 0f, w.name)
         }
         val nextA11y = if (!iconCard && !(side && w.activityPaused)) {
             View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
@@ -203,17 +205,9 @@ internal fun StageScreen.applyFrame() {
         }
         val nextAlpha = StagePresentation.previewAlpha(alpha, visible, iconCard, side && w.activityPaused)
         if (w.alpha != nextAlpha) w.alpha = nextAlpha
-        w.badge.setPausedDescription(StagePresentation.describesRailPause(visible, side, iconCard, w.activityPaused))
         val nextBadgeAlpha = if (iconCard) alpha else (alpha * min(1f, abs(w.tilt.value).toFloat() / StageLayout.SIDE_YAW))
-        if (w.badge.alpha != nextBadgeAlpha) w.badge.alpha = nextBadgeAlpha
         val representative = slots.representative(w.id) == w.id
         val split = card.apps.size > 1
-        val badgeLayout = w.badge.layoutParams as FrameLayout.LayoutParams
-        if (badgeLayout.width != iconBadgeSize || badgeLayout.height != iconBadgeSize) {
-            badgeLayout.width = iconBadgeSize
-            badgeLayout.height = iconBadgeSize
-            w.badge.layoutParams = badgeLayout
-        }
         var badgeX: Float
         var badgeY: Float
         if (iconCard && split) {
@@ -226,7 +220,6 @@ internal fun StageScreen.applyFrame() {
                 val scaleY = height / w.canvasHeight
                 w.badgeAnchor[0] = (groupBoundsScratch[0] - x) / scale
                 w.badgeAnchor[1] = (groupBoundsScratch[3] - y) / scaleY
-                if (w.badge.alpha != alpha) w.badge.alpha = alpha
             } else {
                 w.badgeAnchor[0] = if (iconCard) w.canvasWidth / 2f else 0f
                 w.badgeAnchor[1] = if (iconCard) w.canvasHeight / 2f else w.canvasHeight.toFloat()
@@ -239,15 +232,12 @@ internal fun StageScreen.applyFrame() {
                 badgeY = w.top + w.badgeAnchor[1] - iconBadgeSize / 2f
             }
         }
-        val nextBadgeVisibility =
-            if (representative && side && badgeY >= railTop && badgeY + iconBadgeSize <= railBottom) {
-                View.VISIBLE
-            } else {
-                View.INVISIBLE
-            }
-        if (w.badge.visibility != nextBadgeVisibility) w.badge.visibility = nextBadgeVisibility
-        if (w.badge.translationX != badgeX) w.badge.translationX = badgeX
-        if (w.badge.translationY != badgeY) w.badge.translationY = badgeY
+        val badgeVisible = representative && side && badgeY >= railTop && badgeY + iconBadgeSize <= railBottom
+        w.overlay.badge(
+            badgeVisible, badgeX, badgeY, iconBadgeSize, nextBadgeAlpha,
+            w.name, card.apps.size,
+            StagePresentation.describesRailPause(visible, side, iconCard, w.activityPaused),
+        )
     }
     parallelDividers.showDropTarget(null, null)
     parallelDividers.showAddTarget(null)

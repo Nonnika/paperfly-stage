@@ -118,7 +118,7 @@ internal fun StageScreen.splitWindowActions(card: WorkspaceCard, boundary: Int, 
                     if (i == boundary) "上方窗口" else "下方窗口"
                 }
                 items.add(
-                    SplitWindowMenu.Item(w.name, position, w.badge.icon.drawable) {
+                    SplitWindowMenu.Item(w.name, position, w.icon) {
                         if (!ending && !w.removed) remove(w)
                     },
                 )

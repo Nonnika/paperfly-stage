@@ -120,8 +120,12 @@ internal fun StageScreen.arrange(animate: Boolean) {
                 w.height.moving() || w.tilt.moving() || w.sweep.moving() || w.sweepY.moving()
         }
         w.translationZ = dp(if (slots.primaryCard(w.id)) 12f else 4f).toFloat()
-        w.badge.translationZ = dp(20f).toFloat()
-        if (!parallelMode()) w.badge.describe(cardName(w), card.apps.size)
+        if (!parallelMode()) w.overlay.badge(
+            w.overlay.badgeVisible.value,
+            w.overlay.badgeX.value, w.overlay.badgeY.value, w.overlay.badgeSize.value,
+            w.overlay.badgeAlpha.value, cardName(w), card.apps.size,
+            w.overlay.badgePaused.value,
+        )
     }
     updateTitle()
     if (!animateValue || (parallel && !moving && !animating)) {

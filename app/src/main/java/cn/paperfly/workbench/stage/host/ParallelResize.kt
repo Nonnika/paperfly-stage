@@ -141,8 +141,8 @@ internal fun StageScreen.applyParallelFrame() {
     val parallelZ = dp(4f).toFloat()
     for (i in windows.indices) {
         val w = windows[i]
-        if (w.badge.visibility != View.INVISIBLE) w.badge.visibility = View.INVISIBLE
-        if (w.chrome.visibility != View.GONE) w.chrome.visibility = View.GONE
+        w.overlay.badge(false, 0f, 0f, 0, 1f, w.name, 1, false)
+        w.overlay.chrome(false, 0f, 0f, 0f, 0f, 0f, w.name)
         w.parallelHidden = parallelTile(w) < 0
         val nextA11y = if (w.parallelHidden) {
             View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS

@@ -75,15 +75,14 @@ internal fun StageScreen.addTarget(target: AppTarget): AppWindow? {
     resizeSurface(w, false, presentation.workspaceFullscreen())
     w.available = info != null
     scene.addView(w, FrameLayout.LayoutParams(w.canvasWidth, w.canvasHeight))
-    scene.addView(w.badge, FrameLayout.LayoutParams(dp(30f), dp(30f)))
-    scene.addView(w.chrome, FrameLayout.LayoutParams(1, 1))
     if (info != null) {
         val generation = w.metadataGeneration
         icons.execute {
             val icon = loadAppIcon(info)
             main.post {
                 if (!ending && !w.removed && generation == w.metadataGeneration && icon != null) {
-                    w.badge.icon.setImageDrawable(icon)
+                    w.overlay.badgeIconChanged()
+                    w.icon = icon
                     w.cover.icon(icon)
                     refreshDock()
                 }

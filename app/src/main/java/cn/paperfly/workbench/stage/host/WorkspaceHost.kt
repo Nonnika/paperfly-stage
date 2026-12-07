@@ -220,8 +220,6 @@ internal fun StageScreen.applyDefinition(definition: WorkspaceDefinition) {
         w.cancelTouch()
         w.removed = true
         scene.removeView(w)
-        scene.removeView(w.badge)
-        scene.removeView(w.chrome)
     }
     windows.clear()
     draft = WorkspaceDraft(definition)

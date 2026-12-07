@@ -37,12 +37,17 @@ internal fun StageScreen.packageChanged(packageName: String) {
                 if (ending || w.removed || generation != w.metadataGeneration) return@post
                 w.available = readyToRetry
                 w.name = title
-                w.chrome.name(title)
+                w.name = title
+                w.overlay.chrome(
+                    w.overlay.chromeVisible.value, w.overlay.chromeX.value, w.overlay.chromeY.value,
+                    w.overlay.chromeWidth.value, w.overlay.chromeHeight.value, w.overlay.chromeZ.value, title,
+                )
                 w.cover.name(title)
                 w.contentDescription = "应用窗口：$title"
                 namingDefinition = null
                 if (loadedIcon != null) {
-                    w.badge.icon.setImageDrawable(loadedIcon)
+                    w.icon = loadedIcon
+                    w.overlay.badgeIconChanged()
                     w.cover.icon(loadedIcon)
                 }
                 if (!readyToRetry) {

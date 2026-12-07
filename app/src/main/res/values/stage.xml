@@ -63,4 +63,7 @@
     <string name="split_card_merge_detail">合并到当前卡片</string>
     <string name="stage_show_menu">显示工作台菜单</string>
     <string name="stage_show_dock">显示 Dock</string>
+    <string name="stage_window_close">移出 %1$s</string>
+    <string name="stage_window_move">移动窗口：%1$s</string>
+    <string name="stage_window_resize">调整窗口大小：%1$s</string>
 </resources>

@@ -133,7 +133,7 @@ internal fun StageScreen.dockAppItem(entry: DockModel.Entry): StageDock.Item {
     return StageDock.Item(
         entry.key, entry.id, entry.component,
         if (w == null) asset!!.name else w.name,
-        if (w == null) asset!!.icon else w.badge.icon.drawable,
+        if (w == null) asset!!.icon else w.icon,
         selected, entry.section,
         if (w == null) !asset!!.unavailable else w.available,
         tile + 1, members,

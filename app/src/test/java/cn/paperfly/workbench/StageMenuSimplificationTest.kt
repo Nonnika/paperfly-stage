@@ -11,7 +11,6 @@ import cn.paperfly.workbench.stage.StageDock
 import cn.paperfly.workbench.stage.StageLayout
 import cn.paperfly.workbench.stage.StageMenu
 import cn.paperfly.workbench.stage.StagePresentation
-import cn.paperfly.workbench.stage.WindowChrome
 import org.junit.Test
 
 import org.junit.Assert.*
@@ -49,7 +48,7 @@ class StageMenuSimplificationTest {
     @Test
     fun menuAndWindowActionsNoLongerExposeDeletedCommands() {
         assertNoMethods(StageMenu.Actions::class.java, "appFullscreen", "minimize", "rail", "apps")
-        assertNoMethods(WindowChrome.Actions::class.java, "fullscreen", "minimize")
+        // WindowChrome is Compose now; its actions live in WindowOverlayEvents (no deleted commands).
         assertNoMethods(
             cn.paperfly.workbench.stage.StageScreen::class.java,
             "enterAppFullscreen", "leaveAppFullscreen", "minimizeWindow", "minimizeNow",

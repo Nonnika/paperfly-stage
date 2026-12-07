@@ -18,12 +18,11 @@ import cn.paperfly.workbench.stage.CanvasSize
 import cn.paperfly.workbench.stage.ParallelLayout
 import cn.paperfly.workbench.stage.PortraitCompatibility
 import cn.paperfly.workbench.stage.RailActivityPolicy
-import cn.paperfly.workbench.stage.RailAppBadge
 import cn.paperfly.workbench.stage.RailFramePreview
 import cn.paperfly.workbench.stage.StageCardPose
 import cn.paperfly.workbench.stage.StageLoadingView
 import cn.paperfly.workbench.stage.StageMotion
-import cn.paperfly.workbench.stage.WindowChrome
+import cn.paperfly.workbench.stage.WindowOverlayState
 import cn.paperfly.workbench.ui.SpecularRimDrawable
 import kotlin.math.max
 import kotlin.math.min
@@ -52,8 +51,12 @@ internal class AppWindow(
     @JvmField var texture: TextureView
     @JvmField var activeSurface: SurfaceTexture? = null
     @JvmField val cover: StageLoadingView
-    @JvmField val badge: RailAppBadge
-    @JvmField val chrome: WindowChrome
+
+    /** Rail badge + freeform chrome, rendered by the Compose overlay layer. */
+    @JvmField val overlay = WindowOverlayState()
+
+    /** The app icon shown in the badge and menus; kept here since the badge is Compose now. */
+    @JvmField var icon: android.graphics.drawable.Drawable? = null
 
     /** Logical canvas size the helper renders at; may differ from the on-screen card size. */
     @JvmField var canvasWidth = host.logicalWidth()
@@ -177,16 +180,8 @@ internal class AppWindow(
         addView(texture, FrameLayout.LayoutParams(-1, -1))
         cover = StageLoadingView(context, name)
         addView(cover, FrameLayout.LayoutParams(-1, -1))
-        badge = RailAppBadge(context)
-        badge.describe(name, 1)
-        badge.setOnClickListener { host.onCardSelected(this) }
-        badge.setOnTouchListener { _, e -> host.onBadgeTouch(this, e) }
-        chrome = WindowChrome(context, name, object : WindowChrome.Actions {
-            override fun focus() = host.onCardSelected(this@AppWindow)
-            override fun close() = host.onCardCloseRequested(this@AppWindow)
-            override fun drag(event: MotionEvent, resize: Boolean) = host.onWindowDrag(this@AppWindow, event, resize)
-        })
-        chrome.visibility = View.GONE
+        overlay.badge(true, 0f, 0f, 0, 1f, name, 1, false)
+        overlay.chrome(false, 0f, 0f, 0f, 0f, 0f, name)
         setOnGenericMotionListener { _, e -> host.onGenericMotion(this, e) }
         setOnHoverListener { _, e -> host.onGenericMotion(this, e) }
         contentDescription = context.getString(R.string.stage_app_window, name)
