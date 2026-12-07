@@ -8,6 +8,8 @@ import android.view.View
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.FrameLayout
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import cn.paperfly.workbench.DockValidation
 import cn.paperfly.workbench.ParityValidation
 import cn.paperfly.workbench.RailMergeValidation
@@ -115,13 +117,17 @@ host.window.setDecorFitsSystemWindows(false)
 backdropHost = InsetBackdropHost(host)
 scene = backdropHost.scene
 scene.clipChildren = false
-portraitHint = PortraitLayoutHint(host)
-scene.addView(portraitHint, FrameLayout.LayoutParams(0, 0))
-portraitHint.translationZ = dp(47f).toFloat()
 backdropHost.background = GradientDrawable(
     GradientDrawable.Orientation.TL_BR, style.backgroundColors(),
 )
 addView(backdropHost, FrameLayout.LayoutParams(-1, -1))
+// Chrome is Compose and is layered above the live-surface host. It is added last so FrameLayout
+// dispatches touches to it first; anything Compose does not hit falls through to the cards below.
+val chromeScreen = this
+addView(ComposeView(host).apply {
+    setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+    setContent { StageChrome(screen = chromeScreen) }
+}, FrameLayout.LayoutParams(-1, -1))
 imeLayer = HostImeLayer(host)
 configureFullscreenWindow()
 host.window.insetsController?.setSystemBarsAppearance(
@@ -137,9 +143,6 @@ private fun StageScreen.buildBackdrop() {
 }
 
 private fun StageScreen.buildHeaderControls() {
-toolbar = StageControls(host, { returnHome() }, { windowMenu() }, { applyAppearance(style, !parallelMode()) })
-scene.addView(toolbar, FrameLayout.LayoutParams(dp(190f), dp(48f), Gravity.TOP))
-toolbar.translationZ = dp(30f).toFloat()
 parallelDividers = ParallelDividers(host, object : ParallelDividers.Listener {
     override fun begin(axis: ParallelLayout.Axis): Boolean = beginParallelResize(axis)
 

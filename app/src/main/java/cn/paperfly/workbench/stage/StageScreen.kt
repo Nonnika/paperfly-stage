@@ -1,6 +1,9 @@
 package cn.paperfly.workbench.stage
 
 import android.app.Dialog
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
@@ -249,16 +252,19 @@ internal class StageScreen(
     var activeDialog: Dialog? = null
     var memoryDialog: Dialog? = null
     var stageMenuDialog: Dialog? = null
+    /** Memory rows for the open memory dialog, as (name, value) pairs. */
+    var memoryRowsState by mutableStateOf<List<Pair<String, String>>>(emptyList())
     var memoryRows: LinearLayout? = null
     // endregion
 
     // region Chrome & dialogs
-    lateinit var toolbar: StageControls
+    /** Chrome presentation the Compose layer renders from. */
+    val chrome = StageChromeState()
     lateinit var dock: StageDock
     lateinit var dockDragOverlay: DockDragOverlay
     var activeDockDragItem: StageDock.Item? = null
     lateinit var dockPopover: DockPopover
-    lateinit var portraitHint: PortraitLayoutHint
+    val portraitHint = PortraitLayoutHintState()
     var portraitChoices: Map<String, PortraitChoice> = emptyMap()
     val savingPortraitChoices = HashSet<String>()
     var portraitProbePending = false
@@ -481,6 +487,14 @@ internal class StageScreen(
 
     /** Back gesture / hardware back routed from the Activity. */
     fun requestSystemBack() = backGesture.systemBack()
+
+
+    // region State the Compose chrome reads
+
+    /** True when the multi-task grid owns the screen. */
+    fun isParallelMode(): Boolean = presentation.parallelMode()
+
+    // endregion
 
     /** Releases the scene. The Activity keeps running so Home can be shown again. */
     fun detach() {

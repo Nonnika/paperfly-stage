@@ -1,156 +1,198 @@
 package cn.paperfly.workbench.stage
 
-import android.annotation.SuppressLint
-import android.content.Context
-import android.view.Gravity
-import android.widget.Button
-import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.TextView
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import cn.paperfly.workbench.R
-import cn.paperfly.workbench.ui.WorkbenchUi
+import cn.paperfly.workbench.ui.FlatPrimaryButton
+import cn.paperfly.workbench.ui.FlatSecondaryButton
+import cn.paperfly.workbench.ui.FlatTheme
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.min
 
-/** An inline notice that fits entirely in the unused space beside an app. */
-internal class PortraitLayoutHint(context: Context) : LinearLayout(context) {
-    private val notice: TextView
-    private val primary: Button
-    private val secondary: Button
-    private var noticeText = 0
-    private var acceptAction: Runnable? = null
-    private var followAction: Runnable? = null
+/**
+ * The "this app would read better in portrait / fullscreen" notice shown in the empty space beside a
+ * live app.
+ *
+ * The notice used to be a `LinearLayout` that the stage positioned by hand. It is pure UI, so it is
+ * Compose now: [PortraitLayoutHintState] holds what to show and where, and
+ * [PortraitLayoutHintLayer] renders it. The placement rules live in [PortraitLayoutHintState.place]
+ * as plain geometry so they stay readable and testable without a device.
+ */
+internal class PortraitLayoutHintState {
+    private val visibleState = mutableStateOf(false)
+    private val fullscreenCopyState = mutableStateOf(false)
+    private val placementState = mutableStateOf<Placement?>(null)
 
-    init {
-        orientation = VERTICAL
-        visibility = GONE
-        val padding = dp(12)
-        setPadding(padding, padding, padding, padding)
-        background = WorkbenchUi.panel(context, 16f)
-        WorkbenchUi.applySoftShadow(this, 12f, 0x64, 0x30)
-        clipToOutline = true
+    private var accept: (() -> Unit)? = null
+    private var follow: (() -> Unit)? = null
 
-        notice = WorkbenchUi.text(context, "", 13, WorkbenchUi.INK)
-        notice.accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
-        addView(notice, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+    val visible: State<Boolean> = visibleState
 
-        primary = WorkbenchUi.button(context, "", true)
-        primary.setOnClickListener { acceptAction?.run() }
-        addView(primary, actionParams(10))
+    /** Whether the copy should talk about fullscreen (true) or portrait (false). */
+    val fullscreenCopy: State<Boolean> = fullscreenCopyState
 
-        secondary = WorkbenchUi.button(context, "", false)
-        secondary.setOnClickListener { followAction?.run() }
-        addView(secondary, actionParams(6))
+    /** Where the notice is drawn, in scene pixels. */
+    val placement: State<Placement?> = placementState
+
+    data class Placement(val left: Float, val top: Float, val width: Float, val height: Float)
+
+    val isVisible: Boolean get() = visibleState.value
+
+    fun onAccept() {
+        val action = accept ?: return
+        hide()
+        action()
     }
 
-    // The scene bounds start at the physical left edge in both layout directions.
-    @SuppressLint("RtlHardcoded")
-    fun show(
+    fun onFollow() {
+        val action = follow ?: return
+        hide()
+        action()
+    }
+
+    fun hide() {
+        accept = null
+        follow = null
+        if (!visibleState.value) return
+        visibleState.value = false
+        placementState.value = null
+    }
+
+    /**
+     * Places the notice in the wider of the two gaps beside the app content.
+     *
+     * @return true when something is now shown; false when the gap is too small (caller hides).
+     */
+    fun place(
         outer: StageLayout.Bounds,
         content: StageLayout.Bounds?,
         suggestFullscreen: Boolean,
-        accept: Runnable,
-        follow: Runnable,
-    ) {
+        density: Float,
+        onAccept: () -> Unit,
+        onFollow: () -> Unit,
+    ): Boolean {
         if (content == null || content.width() <= 0 || content.height() <= 0 ||
             content.left >= outer.right || content.right <= outer.left
         ) {
             hide()
-            return
+            return false
         }
-
         val leftSpace = content.left - outer.left
         val rightSpace = outer.right - content.right
         val placeLeft = leftSpace >= rightSpace
-        val inset = dp(EDGE_INSET_DP)
-        val gapStart = (if (placeLeft) outer.left else content.right).let { ceil(it.toDouble()).toInt() } + inset
-        val gapEnd = (if (placeLeft) content.left else outer.right).let { floor(it.toDouble()).toInt() } - inset
-        val width = min(dp(MAX_WIDTH_DP), gapEnd - gapStart)
-        val position = layoutParams as? FrameLayout.LayoutParams
-        if (width < dp(MIN_WIDTH_DP) || position == null) {
+        val inset = EDGE_INSET_DP * density
+        val gapStart = ceil((if (placeLeft) outer.left else content.right).toDouble()).toFloat() + inset
+        val gapEnd = floor((if (placeLeft) content.left else outer.right).toDouble()).toFloat() - inset
+        val width = min(MAX_WIDTH_DP * density, gapEnd - gapStart)
+        if (width < MIN_WIDTH_DP * density) {
             hide()
-            return
+            return false
         }
-
-        setLabels(suggestFullscreen)
-        measure(
-            MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
-        )
-        val height = measuredHeight
-        val topEdge = ceil(outer.top.toDouble()).toInt() + inset
-        val bottomEdge = floor(outer.bottom.toDouble()).toInt() - inset
+        val height = estimateHeightPx(width / density) * density
+        val topEdge = ceil(outer.top.toDouble()).toFloat() + inset
+        val bottomEdge = floor(outer.bottom.toDouble()).toFloat() - inset
         if (height > bottomEdge - topEdge) {
             hide()
-            return
+            return false
         }
-
-        val left = gapStart + (gapEnd - gapStart - width) / 2
-        val top = topEdge + (bottomEdge - topEdge - height) / 2
-        if (position.width != width || position.height != height || position.leftMargin != left ||
-            position.topMargin != top || position.gravity != (Gravity.LEFT or Gravity.TOP)
-        ) {
-            position.gravity = Gravity.LEFT or Gravity.TOP
-            position.width = width
-            position.height = height
-            position.leftMargin = left
-            position.topMargin = top
-            layoutParams = position
-        }
-        acceptAction = accept
-        followAction = follow
-        val wasVisible = visibility == VISIBLE
-        visibility = VISIBLE
-        if (!wasVisible) {
-            UiMotion.springPopIn(this, dp(8).toFloat(), 0.92f, 240L)
-        }
+        val left = gapStart + (gapEnd - gapStart - width) / 2f
+        val top = topEdge + (bottomEdge - topEdge - height) / 2f
+        placementState.value = Placement(left, top, width, height)
+        fullscreenCopyState.value = suggestFullscreen
+        accept = onAccept
+        follow = onFollow
+        visibleState.value = true
+        return true
     }
 
-    fun hide() {
-        acceptAction = null
-        followAction = null
-        if (visibility != VISIBLE) return
-        if (!UiMotion.animatorsEnabled() || !isAttachedToWindow) {
-            animate().cancel()
-            visibility = GONE
-            return
-        }
-        UiMotion.springPopOut(this, dp(6).toFloat(), 0.94f, 130L) {
-            if (acceptAction == null) {
-                visibility = GONE
-                alpha = 1f
-                scaleX = 1f
-                scaleY = 1f
-                translationY = 0f
-            }
-        }
-    }
-
-    override fun onDetachedFromWindow() {
-        animate().cancel()
-        super.onDetachedFromWindow()
-    }
-
-    private fun setLabels(fullscreen: Boolean) {
-        val text = if (fullscreen) R.string.portrait_hint_small else R.string.portrait_hint_narrow
-        if (noticeText == text) return
-        noticeText = text
-        notice.setText(text)
-        primary.setText(if (fullscreen) R.string.portrait_hint_fullscreen else R.string.portrait_hint_use_portrait)
-        secondary.setText(if (fullscreen) R.string.portrait_hint_dismiss else R.string.portrait_hint_keep_current)
-    }
-
-    private fun actionParams(topMarginDp: Int): LinearLayout.LayoutParams =
-        LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(topMarginDp)
-        }
-
-    private fun dp(value: Int): Int = WorkbenchUi.dp(context, value.toFloat())
+    /** Estimated card height, measured in dp, for the message plus its two buttons. */
+    fun estimateHeightPx(widthDp: Float): Float =
+        if (widthDp < 168f) HEIGHT_THREE_LINE_DP else HEIGHT_TWO_LINE_DP
 
     private companion object {
-        private const val MIN_WIDTH_DP = 150
-        private const val MAX_WIDTH_DP = 190
-        private const val EDGE_INSET_DP = 8
+        const val MIN_WIDTH_DP = 150f
+        const val MAX_WIDTH_DP = 190f
+        const val EDGE_INSET_DP = 8f
+        const val HEIGHT_TWO_LINE_DP = 118f
+        const val HEIGHT_THREE_LINE_DP = 134f
+    }
+}
+
+/**
+ * Draws [PortraitLayoutHintState] above the live cards.
+ *
+ * Nothing here decides anything: message, placement and both actions come from the state object,
+ * which is what makes this layer trivial to review.
+ */
+@Composable
+internal fun PortraitLayoutHintLayer(state: PortraitLayoutHintState) {
+    val placement = state.placement.value
+    if (!state.isVisible || placement == null) return
+    val fullscreen = state.fullscreenCopy.value
+    val colors = FlatTheme.colors
+    val density = LocalDensity.current.density
+
+    Box(
+        modifier = Modifier
+            .offset(x = (placement.left / density).dp, y = (placement.top / density).dp)
+            .width((placement.width / density).dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(
+                    elevation = 12.dp,
+                    shape = RoundedCornerShape(16.dp),
+                    ambientColor = Color(0x64000000),
+                    spotColor = Color(0x30000000),
+                )
+                .clip(RoundedCornerShape(16.dp))
+                .background(colors.surface)
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(
+                    if (fullscreen) R.string.portrait_hint_small else R.string.portrait_hint_narrow,
+                ),
+                color = colors.ink,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            )
+            FlatPrimaryButton(
+                text = stringResource(
+                    if (fullscreen) R.string.portrait_hint_fullscreen else R.string.portrait_hint_use_portrait,
+                ),
+                onClick = state::onAccept,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            FlatSecondaryButton(
+                text = stringResource(
+                    if (fullscreen) R.string.portrait_hint_dismiss else R.string.portrait_hint_keep_current,
+                ),
+                onClick = state::onFollow,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }

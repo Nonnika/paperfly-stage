@@ -27,7 +27,8 @@ import cn.paperfly.workbench.stage.host.updateDockHold
 internal fun StageScreen.connect() {
     if (ending) return
     val connected = BridgeState.service()
-    if (connected == null || (started && service!!.asBinder() != connected.asBinder())) {
+    val current = service
+    if (connected == null || (started && current != null && current.asBinder() != connected.asBinder())) {
         notice("服务已断开 · 返回 App 后重新激活")
         if (started) {
             Toast.makeText(host, "连接已断开，应用已交还系统，请重新激活", Toast.LENGTH_LONG).show()

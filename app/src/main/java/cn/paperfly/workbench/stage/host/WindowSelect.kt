@@ -90,7 +90,7 @@ internal fun StageScreen.notice(message: String) {
 }
 
 internal fun StageScreen.updateTitle() {
-    for (w in windows) if (w.id == slots.primary()) toolbar.appName(cardName(w))
+    for (w in windows) if (w.id == slots.primary()) chrome.toolbarName(cardName(w))
 }
 
 internal fun StageScreen.remove(w: AppWindow) {

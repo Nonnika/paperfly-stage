@@ -154,15 +154,19 @@ internal fun StageScreen.renderFullscreenChrome() {
     val dockInset = if (transitioning && fullscreen) fullscreenInsets.bottom.toFloat() else 0f
     val restoreInset = if (transitioning && !fullscreen) fullscreenInsets.bottom.toFloat() else 0f
     val distance = dp(10f).toFloat()
-    renderChrome(toolbar, interactive || transitioning, normal, toolbarInset - full * distance)
-    toolbar.setChromeInteractive(interactive)
-    if (scene.width > 0) {
-        var toolbarX = if (style.railRight) scene.width - toolbar.layoutParams.width else 0
-        if (transitioning && fullscreen) {
-            toolbarX += if (style.railRight) -fullscreenInsets.right else fullscreenInsets.left
-        }
-        toolbar.translationX = toolbarX.toFloat()
+    // The navigation pill is Compose now: publish its presentation instead of setting View fields.
+    val toolbarWidthDp = chrome.toolbarWidthDp.value
+    var toolbarShift = 0f
+    if (transitioning && fullscreen) {
+        toolbarShift = (if (style.railRight) -fullscreenInsets.right else fullscreenInsets.left).toFloat()
     }
+    chrome.toolbar(
+        visible = !presentation.immersive() && !parallelMode(),
+        widthDp = toolbarWidthDp,
+        shiftPx = toolbarShift,
+        alpha = if (transitioning) normal else 1f,
+    )
+    chrome.interactive(interactive)
     val dockReady = parallelMode() || dockHasItems
     val showDock = interactive && dockShown && dockReady
     val showReveal = interactive && dockVisibility.revealAvailable() && dockReady
@@ -267,21 +271,26 @@ internal fun StageScreen.updateStageControls() {
     val parallel = parallelMode()
     val controlsVisible = presentation.parallelControlsVisible()
     val cornerMenu = !parallel && presentation.immersive()
-    toolbar.visibility = if (parallel || presentation.immersive()) View.GONE else View.VISIBLE
+    chrome.toolbar(
+        visible = !parallel && !presentation.immersive(),
+        widthDp = chrome.toolbarWidthDp.value,
+        shiftPx = chrome.toolbarShiftPx.value,
+        alpha = chrome.toolbarAlpha.value,
+    )
     restoreButton.visibility = if (cornerMenu) View.VISIBLE else View.GONE
     previewParallelEdge(parallelEdgeProgress)
     syncParallelEdgeGesture()
     parallelTools.isSelected = controlsVisible
     scene.rootWindowInsets?.let { positionRestore(it) }
     if (parallel || cornerMenu) return
-    val bar = toolbar.layoutParams as FrameLayout.LayoutParams
-    val barWidth = railWidth().roundToInt()
-    if (bar.width != barWidth) {
-        bar.width = barWidth
-        toolbar.layoutParams = bar
-        toolbar.fit(barWidth)
-    }
-    toolbar.translationX = if (style.railRight) (scene.width - barWidth).toFloat() else 0f
+    // The pill's width and side come from the rail layout; Compose only renders the result.
+    val barWidth = railWidth()
+    chrome.toolbar(
+        visible = true,
+        widthDp = (barWidth / host.resources.displayMetrics.density),
+        shiftPx = if (style.railRight) (scene.width - barWidth) else 0f,
+        alpha = 1f,
+    )
 }
 
 internal fun StageScreen.adaptFullscreenPrimary() {

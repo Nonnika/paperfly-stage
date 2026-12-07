@@ -44,7 +44,7 @@ internal fun StageScreen.windowMenu() {
     val dialog = StageMenu.create(
         host,
         if (parallelMode()) dock.parallelMenuAnchor()
-        else if (presentation.immersive()) restoreButton else toolbar.menuAnchor(),
+        else if (presentation.immersive()) restoreButton else scene,
         w?.name,
         StageMenuPresentation.memorySummary(memoryTotal(), memoryReport != null),
         presentation.workspaceFullscreen(),

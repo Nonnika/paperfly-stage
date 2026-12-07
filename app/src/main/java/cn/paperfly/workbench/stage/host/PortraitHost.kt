@@ -128,13 +128,11 @@ internal fun StageScreen.updatePortraitHint(w: AppWindow?) {
         if (!presentation.workspaceFullscreen() && !w.portraitFullscreenHintDismissed &&
             PortraitCompatibility.needsMoreHeight(w.canvasWidth, host.resources.displayMetrics.densityDpi)
         ) {
-            portraitHint.show(
+            portraitHint.place(
                 memberBounds(w, target(0)), windowTarget(w), true,
-                { if (primary() === w && portraitSceneSettled()) setFullscreen(true) },
-                {
-                    w.portraitFullscreenHintDismissed = true
-                    portraitHint.hide()
-                },
+                host.resources.displayMetrics.density,
+                onAccept = { if (primary() === w && portraitSceneSettled()) setFullscreen(true) },
+                onFollow = { w.portraitFullscreenHintDismissed = true },
             )
             return
         }
@@ -143,10 +141,11 @@ internal fun StageScreen.updatePortraitHint(w: AppWindow?) {
         w.portraitLayout.canAdapt(w.canvasWidth.toFloat(), w.canvasHeight.toFloat(), w.canvasDensity)
     ) {
         val pane = windowTarget(w) ?: return
-        portraitHint.show(
+        portraitHint.place(
             pane, w.portraitLayout.content(pane, w.canvasWidth, w.canvasHeight), false,
-            { choosePortraitFromHint(w, PortraitChoice.PORTRAIT) },
-            { choosePortraitFromHint(w, PortraitChoice.FOLLOW) },
+            host.resources.displayMetrics.density,
+            onAccept = { choosePortraitFromHint(w, PortraitChoice.PORTRAIT) },
+            onFollow = { choosePortraitFromHint(w, PortraitChoice.FOLLOW) },
         )
         return
     }
