@@ -168,20 +168,6 @@ parallelDividers = ParallelDividers(host, object : ParallelDividers.Listener {
 })
 scene.addView(parallelDividers, FrameLayout.LayoutParams(-1, -1))
 parallelDividers.translationZ = dp(48f).toFloat()
-restoreButton = WorkbenchUi.button(host, "菜单", false)
-restoreButton.textSize = 12f
-restoreButton.contentDescription = "显示工作台菜单"
-restoreButton.background = WorkbenchUi.touchDrawable(host, GlassDrawable.pill(host, 22f), 22f)
-restoreButton.setPadding(0, 0, 0, 0)
-restoreButton.stateListAnimator = null
-WorkbenchUi.applySoftShadow(restoreButton, 12f, 0x6c, 0x34)
-restoreButton.setOnClickListener { windowMenu() }
-restoreButton.visibility = View.GONE
-restoreButton.translationZ = dp(60f).toFloat()
-val restoreLayout = FrameLayout.LayoutParams(dp(64f), dp(44f), Gravity.BOTTOM or Gravity.LEFT)
-restoreLayout.bottomMargin = dp(8f)
-restoreLayout.leftMargin = dp(8f)
-scene.addView(restoreButton, restoreLayout)
 parallelTools = ParallelDockHandle(host) { setParallelControlsVisible(true) }
 parallelTools.translationZ = dp(60f).toFloat()
 parallelTools.visibility = View.GONE
@@ -341,21 +327,6 @@ splitDivider = SplitDivider(host, object : SplitDivider.Actions {
 scene.addView(splitDivider, FrameLayout.LayoutParams(-1, -1))
 splitDivider.translationZ = dp(50f).toFloat()
 splitDivider.visibility = View.GONE
-val revealDock = WorkbenchUi.button(host, "显示 Dock", false)
-revealDock.textSize = 12f
-revealDock.setPadding(0, 0, 0, 0)
-revealDock.minHeight = 0
-revealDock.minimumHeight = 0
-revealDock.includeFontPadding = false
-revealDock.background = WorkbenchUi.touchDrawable(host, GlassDrawable.pill(host, 16f), 16f)
-WorkbenchUi.applySoftShadow(revealDock, 8f, 0x5c, 0x2c)
-dockReveal = revealDock
-dockReveal.setOnClickListener { dockVisibility.reveal() }
-val revealDockParams = FrameLayout.LayoutParams(dp(112f), dp(32f), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
-revealDockParams.bottomMargin = dp(6f)
-scene.addView(dockReveal, revealDockParams)
-dockReveal.translationZ = dp(66f).toFloat()
-dockReveal.visibility = View.GONE
 dock.setOnTouchListener { _, _ ->
     if (!parallelMode()) dockVisibility.interact()
     false

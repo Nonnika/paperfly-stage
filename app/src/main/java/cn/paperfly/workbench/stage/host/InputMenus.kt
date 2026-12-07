@@ -44,7 +44,7 @@ internal fun StageScreen.windowMenu() {
     val dialog = StageMenu.create(
         host,
         if (parallelMode()) dock.parallelMenuAnchor()
-        else if (presentation.immersive()) restoreButton else scene,
+        else if (presentation.immersive()) restoreAnchor() else scene,
         w?.name,
         StageMenuPresentation.memorySummary(memoryTotal(), memoryReport != null),
         presentation.workspaceFullscreen(),
@@ -150,4 +150,23 @@ internal fun StageScreen.windowActions(w: AppWindow) {
         remove(w)
     }
     showWorkbenchDialog(dialog)
+}
+
+/**
+ * Screen rect of the Compose-rendered corner menu button, for anchoring the menu dialog.
+ * The button occupies the bottom-left safe area; the stage already computed those insets.
+ */
+internal fun StageScreen.restoreAnchor(): android.graphics.Rect {
+    val (left, bottom) = chromeRestoreInsets
+    val density = host.resources.displayMetrics.density
+    val width = (64 * density).toInt()
+    val height = (44 * density).toInt()
+    val sceneLocation = IntArray(2)
+    scene.getLocationOnScreen(sceneLocation)
+    return android.graphics.Rect(
+        sceneLocation[0] + left,
+        sceneLocation[1] + scene.height - bottom - height,
+        sceneLocation[0] + left + width,
+        sceneLocation[1] + scene.height - bottom,
+    )
 }

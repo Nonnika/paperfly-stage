@@ -71,6 +71,7 @@ internal class WorkbenchDialog(
     private val panel: Panel
     private val preferredWidth = widthDp
     private var anchor: View? = null
+    private var anchorRectOnScreen: Rect? = null
     private var hostSurface: HostModalSurface? = null
     private var dismissed: DialogInterface.OnDismissListener? = null
 
@@ -256,6 +257,14 @@ internal class WorkbenchDialog(
 
     fun anchoredTo(view: View): WorkbenchDialog {
         anchor = view
+        anchorRectOnScreen = null
+        return this
+    }
+
+    /** Anchors to a fixed screen rectangle (for Compose-rendered chrome that has no View). */
+    fun anchoredTo(rectOnScreen: Rect): WorkbenchDialog {
+        anchor = null
+        anchorRectOnScreen = rectOnScreen
         return this
     }
 
@@ -348,6 +357,7 @@ internal class WorkbenchDialog(
         var x = 0
         var y = 0
         val currentAnchor = anchor
+        val currentAnchorRect = anchorRectOnScreen
         if (currentAnchor != null && currentAnchor.isAttachedToWindow) {
             val location = IntArray(2)
             currentAnchor.getLocationOnScreen(location)
@@ -360,6 +370,22 @@ internal class WorkbenchDialog(
                 dp(16f),
                 minOf(
                     location[1] + currentAnchor.height + dp(8f) - bounds.top - safe.top,
+                    bounds.height() - safe.top - safe.bottom - panel.measuredHeight - dp(16f),
+                ),
+            )
+        } else if (currentAnchorRect != null) {
+            gravity = Gravity.TOP or Gravity.LEFT
+            x = maxOf(
+                dp(16f),
+                minOf(
+                    currentAnchorRect.left - bounds.left - safe.left,
+                    bounds.width() - safe.left - safe.right - width - dp(16f),
+                ),
+            )
+            y = maxOf(
+                dp(16f),
+                minOf(
+                    currentAnchorRect.bottom + dp(8f) - bounds.top - safe.top,
                     bounds.height() - safe.top - safe.bottom - panel.measuredHeight - dp(16f),
                 ),
             )

@@ -242,7 +242,8 @@ internal class StageScreen(
     var splitCommitting = false
     // Retain the displayed rectangle across a close and its asynchronous canvas commit.
     var liveReflow = false
-    lateinit var restoreButton: Button
+    /** Safe-area margins for the restore button, published to Compose. */
+    var chromeRestoreInsets: Pair<Int, Int> = 8 to 8
     lateinit var parallelTools: ParallelDockHandle
     lateinit var parallelWindowControls: ParallelWindowControls
     val controlLocation = IntArray(2)
@@ -277,7 +278,6 @@ internal class StageScreen(
     val dockRecents = RecentEntry()
     val recentDockApps = ArrayList<String>()
     val dockVisibility = DockAutoHide { dockVisibilityChanged(it) }
-    lateinit var dockReveal: View
 
     var dockShown = true
     var dockHasItems = false

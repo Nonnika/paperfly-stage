@@ -78,7 +78,6 @@ internal fun StageScreen.refreshDock() {
     if (parallel) {
         dock.setRevealed(showDock)
         dock.setChromeInteractive(showDock)
-        dockReveal.visibility = View.GONE
     } else {
         renderFullscreenChrome()
     }
@@ -202,3 +201,8 @@ internal fun StageScreen.withDockWindow(id: Int, action: Consumer<AppWindow>) {
     if (!ending && dockCard(w) != null) action.accept(w!!)
 }
 
+
+/** Reveal pill click: bring the Dock back. */
+internal fun StageScreen.revealDock() {
+    dockVisibility.reveal()
+}

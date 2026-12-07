@@ -18,6 +18,12 @@ internal class StageChromeState {
     private val toolbarAlphaState = mutableStateOf(1f)
     private val rightRailState = mutableStateOf(false)
     private val interactiveState = mutableStateOf(true)
+    private val restoreVisibleState = mutableStateOf(false)
+    private val restoreAlphaState = mutableStateOf(1f)
+    private val restoreShiftPxState = mutableStateOf(0f)
+    private val dockRevealVisibleState = mutableStateOf(false)
+    private val dockRevealAlphaState = mutableStateOf(1f)
+    private val dockRevealShiftPxState = mutableStateOf(0f)
 
     /** The navigation pill is hidden in immersive fullscreen and in the parallel grid. */
     val toolbarVisible: State<Boolean> = toolbarVisibleState
@@ -39,6 +45,16 @@ internal class StageChromeState {
     /** False while a dialog or an external picker owns input. */
     val interactive: State<Boolean> = interactiveState
 
+    /** The "菜单" corner button, shown while the workbench menu is the only way back. */
+    val restoreVisible: State<Boolean> = restoreVisibleState
+    val restoreAlpha: State<Float> = restoreAlphaState
+    val restoreShiftPx: State<Float> = restoreShiftPxState
+
+    /** The "显示 Dock" pill at the bottom edge. */
+    val dockRevealVisible: State<Boolean> = dockRevealVisibleState
+    val dockRevealAlpha: State<Float> = dockRevealAlphaState
+    val dockRevealShiftPx: State<Float> = dockRevealShiftPxState
+
     fun toolbar(visible: Boolean, widthDp: Float, shiftPx: Float, alpha: Float) {
         toolbarVisibleState.value = visible
         toolbarWidthDpState.value = widthDp
@@ -59,5 +75,17 @@ internal class StageChromeState {
     fun interactive(value: Boolean) {
         if (interactiveState.value == value) return
         interactiveState.value = value
+    }
+
+    fun restore(visible: Boolean, alpha: Float, shiftPx: Float) {
+        restoreVisibleState.value = visible
+        restoreAlphaState.value = alpha
+        restoreShiftPxState.value = shiftPx
+    }
+
+    fun dockReveal(visible: Boolean, alpha: Float, shiftPx: Float) {
+        dockRevealVisibleState.value = visible
+        dockRevealAlphaState.value = alpha
+        dockRevealShiftPxState.value = shiftPx
     }
 }

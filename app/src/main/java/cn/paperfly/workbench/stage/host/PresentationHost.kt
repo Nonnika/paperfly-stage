@@ -172,21 +172,33 @@ internal fun StageScreen.renderFullscreenChrome() {
     val showReveal = interactive && dockVisibility.revealAvailable() && dockReady
     renderChrome(dock, showDock || transitioning && dockShown && dockReady, normal, full * distance - dockInset)
     dock.setChromeInteractive(showDock)
-    renderChrome(
-        dockReveal, showReveal || transitioning && dockVisibility.revealAvailable(), normal,
-        full * distance - dockInset,
+    // These two buttons are Compose now; the stage publishes their presentation.
+    chrome.dockReveal(
+        visible = showReveal || transitioning && dockVisibility.revealAvailable(),
+        alpha = normal,
+        shiftPx = full * distance - dockInset,
     )
-    setChromeButtonInteractive(dockReveal, showReveal)
-    renderChrome(restoreButton, fullscreen || transitioning, full, restoreInset + normal * distance)
-    setChromeButtonInteractive(restoreButton, fullscreen)
+    chrome.restore(
+        visible = fullscreen || transitioning,
+        alpha = full,
+        shiftPx = restoreInset + normal * distance,
+    )
     val dockX = if (transitioning && fullscreen) {
         (fullscreenInsets.left - fullscreenInsets.right) / 2f
     } else {
         0f
     }
     dock.translationX = dockX
-    dockReveal.translationX = dockX
-    restoreButton.translationX = if (transitioning && !fullscreen) -fullscreenInsets.left.toFloat() else 0f
+    chrome.dockReveal(
+        visible = chrome.dockRevealVisible.value,
+        alpha = chrome.dockRevealAlpha.value,
+        shiftPx = dockX,
+    )
+    chrome.restore(
+        visible = chrome.restoreVisible.value,
+        alpha = chrome.restoreAlpha.value,
+        shiftPx = if (transitioning && !fullscreen) -fullscreenInsets.left.toFloat() else 0f,
+    )
 }
 
 internal fun StageScreen.renderChrome(view: View?, visible: Boolean, alpha: Float, translationY: Float) {
@@ -226,7 +238,6 @@ internal fun StageScreen.configureFullscreenWindow() {
 
 internal fun StageScreen.positionRestore(insets: WindowInsets) {
     val cutout = insets.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout())
-    val layout = restoreButton.layoutParams as FrameLayout.LayoutParams
     val bottom = cutout.bottom + dp(8f)
     var left = cutout.left + dp(8f)
     var right = cutout.right + dp(8f)
@@ -249,11 +260,7 @@ internal fun StageScreen.positionRestore(insets: WindowInsets) {
             parallelTools.layoutParams = tools
         }
     }
-    if (layout.bottomMargin != bottom || layout.leftMargin != left) {
-        layout.bottomMargin = bottom
-        layout.leftMargin = left
-        restoreButton.layoutParams = layout
-    }
+    chromeRestoreInsets = left to bottom
     val dockParams = dock.layoutParams as FrameLayout.LayoutParams
     val dockBottom = dp(StageLayout.DOCK_INSET_DP) - dockParams.height + dockSafeBottom
     val dockSide = if (parallelMode()) max(left, right) + dp(16f) else dp(24f)
@@ -277,7 +284,6 @@ internal fun StageScreen.updateStageControls() {
         shiftPx = chrome.toolbarShiftPx.value,
         alpha = chrome.toolbarAlpha.value,
     )
-    restoreButton.visibility = if (cornerMenu) View.VISIBLE else View.GONE
     previewParallelEdge(parallelEdgeProgress)
     syncParallelEdgeGesture()
     parallelTools.isSelected = controlsVisible

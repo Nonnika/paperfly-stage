@@ -131,7 +131,7 @@ internal object StageMenu {
     @JvmStatic
     fun create(
         activity: Activity,
-        anchor: View,
+        anchor: Any,
         app: String?,
         memory: String,
         fullscreen: Boolean,
@@ -158,7 +158,12 @@ internal object StageMenu {
                 "把常用应用，放在一起"
             },
             600,
-        ).anchoredTo(anchor)
+        ).also { dialog ->
+            when (anchor) {
+                is View -> dialog.anchoredTo(anchor)
+                is android.graphics.Rect -> dialog.anchoredTo(anchor)
+            }
+        }
         val memoryState = mutableStateOf(memory)
         memoryTag = memoryState
 
