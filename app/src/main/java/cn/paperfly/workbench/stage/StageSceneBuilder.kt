@@ -257,9 +257,6 @@ dockParams.rightMargin = dp(24f)
 scene.addView(dock, dockParams)
 dock.translationZ = dp(65f).toFloat()
 dock.attachBackdrop(backdropHost.scene)
-dockDragOverlay = DockDragOverlay(host)
-scene.addView(dockDragOverlay, FrameLayout.LayoutParams(-1, -1))
-dockDragOverlay.translationZ = dp(75f).toFloat()
 refreshDock()
 splitDividerCallbacks = object : SplitDividerCallbacks {
     override fun begin(cardId: String) {

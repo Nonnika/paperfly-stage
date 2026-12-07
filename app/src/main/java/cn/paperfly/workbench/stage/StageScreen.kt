@@ -264,7 +264,10 @@ internal class StageScreen(
     /** Chrome presentation the Compose layer renders from. */
     val chrome = StageChromeState()
     lateinit var dock: StageDock
-    lateinit var dockDragOverlay: DockDragOverlay
+    val dockDragOverlay = DockDragOverlayState()
+
+    /** Icon shown on the floating drag card; set when a dock drag begins. */
+    var dragIconSnapshot: android.graphics.drawable.Drawable? = null
     var activeDockDragItem: StageDock.Item? = null
     lateinit var dockPopover: DockPopover
     val portraitHint = PortraitLayoutHintState()

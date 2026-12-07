@@ -46,7 +46,8 @@ internal fun StageScreen.beginDockDrag(item: StageDock.Item, anchor: View, rawX:
         val source = byId(item.id)
         parallelUi.dropSourceCardId = if (source == null) item.component else slots.card(source.id)?.id
     }
-    dockDragOverlay.begin(item.icon, anchorX, anchorY, sceneX, sceneY, if (parallelMode()) 10f else 16f)
+    dragIconSnapshot = item.icon
+    dockDragOverlay.begin(sceneX, sceneY, if (parallelMode()) 10f else 16f)
     moveDockDrag(rawX, rawY)
     return true
 }
