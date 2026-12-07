@@ -247,7 +247,7 @@ internal class StageScreen(
     /** Safe-area margins for the restore button, published to Compose. */
     var chromeRestoreInsets: Pair<Int, Int> = 8 to 8
     val parallelTools = ParallelHandleState()
-    lateinit var parallelWindowControls: ParallelWindowControls
+    val parallelWindowControls = ParallelControlsState()
     val controlLocation = IntArray(2)
     val finishedWindows = ArrayList<AppWindow>()
     val groupBoundsScratch = FloatArray(4)

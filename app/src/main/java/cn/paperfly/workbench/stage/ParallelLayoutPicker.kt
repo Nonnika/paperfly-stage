@@ -45,7 +45,7 @@ internal object ParallelLayoutPicker {
     @JvmStatic
     fun show(
         activity: Activity,
-        anchor: View?,
+        anchor: Any?,
         tileCount: Int,
         current: ParallelLayout.Preset?,
         show: Consumer<Dialog>,
@@ -58,7 +58,10 @@ internal object ParallelLayoutPicker {
         val dialog = WorkbenchDialog(
             activity, "多窗布局", "当前 $tileCount 个窗口 · 自动记忆各窗口数偏好", dialogWidth,
         )
-        if (anchor != null) dialog.anchoredTo(anchor)
+        when (anchor) {
+            is View -> dialog.anchoredTo(anchor)
+            is android.graphics.Rect -> dialog.anchoredTo(anchor)
+        }
         dialog.setComposeContent {
             val rows = remember(presets, columns) { presets.chunked(columns) }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

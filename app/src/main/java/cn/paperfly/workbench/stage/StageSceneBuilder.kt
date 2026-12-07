@@ -167,18 +167,7 @@ parallelDividerCallbacks = object : ParallelDividerCallbacks {
     }
 }
 
-parallelWindowControls = ParallelWindowControls(host, object : ParallelWindowControls.Actions {
-    override fun menu(cardId: String, anchor: View) = showParallelTileMenu(cardId, anchor)
 
-    override fun dragStart(cardId: String, rawX: Float, rawY: Float) = beginParallelTileDrag(cardId, rawX, rawY)
-
-    override fun dragMove(rawX: Float, rawY: Float) = moveParallelTileDrag(rawX, rawY)
-
-    override fun dragEnd(rawX: Float, rawY: Float, commit: Boolean) =
-        endParallelTileDrag(rawX, rawY, commit)
-})
-scene.addView(parallelWindowControls, FrameLayout.LayoutParams(-1, -1))
-parallelWindowControls.translationZ = dp(49f).toFloat()
 parallelEdgeGesture = ParallelEdgeGesture(scene, { setParallelControlsVisible(true) }, { previewParallelEdge(it) })
 scene.setOnApplyWindowInsetsListener { _, insets ->
     positionRestore(insets)

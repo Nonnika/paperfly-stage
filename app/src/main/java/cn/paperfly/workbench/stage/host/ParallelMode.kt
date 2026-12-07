@@ -135,10 +135,16 @@ internal fun StageScreen.showParallelPairLayout() {
 }
 
 internal fun StageScreen.showParallelLayoutPicker(anchor: View?) {
+    showParallelLayoutPickerAt(
+        if (anchor != null) android.graphics.Rect(anchor.left, anchor.top, anchor.right, anchor.bottom) else null,
+    )
+}
+
+internal fun StageScreen.showParallelLayoutPickerAt(anchorBounds: android.graphics.Rect?) {
     val count = parallelTiles.size()
     if (!parallelMode() || count < 2 || count > 4) return
     val current = parallelLayout(false).preset()
-    ParallelLayoutPicker.show(host, anchor, count, current, { showWorkbenchDialog(it) }, { preset ->
+    ParallelLayoutPicker.show(host, anchorBounds, count, current, { showWorkbenchDialog(it) }, { preset ->
         if (!parallelMode() || parallelTiles.size() != count) return@show
         host.getSharedPreferences("parallel_layout_prefs", android.content.Context.MODE_PRIVATE).edit()
             .putString("layout_$count", preset.name).apply()

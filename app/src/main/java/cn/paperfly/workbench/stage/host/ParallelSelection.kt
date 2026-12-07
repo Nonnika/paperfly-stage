@@ -30,10 +30,14 @@ import cn.paperfly.workbench.ui.WorkbenchIcon
 internal fun StageScreen.showParallelSlotPicker(existing: AppWindow?, component: String?) {
     val incoming = if (existing != null) cardName(existing) else dockAppLabel(component!!)
     setParallelControlsVisible(false)
-    parallelWindowControls.startSlotPick(incoming, { target ->
-        previewParallelEdge(0f)
-        if (existing != null) selectFromPicker(existing, target) else addApp(component!!, target)
-    }, { previewParallelEdge(0f) })
+    parallelWindowControls.startSlotPick(
+        incoming,
+        onPick = { target: String ->
+            previewParallelEdge(0f)
+            if (existing != null) selectFromPicker(existing, target) else addApp(component!!, target)
+        },
+        onCancel = { previewParallelEdge(0f) },
+    )
     previewParallelEdge(0f)
 }
 
@@ -46,9 +50,13 @@ internal fun StageScreen.parallelWindowForCard(cardId: String): AppWindow? {
 }
 
 internal fun StageScreen.showParallelTileMenu(cardId: String, anchor: View) {
+    showParallelTileMenuAt(cardId, android.graphics.Rect(anchor.left, anchor.top, anchor.right, anchor.bottom))
+}
+
+internal fun StageScreen.showParallelTileMenuAt(cardId: String, anchorBounds: android.graphics.Rect) {
     val w = parallelWindowForCard(cardId) ?: return
     val title = cardName(w)
-    val dialog = WorkbenchDialog(host, title, "格位操作", 300).anchoredTo(anchor).panelSurface()
+    val dialog = WorkbenchDialog(host, title, "格位操作", 300).anchoredTo(anchorBounds).panelSurface()
     dialog.row(WorkbenchIcon.Kind.FULLSCREEN, "放大查看", "切回工作台并聚焦此应用", false, false) {
         slots.select(w.id)
         applyAppearance(style, false)
@@ -58,7 +66,7 @@ internal fun StageScreen.showParallelTileMenu(cardId: String, anchor: View) {
     }
     if (parallelTiles.size() >= 2) {
         dialog.row(WorkbenchIcon.Kind.LAYOUT_GRID, "切换布局", "选择 2 / 3 / 4 窗排列方式", true, false) {
-            showParallelLayoutPicker(anchor)
+            showParallelLayoutPickerAt(anchorBounds)
         }
     }
     dialog.row(WorkbenchIcon.Kind.CLOSE, "关闭此窗口", "移出该应用，保留其他格位", false, true) {

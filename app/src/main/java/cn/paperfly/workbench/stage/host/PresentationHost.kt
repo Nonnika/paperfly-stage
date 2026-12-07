@@ -50,7 +50,7 @@ internal fun StageScreen.setFullscreen(value: Boolean) {
 internal fun StageScreen.cancelPresentationTouches() {
     dismissDockInteraction()
     if (parallelUi.dragId != null) endParallelTileDrag(0f, 0f, false)
-    parallelWindowControls.cancelSlotPick(false)
+    parallelWindowControls.cancelPick(false)
     cancelParallelResize()
     parallelEdgeGesture.cancel()
     backGesture.cancel()

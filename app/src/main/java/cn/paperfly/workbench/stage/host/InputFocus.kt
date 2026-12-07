@@ -86,7 +86,7 @@ internal fun StageScreen.sendBack(w: AppWindow?) {
 }
 
 internal fun StageScreen.backFromGesture() {
-    if (parallelWindowControls.cancelSlotPick(true)) return
+    if (parallelWindowControls.cancelPick(true)) return
     if (dockPopover.dismiss()) return
     val dialog = activeDialog
     if (dialog != null && dialog.isShowing) {
