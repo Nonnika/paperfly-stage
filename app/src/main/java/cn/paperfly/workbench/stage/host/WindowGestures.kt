@@ -49,7 +49,7 @@ internal fun StageScreen.handleTouch(w: AppWindow, event: MotionEvent): Boolean 
     }
     if (parallel && (parallelTile(w) < 0 || parallelUi.resizeAxis != null)) return false
     // Keep the rest of the stage interactive while another window changes its canvas.
-    if (w.inputResize != null || w.fullscreenPreview != null) return true
+    if (w.inputResize != null || w.fullscreenPreviewBitmap != null) return true
     if (railNeedsResume(w)) {
         if (down) {
             if (parallel) {

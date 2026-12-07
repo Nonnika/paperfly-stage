@@ -158,7 +158,7 @@ internal fun StageScreen.windowTarget(w: AppWindow, tiles: ParallelLayout?): Sta
 internal fun StageScreen.canvasSettling(): Boolean {
     for (w in windows) {
         if ((!parallelMode() || parallelTile(w) >= 0) &&
-            (w.fullscreenPreview != null ||
+            (w.fullscreenPreviewBitmap != null ||
                 w.requestedCanvas != null && !w.canvasCommits.interactionDeferred())
         ) {
             return true

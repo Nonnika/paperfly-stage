@@ -80,7 +80,7 @@ internal fun StageScreen.resizeCanvas(
             splitResizing = splitCommitting && previewing(w),
             previewing = previewing(w),
             parallelMode = parallelMode(),
-            legacyFullscreenReversed = w.fullscreenPreview != null,
+            legacyFullscreenReversed = w.fullscreenPreviewBitmap != null,
         )
         if (update.legacyFullscreen) w.retainFullscreenFrame(update) else w.clearFullscreenPreview()
         if (update.fullscreenFrame && w.bufferEdge == 0) {

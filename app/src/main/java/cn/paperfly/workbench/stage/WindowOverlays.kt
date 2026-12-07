@@ -1,6 +1,7 @@
 package cn.paperfly.workbench.stage
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.paperfly.workbench.R
+import androidx.compose.ui.graphics.asImageBitmap
 import cn.paperfly.workbench.stage.host.onBadgeSelect
 import cn.paperfly.workbench.stage.host.onWindowChromeClose
 import cn.paperfly.workbench.stage.host.onWindowChromeDrag
@@ -55,6 +57,8 @@ internal fun WindowOverlaysLayer(screen: StageScreen) {
     val density = LocalDensity.current.density
     Box(modifier = Modifier.fillMaxSize()) {
         for (w in screen.windows) {
+            // Frozen frame while a fullscreen resize re-rasterizes the canvas.
+            FullscreenPreview(w)
             val overlay = w.overlay
             if (overlay.badgeVisible.value) {
                 BadgeView(screen, w, density)
@@ -64,6 +68,25 @@ internal fun WindowOverlaysLayer(screen: StageScreen) {
             }
         }
     }
+}
+
+@Composable
+private fun FullscreenPreview(w: cn.paperfly.workbench.stage.window.AppWindow) {
+    val bitmap = w.fullscreenPreviewBitmap ?: return
+    val version = w.fullscreenPreviewVersion
+    val image = bitmap.asImageBitmap()
+    androidx.compose.foundation.Image(
+        bitmap = image,
+        contentDescription = null,
+        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+        modifier = Modifier
+            .offset(x = (w.x.value / LocalDensity.current.density).dp, y = (w.y.value / LocalDensity.current.density).dp)
+            .size(
+                (w.width.value / LocalDensity.current.density).dp,
+                (w.height.value / LocalDensity.current.density).dp,
+            )
+            .background(Color(0xFF27303D)),
+    )
 }
 
 @Composable

@@ -129,7 +129,7 @@ internal fun StageScreen.showShortcuts() {
 
 internal fun StageScreen.genericMotion(w: AppWindow, e: MotionEvent): Boolean {
     if (ending || !w.ready || w.removed || w.closing || w.inputResize != null ||
-        w.fullscreenPreview != null || stageSurfaceBlocksInput(w) || railNeedsResume(w)
+        w.fullscreenPreviewBitmap != null || stageSurfaceBlocksInput(w) || railNeedsResume(w)
     ) {
         return false
     }

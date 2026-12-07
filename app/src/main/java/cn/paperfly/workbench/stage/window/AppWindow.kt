@@ -9,7 +9,6 @@ import android.view.TextureView
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
-import android.widget.ImageView
 import cn.paperfly.workbench.R
 import cn.paperfly.workbench.model.AppTarget
 import cn.paperfly.workbench.model.WorkspaceLibrary.PortraitChoice
@@ -82,7 +81,9 @@ internal class AppWindow(
     @JvmField var requestedCanvas: CanvasSize? = null
     @JvmField var inputResize: CanvasUpdate? = null
     @JvmField var fullscreenCanvasFailed = false
-    @JvmField var fullscreenPreview: ImageView? = null
+    /** Frozen bitmap shown while a fullscreen resize re-rasterizes; Compose renders it. */
+    @JvmField var fullscreenPreviewBitmap: android.graphics.Bitmap? = null
+    @JvmField var fullscreenPreviewVersion: Int = 0
     @JvmField var fullscreenPreviewUpdate: CanvasUpdate? = null
     @JvmField var fullscreenPreviewAfter = 0L
     @JvmField var railPreview: RailFramePreview? = null
@@ -256,22 +257,18 @@ internal class AppWindow(
     }
 
     fun retainFullscreenFrame(update: CanvasUpdate) {
-        if (fullscreenPreview == null && frames > 0 && texture.isAvailable) {
+        if (fullscreenPreviewBitmap == null && frames > 0 && texture.isAvailable) {
             val scale = min(1f, 960f / max(canvasWidth, canvasHeight))
             val image = texture.getBitmap(
                 max(1, (canvasWidth * scale).roundToInt()),
                 max(1, (canvasHeight * scale).roundToInt()),
             )
             if (image != null) {
-                val preview = ImageView(context)
-                preview.scaleType = ImageView.ScaleType.FIT_CENTER
-                preview.setBackgroundColor(Color.rgb(39, 48, 61))
-                preview.setImageBitmap(image)
-                fullscreenPreview = preview
-                addView(preview, 1, FrameLayout.LayoutParams(-1, -1))
+                fullscreenPreviewBitmap = image
+                fullscreenPreviewVersion++
             }
         }
-        if (fullscreenPreview != null) {
+        if (fullscreenPreviewBitmap != null) {
             fullscreenPreviewUpdate = update
             fullscreenPreviewAfter = 0
         }
@@ -293,10 +290,9 @@ internal class AppWindow(
     }
 
     fun clearFullscreenPreview() {
-        val preview = fullscreenPreview ?: return
-        removeView(preview)
-        preview.setImageDrawable(null)
-        fullscreenPreview = null
+        if (fullscreenPreviewBitmap == null) return
+        fullscreenPreviewBitmap = null
+        fullscreenPreviewVersion++
         fullscreenPreviewUpdate = null
         if (!host.isEnding() && !removed) host.onFullscreenPreviewCleared()
     }
