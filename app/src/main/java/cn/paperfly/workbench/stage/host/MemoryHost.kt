@@ -111,9 +111,8 @@ internal fun StageScreen.renderMemory() {
             menu, StageMenuPresentation.memorySummary(total, memoryReport != null),
         )
     }
-    val rows = memoryRows
-    if (rows != null) {
-        rows.removeAllViews()
+    if (memoryDialog != null) {
+        memoryRowsState = emptyList()
         addMemoryRow("工作台与已加入应用", if (total < 0) "暂不可用" else "约 " + StageMenuPresentation.memorySize(total))
         memoryReport?.let {
             addMemoryRow(
@@ -160,14 +159,12 @@ internal fun StageScreen.renderMemory() {
 }
 
 internal fun StageScreen.addMemoryRow(name: String, value: String) {
-    if (memoryRows == null) return
     memoryRowsState = memoryRowsState + (name to value)
 }
 
 internal fun StageScreen.showMemory() {
     if (ending) return
     val dialog = WorkbenchDialog(host, "内存占用", "后台采样 · 约每 15 秒更新", 480)
-    memoryRows = WorkbenchUi.column(dialog.context)
     memoryRowsState = emptyList()
     dialog.setComposeContent {
         MemoryRows(rows = memoryRowsState)

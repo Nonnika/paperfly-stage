@@ -257,7 +257,6 @@ internal class StageScreen(
     var stageMenuDialog: Dialog? = null
     /** Memory rows for the open memory dialog, as (name, value) pairs. */
     var memoryRowsState by mutableStateOf<List<Pair<String, String>>>(emptyList())
-    var memoryRows: LinearLayout? = null
     // endregion
 
     // region Chrome & dialogs

@@ -126,7 +126,7 @@ internal fun StageScreen.showWorkbenchDialog(dialog: Dialog) {
         }
         if (memoryDialog === dialog) {
             memoryDialog = null
-            memoryRows = null
+            memoryRowsState = emptyList()
         }
         if (!memoryPolicy().active()) main.removeCallbacks(memoryTick)
         recoverAfterDialog()
