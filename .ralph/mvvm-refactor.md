@@ -30,39 +30,14 @@ python3 scripts/check-architecture.py
 当前结果：architecture 通过、510 + 26 单测通过、debug/release 均可构建。
 模拟器 `Pixel_Tablet`（emulator-5554）已通过 `scripts/activate-usb.command` 激活，可用于验证工作台。
 
-## 断点：未完成的 Compose 对话框迁移
-
-已 `git stash` 保存（`git stash pop` 可取回）：
-**"WIP: Compose 对话框迁移（未完成，body 调用点待迁移）"**
-
-那次改动做了什么：
-- 重写 `ui/WorkbenchDialog.kt`：窗口/定位/IME/modal 逻辑保留，`body` 的 `LinearLayout`
-  换成 Compose 内容；行/开关/分隔/底部按钮改为 `DialogEntry` 数据模型渲染。
-- 新增 `ui/DialogSurface.kt`（对话框外观）、`ui/FlatTextField.kt`（Compose 输入框）。
-- `home/WorkspaceManager.kt`、`home/ApplicationSetEditor.kt`、`stage/ParallelSlotPicker.kt`
-  已完整重写为 Compose。
-- `stage/StageControls.kt` 已改为纯 composable + `StageControlsLayout.forWidth()` 纯函数
-  （含 5 个单测，已随 stash 保存）。
-- `stage/PortraitLayoutHint.kt` 改为 `PortraitLayoutHintState` + Compose 渲染。
-
-**为什么没提交**：`WorkbenchDialog.body` 被下面这些地方直接 `addView`，新实现不再暴露它，
-必须全部迁移完才能编译：
-
-```
-app/src/main  workspace/home/WorkspaceStylePanel.kt         1 处
-             stage/DockFolderEditor.kt                     1 处
-             stage/host/MemoryHost.kt                      2 处
-             stage/SplitCardPanel.kt                       1 处
-             stage/SplitWindowMenu.kt                      1 处
-             stage/StageMenu.kt                            2 处（还用 body.tag 传状态）
-app/src/debug DockValidation.kt                            5 处
-             WindowCloseValidation.kt                      2 处
-```
+## 已完成（续）
+- `c74a919` 导航胶囊（StageControls）与方向提示（PortraitLayoutHint）迁移到 Compose，
+  含 StageChrome/StageChromeState，522 单测通过。
+- `d7c16c1` WorkbenchDialog 内容层全部迁移到 Compose：所有 13 处 `dialog.body` 调用点
+  （含 2 个 debug 校验类，走 `bodyText()`/`clickBodyLabel()` 查询语义树）。
+  注意坑：`panelSurface()` 必须返回自身，否则链式调用后变量类型退化为 Unit。
 
 ## 下一步（按顺序）
-1. `git stash pop`，逐个改写上面 8 个文件为 `setComposeContent { }`。
-   - `StageMenu` 的 `body.tag` 状态改成一个 `mutableStateOf` 字段。
-   - 两个 debug 校验类改为读取 Compose 语义树（或让对话框暴露可查询的文本快照）。
 2. 自底向上迁移剩余 View 组件到 Compose（依赖少→多）：
    - `stage/WindowChrome`(135)、`stage/RailAppBadge`(84)、`stage/ParallelDockHandle`(195)
    - `stage/ParallelLayoutPicker`(187)、`stage/WindowArrangementPanel`(243)
