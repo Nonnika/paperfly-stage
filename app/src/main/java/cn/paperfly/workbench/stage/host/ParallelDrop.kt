@@ -118,10 +118,19 @@ internal fun StageScreen.parallelDropCardAt(x: Float, y: Float): String? {
     scene.getLocationOnScreen(controlLocation)
     val screenX = controlLocation[0] + x
     val screenY = controlLocation[1] + y
-    if ((!dock.isDragHidden() && hitsControl(dock, screenX, screenY)) ||
-        hitsControl(parallelTools, screenX, screenY)
-    ) {
+    if (!dock.isDragHidden() && hitsControl(dock, screenX, screenY)) {
         return null
+    }
+    // The Compose handle occupies the bottom-left corner when visible.
+    if (parallelTools.visible.value) {
+        val density = host.resources.displayMetrics.density
+        val handleLeft = if (parallelTools.snapRight.value) scene.width - (40 + 12) * density else 12f * density
+        val handleTop = scene.height - (40 + parallelTools.bottomInset.value) * density
+        if (screenX >= handleLeft && screenX <= handleLeft + 40 * density &&
+            screenY >= handleTop && screenY <= handleTop + 40 * density
+        ) {
+            return null
+        }
     }
     val source = parallelUi.dropSourceCardId
     if (source != null && parallelTiles.indexOf(source) < 0 &&

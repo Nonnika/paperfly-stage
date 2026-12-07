@@ -167,13 +167,6 @@ parallelDividerCallbacks = object : ParallelDividerCallbacks {
     }
 }
 
-parallelTools = ParallelDockHandle(host) { setParallelControlsVisible(true) }
-parallelTools.translationZ = dp(60f).toFloat()
-parallelTools.visibility = View.GONE
-val parallelToolsLayout = FrameLayout.LayoutParams(dp(40f), dp(40f), Gravity.BOTTOM or Gravity.LEFT)
-parallelToolsLayout.leftMargin = dp(12f)
-parallelToolsLayout.bottomMargin = dp(12f)
-scene.addView(parallelTools, parallelToolsLayout)
 parallelWindowControls = ParallelWindowControls(host, object : ParallelWindowControls.Actions {
     override fun menu(cardId: String, anchor: View) = showParallelTileMenu(cardId, anchor)
 

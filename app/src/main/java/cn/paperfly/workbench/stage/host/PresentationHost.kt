@@ -253,12 +253,10 @@ internal fun StageScreen.positionRestore(insets: WindowInsets) {
         dockSafeBottom = max(0, max(systemSpace.bottom, touchBottom) - sceneInsets.bottomMargin)
         left = dp(8f) + max(0, systemSpace.left - sceneInsets.leftMargin)
         right = dp(8f) + max(0, systemSpace.right - sceneInsets.rightMargin)
-        val tools = parallelTools.layoutParams as FrameLayout.LayoutParams
-        val handleBottom = dp(2f) + dockSafeBottom
-        if (tools.bottomMargin != handleBottom) {
-            tools.bottomMargin = handleBottom
-            parallelTools.layoutParams = tools
-        }
+        parallelTools.update(
+            parallelTools.visible.value, parallelTools.snapRight.value,
+            dp(2f) + dockSafeBottom, parallelTools.alpha.value,
+        )
     }
     chromeRestoreInsets = left to bottom
     val dockParams = dock.layoutParams as FrameLayout.LayoutParams
@@ -286,7 +284,6 @@ internal fun StageScreen.updateStageControls() {
     )
     previewParallelEdge(parallelEdgeProgress)
     syncParallelEdgeGesture()
-    parallelTools.isSelected = controlsVisible
     scene.rootWindowInsets?.let { positionRestore(it) }
     if (parallel || cornerMenu) return
     // The pill's width and side come from the rail layout; Compose only renders the result.

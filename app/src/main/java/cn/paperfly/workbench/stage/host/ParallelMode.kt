@@ -105,8 +105,8 @@ internal fun StageScreen.previewParallelEdge(progress: Float) {
     parallelEdgeProgress = 0f
     val shown = parallelMode() && !presentation.parallelControlsVisible() &&
         parallelUi.dragId == null && !parallelWindowControls.isPickingSlot()
-    parallelTools.visibility = if (shown) View.VISIBLE else View.GONE
-    parallelTools.alpha = .92f
+    // Handle is Compose now; keep the last snap side unless it was never set.
+    parallelTools.update(shown, parallelTools.snapRight.value, parallelTools.bottomInset.value, .92f)
 }
 
 internal fun StageScreen.setParallelPairAxis(axis: Int) {
