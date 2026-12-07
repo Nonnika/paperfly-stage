@@ -227,7 +227,8 @@ internal class StageScreen(
     // region Parallel layout
     /** Slot bindings of the parallel grid; the scene draws from it, this class does not mutate it. */
     val parallelTiles = ParallelSession()
-    lateinit var parallelDividers: ParallelDividers
+    val parallelDividers = ParallelDividersState()
+    lateinit var parallelDividerCallbacks: ParallelDividerCallbacks
 
     /** Grid interactions (focus, pending selection, divider drag, Dock drop) in one place. */
     val parallelUi = ParallelUiState()
@@ -588,14 +589,6 @@ internal class StageScreen(
                 }
             }
             return true
-        }
-        val focusedView = host.currentFocus
-        if (parallelDividers.handlesKey(focusedView, e.keyCode)) return host.dispatchKeyEvent(e)
-        if (parallelMode() && (focusedView === parallelTools || dock.hasFocus()) &&
-            (e.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || e.keyCode == KeyEvent.KEYCODE_ENTER ||
-                e.keyCode == KeyEvent.KEYCODE_SPACE)
-        ) {
-            return host.dispatchKeyEvent(e)
         }
         val w = inputTarget()
         if (w != null && w.ready && !stageSurfaceBlocksInput(w) && !railNeedsResume(w) &&

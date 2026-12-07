@@ -241,7 +241,7 @@ internal fun StageScreen.applyFrame() {
     }
     parallelDividers.showDropTarget(null, null)
     parallelDividers.showAddTarget(null)
-    parallelDividers.update(null, .5f, .5f, .5f)
+    parallelDividers.hide()
     parallelWindowControls.update(null, emptyList(), emptyList(), false, -1)
     updateSplitDivider()
 }

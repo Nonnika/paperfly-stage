@@ -74,6 +74,7 @@ private fun BoxScope.ChromeContent(screen: StageScreen, density: Float) {
     DockRevealPill(screen)
     WindowOverlaysLayer(screen)
     SplitDividerLayer(screen)
+    ParallelDividersLayer(screen)
 
     PortraitLayoutHintLayer(screen.portraitHint)
 }

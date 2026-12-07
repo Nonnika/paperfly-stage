@@ -143,7 +143,7 @@ private fun StageScreen.buildBackdrop() {
 }
 
 private fun StageScreen.buildHeaderControls() {
-parallelDividers = ParallelDividers(host, object : ParallelDividers.Listener {
+parallelDividerCallbacks = object : ParallelDividerCallbacks {
     override fun begin(axis: ParallelLayout.Axis): Boolean = beginParallelResize(axis)
 
     override fun move(axis: ParallelLayout.Axis, sceneCoordinate: Float) =
@@ -165,9 +165,8 @@ parallelDividers = ParallelDividers(host, object : ParallelDividers.Listener {
             applyParallelFraction(axis, ParallelLayout.defaultFraction(current.preset(), axis), true)
         }
     }
-})
-scene.addView(parallelDividers, FrameLayout.LayoutParams(-1, -1))
-parallelDividers.translationZ = dp(48f).toFloat()
+}
+
 parallelTools = ParallelDockHandle(host) { setParallelControlsVisible(true) }
 parallelTools.translationZ = dp(60f).toFloat()
 parallelTools.visibility = View.GONE
