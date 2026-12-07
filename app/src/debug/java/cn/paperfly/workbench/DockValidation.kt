@@ -324,20 +324,20 @@ internal class DockValidation private constructor(private val activity: Componen
         later(200) {
             val dialog = field(activity, "activeDialog") as WorkbenchDialog
             require(
-                !contains(dialog.body, "总览") && !contains(dialog.body, "此应用所有窗口"),
+                !dialog.bodyText().contains("总览") && !dialog.bodyText().contains("此应用所有窗口"),
                 "Menu $index has no overview entry or instructions",
             )
             if (index == 0) {
                 require(
-                    !contains(dialog.body, "应用全屏") && !contains(dialog.body, "最小化") &&
-                        !contains(dialog.body, "侧栏显示") && !contains(dialog.body, "添加应用"),
+                    !dialog.bodyText().contains("应用全屏") && !dialog.bodyText().contains("最小化") &&
+                        !dialog.bodyText().contains("侧栏显示") && !dialog.bodyText().contains("添加应用"),
                     "Main menu omits deleted commands and keeps add actions outside",
                 )
             }
             if (index == 2) {
                 require(
-                    !contains(dialog.body, "Ctrl + Alt + F") && !contains(dialog.body, "Ctrl + Alt + M") &&
-                        !contains(dialog.body, "Ctrl + Alt + R"),
+                    !dialog.bodyText().contains("Ctrl + Alt + F") && !dialog.bodyText().contains("Ctrl + Alt + M") &&
+                        !dialog.bodyText().contains("Ctrl + Alt + R"),
                     "Shortcut help omits deleted commands",
                 )
             }

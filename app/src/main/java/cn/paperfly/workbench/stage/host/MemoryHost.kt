@@ -3,7 +3,19 @@ package cn.paperfly.workbench.stage.host
 import android.content.ComponentName
 import android.os.Bundle
 import android.view.Gravity
-import android.widget.LinearLayout
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import cn.paperfly.workbench.stage.StageScreen
 import cn.paperfly.workbench.stage.StageScreen.Companion.active
 import cn.paperfly.workbench.live.MemorySampler
@@ -12,6 +24,8 @@ import cn.paperfly.workbench.stage.StageMenu
 import cn.paperfly.workbench.stage.StageMenuPresentation
 import cn.paperfly.workbench.stage.host.changed
 import cn.paperfly.workbench.stage.host.showWorkbenchDialog
+import cn.paperfly.workbench.ui.Divider
+import cn.paperfly.workbench.ui.FlatTheme
 import cn.paperfly.workbench.ui.WorkbenchDialog
 import cn.paperfly.workbench.ui.WorkbenchUi
 
@@ -146,38 +160,55 @@ internal fun StageScreen.renderMemory() {
 }
 
 internal fun StageScreen.addMemoryRow(name: String, value: String) {
-    val rows = memoryRows ?: return
-    val row = LinearLayout(host)
-    row.gravity = Gravity.CENTER_VERTICAL
-    row.setPadding(dp(12f), dp(14f), dp(12f), dp(14f))
-    val label = WorkbenchUi.text(host, name, 14, WorkbenchUi.INK)
-    label.isSingleLine = true
-    label.ellipsize = android.text.TextUtils.TruncateAt.END
-    row.addView(label, LinearLayout.LayoutParams(0, -2, 1f))
-    val amount = WorkbenchUi.text(host, value, 14, WorkbenchUi.ACCENT)
-    amount.setPadding(dp(12f), 0, 0, 0)
-    row.addView(amount)
-    rows.addView(row)
+    if (memoryRows == null) return
+    memoryRowsState = memoryRowsState + (name to value)
 }
 
 internal fun StageScreen.showMemory() {
     if (ending) return
     val dialog = WorkbenchDialog(host, "内存占用", "后台采样 · 约每 15 秒更新", 480)
-    val rows = WorkbenchUi.column(dialog.context)
-    memoryRows = rows
-    dialog.body.addView(rows)
-    dialog.divider()
-    val note = WorkbenchUi.text(
-        dialog.context,
-        "按进程估计占用，包含应用原有内存。共享内存按比例计入（PSS），不等于加入工作台后新增的开销。" +
-            "系统可能缓存读数；部分图形和系统进程开销未包含。",
-        12, WorkbenchUi.MUTED,
-    )
-    note.setPadding(dp(12f), 0, dp(12f), dp(8f))
-    dialog.body.addView(note)
+    memoryRows = WorkbenchUi.column(dialog.context)
+    memoryRowsState = emptyList()
+    dialog.setComposeContent {
+        MemoryRows(rows = memoryRowsState)
+        Divider()
+        Text(
+            text = "按进程估计占用，包含应用原有内存。共享内存按比例计入（PSS），不等于加入工作台后新增的开销。" +
+                "系统可能缓存读数；部分图形和系统进程开销未包含。",
+            color = FlatTheme.colors.inkMuted,
+            fontSize = 12.sp,
+            lineHeight = 17.sp,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+        )
+    }
     dialog.action("完成", false) { dialog.dismiss() }
     memoryDialog = dialog
     showWorkbenchDialog(dialog)
     renderMemory()
     scheduleMemory(MemorySamplingPolicy.Trigger.OPEN, false)
+}
+
+/** Rows of the memory dialog, rendered from [StageScreen.memoryRowsState]. */
+@Composable
+private fun MemoryRows(rows: List<Pair<String, String>>) {
+    val colors = FlatTheme.colors
+    Column {
+        rows.forEach { (name, value) ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = name,
+                    color = colors.ink,
+                    fontSize = 14.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(text = value, color = colors.accent, fontSize = 14.sp)
+            }
+        }
+    }
 }

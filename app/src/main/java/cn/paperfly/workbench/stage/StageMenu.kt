@@ -2,6 +2,7 @@ package cn.paperfly.workbench.stage
 
 import android.app.Activity
 import android.view.View
+import cn.paperfly.workbench.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -159,7 +160,7 @@ internal object StageMenu {
             600,
         ).anchoredTo(anchor)
         val memoryState = mutableStateOf(memory)
-        dialog.body.tag = memoryState
+        memoryTag = memoryState
 
         val topItems = presentation.topRows().map { row -> row to action(row, parallelMode, actions) }
         val appItems = if (hasApp) {
@@ -184,22 +185,23 @@ internal object StageMenu {
         }
 
         if (hasApp) {
-            dialog.action("关闭当前窗口", false) { dialog.runAfterDismiss { actions.remove() } }
-                .contentDescription = "关闭当前应用窗口，保留其他窗口"
+            dialog.action(activity.getString(R.string.stage_menu_close_window), false) {
+                dialog.runAfterDismiss { actions.remove() }
+            }
         }
-        val exit = dialog.action("退出工作台", false) { dialog.runAfterDismiss { actions.exit() } }
-        exit.setTextColor(WorkbenchUi.DANGER)
-        exit.background = WorkbenchUi.touchBorder(
-            dialog.context, WorkbenchUi.DANGER_SURFACE, 0x44dc2626, 14f,
-        )
+        dialog.action(activity.getString(R.string.stage_menu_exit), false) {
+            dialog.runAfterDismiss { actions.exit() }
+        }
         return dialog
     }
 
+    /** The live memory summary of the currently open stage menu, if any. */
     @JvmStatic
-    @Suppress("UNCHECKED_CAST")
-    fun updateMemorySummary(dialog: WorkbenchDialog, memory: String) {
-        val state = dialog.body.tag as? MutableState<String> ?: return
-        state.value = memory
+    var memoryTag: MutableState<String>? = null
+
+    @JvmStatic
+    fun updateMemorySummary(@Suppress("UNUSED_PARAMETER") dialog: WorkbenchDialog, memory: String) {
+        memoryTag?.value = memory
     }
 
     private fun action(

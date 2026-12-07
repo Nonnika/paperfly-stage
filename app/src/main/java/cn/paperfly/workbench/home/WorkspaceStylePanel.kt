@@ -2,20 +2,47 @@ package cn.paperfly.workbench.home
 
 import android.app.Activity
 import android.app.Dialog
-import android.content.Context
-import android.graphics.drawable.GradientDrawable
-import android.view.Gravity
-import android.view.View
-import android.widget.LinearLayout
-import android.widget.SeekBar
-import android.widget.Switch
-import android.widget.TextView
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import cn.paperfly.workbench.R
 import cn.paperfly.workbench.model.WorkspaceStyle
-import cn.paperfly.workbench.stage.UiMotion
-import cn.paperfly.workbench.ui.GlassDrawable
+import cn.paperfly.workbench.ui.FlatSegmentedControl
+import cn.paperfly.workbench.ui.FlatTheme
 import cn.paperfly.workbench.ui.WorkbenchDialog
 import cn.paperfly.workbench.ui.WorkbenchIcon
-import cn.paperfly.workbench.ui.WorkbenchUi
 import java.util.function.BiConsumer
 import java.util.function.Consumer
 import kotlin.math.abs
@@ -50,173 +77,300 @@ internal object WorkspaceStylePanel {
         image: Runnable,
     ) {
         val dialog = WorkbenchDialog(
-            activity, "外观与比例",
-            if (parallel) "多任务模式下背景即时生效，侧栏与比例仅工作台生效" else "调整布局，让工作台更顺手",
+            activity, activity.getString(R.string.style_title),
+            activity.getString(if (parallel) R.string.style_detail_parallel else R.string.style_detail),
             480,
         )
-        val c = dialog.context
-        val box = dialog.body
-        val backgrounds = BackgroundChoices(c, value)
-        if (parallel) {
-            WorkbenchUi.section(box, "背景")
-            box.addView(backgrounds)
-            WorkbenchUi.space(box, 8)
-            dialog.row(
-                WorkbenchIcon.Kind.IMAGE, "选择背景图片",
-                when {
-                    value.wallpaperBackground -> "当前：桌面壁纸 · 虚化"
-                    value.backgroundUri.isEmpty() -> "当前：颜色背景"
-                    else -> "当前：自选图片"
-                },
-                true, false, image,
-            )
+        dialog.setComposeContent {
+            StyleBody(activity, value, parallel, image, dialog, apply)
         }
-        WorkbenchUi.section(box, if (parallel) "侧栏（仅工作台生效）" else "侧栏")
-        val right: Switch = WorkbenchUi.toggle(c, box, "侧栏放在右侧", null, value.railRight)
-        val cardLabel = WorkbenchUi.text(c, "卡片样式", 14, WorkbenchUi.INK)
-        cardLabel.setPadding(
-            WorkbenchUi.dp(c, 4f), WorkbenchUi.dp(c, 12f), 0, WorkbenchUi.dp(c, 8f),
-        )
-        box.addView(cardLabel)
-        val cards = WorkbenchUi.Choices(c, arrayOf("默认", "紧凑", "仅图标"), value.cardMode)
-        cards.contentDescription = "卡片样式"
-        box.addView(cards)
-        val cardHint = WorkbenchUi.text(c, "紧凑与仅图标均收窄侧栏、扩大主区；卡片间距保持一致", 12, WorkbenchUi.MUTED)
-        cardHint.setPadding(
-            WorkbenchUi.dp(c, 4f), WorkbenchUi.dp(c, 8f), WorkbenchUi.dp(c, 4f), 0,
-        )
-        cardHint.maxLines = 2
-        box.addView(cardHint)
-        WorkbenchUi.space(box, 12)
-        val width: SeekBar = WorkbenchUi.slider(c, box, "侧栏宽度", value.landscapeRailDp, 70, 260, " dp")
-        val initialWidthProgress = width.progress
-        WorkbenchUi.section(box, if (parallel) "主窗口（仅工作台生效）" else "主窗口")
-        val scale: SeekBar = WorkbenchUi.slider(
-            c, box, "显示比例", (value.primaryScale * 100).roundToInt(), 60, 100, "%",
-        )
-        val aspects = floatArrayOf(0f, 1.6f, 16f / 9f, 4f / 3f, 1f)
-        var selectedAspect = 0
-        for (i in aspects.indices) if (abs(aspects[i] - value.aspectRatio) < .01f) selectedAspect = i
-        val initialAspect = selectedAspect
-        val aspect = WorkbenchUi.Choices(c, arrayOf("自动", "16:10", "16:9", "4:3", "1:1"), selectedAspect)
-        aspect.contentDescription = "主窗宽高比"
-        box.addView(aspect)
-        if (!parallel) {
-            WorkbenchUi.section(box, "背景")
-            box.addView(backgrounds)
-            WorkbenchUi.space(box, 8)
-            dialog.row(
-                WorkbenchIcon.Kind.IMAGE, "选择背景图片",
-                when {
-                    value.wallpaperBackground -> "当前：桌面壁纸 · 虚化"
-                    value.backgroundUri.isEmpty() -> "当前：颜色背景"
-                    else -> "当前：自选图片"
-                },
-                true, false, image,
-            )
-        }
-        dialog.action("取消", false) { dialog.dismiss() }
-        dialog.action("应用", true) {
-            val selected = backgrounds.selected
-            val rail = if (width.progress == initialWidthProgress) {
-                value.landscapeRailDp
-            } else {
-                width.progress + 70
-            }
-            val colors = if (selected < 2) {
-                intArrayOf(value.backgroundStart, value.backgroundMiddle, value.backgroundEnd)
-            } else {
-                PALETTES[selected - 2]
-            }
-            if (selected == 0 && rail == value.landscapeRailDp && right.isChecked == value.railRight &&
-                cards.selected() == value.cardMode &&
-                scale.progress + 60 == (value.primaryScale * 100).roundToInt() &&
-                aspect.selected() == initialAspect
-            ) {
-                dialog.runAfterDismiss { apply.accept(value, parallel) }
-                return@action
-            }
-            val changed = WorkspaceStyle(
-                colors[0], colors[1], colors[2],
-                if (rail == value.landscapeRailDp) value.portraitRailDp else max(70, (rail * .59f).roundToInt()),
-                rail,
-                if (rail == value.landscapeRailDp) value.maxRailFraction else max(.35f, value.maxRailFraction),
-                right.isChecked, cards.selected(), (scale.progress + 60) / 100f,
-                if (selected == 0) value.backgroundUri else "",
-                aspects[aspect.selected()],
-                selected == 1 || (selected == 0 && value.wallpaperBackground),
-            )
-            dialog.runAfterDismiss { apply.accept(changed, parallel) }
-        }
+        dialog.action(activity.getString(R.string.common_cancel), false) { dialog.dismiss() }
+        dialog.action(activity.getString(R.string.style_apply), true) {}
         show.accept(dialog)
     }
 
-    private class BackgroundChoices(c: Context, style: WorkspaceStyle) : LinearLayout(c) {
-        @JvmField
-        var selected = 0
-        private val options = arrayOfNulls<View>(7)
-
-        init {
-            orientation = VERTICAL
-            val names = arrayOf("保留当前", "桌面壁纸", "深海", "石墨", "森林", "暖灰", "紫夜")
-            var start = 0
-            while (start < 7) {
-                val row = LinearLayout(c)
-                val rl = LayoutParams(-1, -2)
-                rl.bottomMargin = WorkbenchUi.dp(c, 8f)
-                addView(row, rl)
-                for (col in 0 until 3) {
-                    val index = start + col
-                    val lp = LayoutParams(0, WorkbenchUi.dp(c, 60f), 1f)
-                    if (col > 0) lp.leftMargin = WorkbenchUi.dp(c, 8f)
-                    if (index >= 7) {
-                        row.addView(View(c), lp)
-                        continue
-                    }
-                    val tile = WorkbenchUi.column(c)
-                    tile.gravity = Gravity.CENTER
-                    tile.contentDescription = names[index] + "背景"
-                    tile.isFocusable = true
-                    val colors = when (index) {
-                        0 -> intArrayOf(style.backgroundStart, style.backgroundMiddle, style.backgroundEnd)
-                        1 -> intArrayOf(0xff5bbba8.toInt(), 0xff567cba.toInt(), 0xff9c71b6.toInt())
-                        else -> PALETTES[index - 2]
-                    }
-                    val swatch = View(c)
-                    val gradient = GradientDrawable(GradientDrawable.Orientation.TL_BR, colors)
-                    gradient.cornerRadius = WorkbenchUi.dp(c, 5f).toFloat()
-                    swatch.background = gradient
-                    tile.addView(swatch, LayoutParams(WorkbenchUi.dp(c, 38f), WorkbenchUi.dp(c, 18f)))
-                    val label = WorkbenchUi.text(c, names[index], 12, WorkbenchUi.INK)
-                    label.gravity = Gravity.CENTER
-                    label.setPadding(0, WorkbenchUi.dp(c, 6f), 0, 0)
-                    tile.addView(label)
-                    row.addView(tile, lp)
-                    options[index] = tile
-                    UiMotion.attachSpringPress(tile, 0.94f)
-                    tile.setOnClickListener { select(index, true) }
-                }
-                start += 3
-            }
-            select(0, false)
+    /**
+     * All controls live in one composable so the "apply" handler reads state instead of poking
+     * SeekBar/Switch children.
+     */
+    @Composable
+    private fun StyleBody(
+        activity: Activity,
+        initial: WorkspaceStyle,
+        parallel: Boolean,
+        image: Runnable,
+        dialog: WorkbenchDialog,
+        apply: BiConsumer<WorkspaceStyle, Boolean>,
+    ) {
+        val initialBackground = if (initial.wallpaperBackground) 1 else if (initial.backgroundUri.isEmpty()) 0 else 2
+        var background by remember { mutableIntStateOf(initialBackground) }
+        var railRight by remember { mutableStateOf(initial.railRight) }
+        var cardMode by remember { mutableIntStateOf(initial.cardMode) }
+        var railWidth by remember { mutableFloatStateOf(initial.landscapeRailDp.toFloat()) }
+        var scalePercent by remember { mutableFloatStateOf(initial.primaryScale * 100) }
+        var aspectIndex by remember { mutableIntStateOf(0) }
+        val aspects = remember { floatArrayOf(0f, 1.6f, 16f / 9f, 4f / 3f, 1f) }
+        remember(initial) {
+            for (i in aspects.indices) if (abs(aspects[i] - initial.aspectRatio) < .01f) aspectIndex = i
+            true
         }
 
-        fun select(value: Int, animate: Boolean = true) {
-            selected = value
-            for (i in options.indices) {
-                val option = options[i] ?: continue
-                val isSelected = i == selected
-                option.background = WorkbenchUi.touchDrawable(
-                    context, GlassDrawable.card(context, 14f, isSelected), 14f,
+        val unchanged = background == initialBackground &&
+            railWidth.roundToInt() == initial.landscapeRailDp &&
+            railRight == initial.railRight &&
+            cardMode == initial.cardMode &&
+            scalePercent.roundToInt() + 60 == (initial.primaryScale * 100).roundToInt() &&
+            aspectIndex == (
+                aspects.indices.firstOrNull { abs(aspects[it] - initial.aspectRatio) < .01f }
+                    ?: 0
                 )
-                option.isSelected = isSelected
-                if (animate && isSelected && UiMotion.animatorsEnabled()) {
-                    option.scaleX = 0.94f
-                    option.scaleY = 0.94f
-                    option.animate().scaleX(1f).scaleY(1f)
-                        .setDuration(220L).setInterpolator(UiMotion.SPRING_POP).start()
+
+        dialog.setSaveHandler { commit ->
+            if (unchanged) {
+                commit()
+                apply.accept(initial, parallel)
+                return@setSaveHandler
+            }
+            val rail = railWidth.roundToInt()
+            val colors = when (background) {
+                0 -> intArrayOf(initial.backgroundStart, initial.backgroundMiddle, initial.backgroundEnd)
+                else -> PALETTES[background + 1]
+            }
+            val changed = WorkspaceStyle(
+                colors[0], colors[1], colors[2],
+                if (rail == initial.landscapeRailDp) initial.portraitRailDp else max(70, (rail * .59f).roundToInt()),
+                rail,
+                if (rail == initial.landscapeRailDp) initial.maxRailFraction else max(.35f, initial.maxRailFraction),
+                railRight, cardMode, (scalePercent.roundToInt()) / 100f,
+                if (background == 0) initial.backgroundUri else "",
+                aspects[aspectIndex],
+                background == 1 && !initial.wallpaperBackground || (background == 1 && initial.wallpaperBackground),
+            )
+            commit()
+            apply.accept(changed, parallel)
+        }
+
+        Column {
+            if (parallel) {
+                SectionTitle(stringResource(R.string.style_section_background))
+                BackgroundGrid(activity, initial, background) { background = it }
+                ImageRow(activity, initial, image)
+            }
+            SectionTitle(
+                stringResource(if (parallel) R.string.style_section_rail_stage else R.string.style_section_rail),
+            )
+            ToggleRow(stringResource(R.string.style_rail_right), railRight) { railRight = it }
+            FieldLabel(stringResource(R.string.style_card_mode))
+            FlatSegmentedControl(
+                options = listOf(
+                    stringResource(R.string.style_card_default),
+                    stringResource(R.string.style_card_compact),
+                    stringResource(R.string.style_card_icons),
+                ),
+                selectedIndex = cardMode,
+                onSelect = { cardMode = it },
+            )
+            Hint(stringResource(R.string.style_card_hint))
+            LabeledSlider(
+                label = stringResource(R.string.style_rail_width),
+                value = railWidth,
+                min = 70f,
+                max = 260f,
+                suffix = " dp",
+                onChange = { railWidth = it },
+            )
+            SectionTitle(
+                stringResource(if (parallel) R.string.style_section_primary_stage else R.string.style_section_primary),
+            )
+            LabeledSlider(
+                label = stringResource(R.string.style_scale),
+                value = scalePercent,
+                min = 60f,
+                max = 100f,
+                suffix = "%",
+                onChange = { scalePercent = it },
+            )
+            FieldLabel(stringResource(R.string.style_aspect))
+            FlatSegmentedControl(
+                options = listOf("自动", "16:10", "16:9", "4:3", "1:1"),
+                selectedIndex = aspectIndex,
+                onSelect = { aspectIndex = it },
+            )
+            if (!parallel) {
+                SectionTitle(stringResource(R.string.style_section_background))
+                BackgroundGrid(activity, initial, background) { background = it }
+                ImageRow(activity, initial, image)
+            }
+        }
+    }
+
+    @Composable
+    private fun ImageRow(activity: Activity, value: WorkspaceStyle, image: Runnable) {
+        val detail = when {
+            value.wallpaperBackground -> stringResource(R.string.style_image_wallpaper)
+            value.backgroundUri.isEmpty() -> stringResource(R.string.style_image_color)
+            else -> stringResource(R.string.style_image_custom)
+        }
+        cn.paperfly.workbench.ui.DialogRow(
+            icon = WorkbenchIcon.Kind.IMAGE,
+            label = stringResource(R.string.style_image_pick),
+            detail = detail,
+            danger = false,
+            onClick = { image.run() },
+        )
+    }
+
+    @Composable
+    private fun SectionTitle(text: String) {
+        Text(
+            text = text,
+            color = FlatTheme.colors.ink,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(top = 14.dp, bottom = 8.dp),
+        )
+    }
+
+    @Composable
+    private fun FieldLabel(text: String) {
+        Text(
+            text = text,
+            color = FlatTheme.colors.ink,
+            fontSize = 14.sp,
+            modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
+        )
+    }
+
+    @Composable
+    private fun Hint(text: String) {
+        Text(
+            text = text,
+            color = FlatTheme.colors.inkMuted,
+            fontSize = 12.sp,
+            lineHeight = 17.sp,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+
+    @Composable
+    private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            Text(
+                text = label,
+                color = FlatTheme.colors.ink,
+                fontSize = 15.sp,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(checked = checked, onCheckedChange = onChange)
+        }
+    }
+
+    @Composable
+    private fun LabeledSlider(
+        label: String,
+        value: Float,
+        min: Float,
+        max: Float,
+        suffix: String,
+        onChange: (Float) -> Unit,
+    ) {
+        val colors = FlatTheme.colors
+        Text(
+            text = "$label · ${value.roundToInt()}$suffix",
+            color = colors.inkMuted,
+            fontSize = 13.sp,
+            modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
+        )
+        Slider(
+            value = value,
+            onValueChange = onChange,
+            valueRange = min..max,
+            colors = SliderDefaults.colors(
+                thumbColor = colors.accent,
+                activeTrackColor = colors.accent,
+                inactiveTrackColor = colors.surfaceMuted,
+            ),
+        )
+    }
+
+    @Composable
+    private fun BackgroundGrid(activity: Activity, style: WorkspaceStyle, selected: Int, onSelect: (Int) -> Unit) {
+        val names = remember {
+            listOf(
+                activity.getString(R.string.style_bg_keep),
+                activity.getString(R.string.style_bg_wallpaper),
+                activity.getString(R.string.style_bg_deep_sea),
+                activity.getString(R.string.style_bg_graphite),
+                activity.getString(R.string.style_bg_forest),
+                activity.getString(R.string.style_bg_warm),
+                activity.getString(R.string.style_bg_violet),
+            )
+        }
+        val palettes = remember {
+            listOf(
+                intArrayOf(style.backgroundStart, style.backgroundMiddle, style.backgroundEnd),
+                intArrayOf(0xff5bbba8.toInt(), 0xff567cba.toInt(), 0xff9c71b6.toInt()),
+            ) + PALETTES.toList()
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            names.forEachIndexed { index, name ->
+                if (index % 3 == 0) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (col in 0 until 3) {
+                            val i = index + col
+                            Box(modifier = Modifier.weight(1f)) {
+                                if (i < names.size) {
+                                    BackgroundTile(
+                                        name = names[i],
+                                        colors = palettes[i].map { Color(it) },
+                                        selected = i == selected,
+                                        onClick = { onSelect(i) },
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
+        }
+    }
+
+    @Composable
+    private fun BackgroundTile(
+        name: String,
+        colors: List<Color>,
+        selected: Boolean,
+        onClick: () -> Unit,
+    ) {
+        val theme = FlatTheme.colors
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(76.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(if (selected) theme.accentSoft else theme.surfaceSubtle)
+                .border(
+                    1.dp,
+                    if (selected) theme.accentBorder else theme.border,
+                    RoundedCornerShape(14.dp),
+                )
+                .clickable(onClick = onClick)
+                .padding(8.dp)
+                .semantics { contentDescription = "${name}背景" },
+            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(width = 38.dp, height = 18.dp)
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(Brush.linearGradient(colors)),
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(text = name, color = theme.ink, fontSize = 12.sp, maxLines = 1)
         }
     }
 }

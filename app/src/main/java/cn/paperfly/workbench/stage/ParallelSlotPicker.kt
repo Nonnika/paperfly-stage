@@ -2,34 +2,55 @@ package cn.paperfly.workbench.stage
 
 import android.app.Activity
 import android.app.Dialog
-import android.widget.LinearLayout
-import android.widget.TextView
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import cn.paperfly.workbench.R
+import cn.paperfly.workbench.ui.DialogRow
+import cn.paperfly.workbench.ui.FlatTheme
 import cn.paperfly.workbench.ui.WorkbenchDialog
 import cn.paperfly.workbench.ui.WorkbenchIcon
-import cn.paperfly.workbench.ui.WorkbenchUi
 import java.util.function.Consumer
 
+/** Asks which of the four filled grid slots a newly opened app should replace. */
 internal object ParallelSlotPicker {
     class Slot(@JvmField val cardId: String, @JvmField val title: String, @JvmField val number: Int)
 
     @JvmStatic
     fun show(activity: Activity, slots: List<Slot>, select: Consumer<String>, show: Consumer<Dialog>) {
-        val dialog = WorkbenchDialog(activity, "选择替换格位", "四个格位都已占用", 440)
-        val explanation = WorkbenchUi.text(activity, "新应用将替换所选格位，原应用仍可从 Dock 调回。", 13, WorkbenchUi.MUTED)
-        explanation.maxLines = 2
-        dialog.body.addView(explanation)
-        val rows = WorkbenchUi.column(activity)
-        rows.setPadding(0, WorkbenchUi.dp(activity, 8f), 0, 0)
-        for (slot in slots) {
-            val row = WorkbenchUi.row(
-                activity, WorkbenchIcon.Kind.APPS,
-                "格位 " + slot.number + " · " + slot.title, "替换这个格位", true, false,
-            )
-            row.setOnClickListener { dialog.runAfterDismiss { select.accept(slot.cardId) } }
-            rows.addView(row)
+        val dialog = WorkbenchDialog(
+            activity,
+            activity.getString(R.string.stage_slot_picker_title),
+            activity.getString(R.string.stage_slot_picker_detail),
+            440,
+        )
+        dialog.setComposeContent {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = activity.getString(R.string.stage_slot_picker_note),
+                    color = FlatTheme.colors.inkMuted,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+                slots.forEach { slot ->
+                    DialogRow(
+                        icon = WorkbenchIcon.Kind.APPS,
+                        label = activity.getString(R.string.stage_slot_row, slot.number, slot.title),
+                        detail = activity.getString(R.string.stage_slot_row_detail),
+                        danger = false,
+                        onClick = { select.accept(slot.cardId) },
+                    )
+                }
+            }
         }
-        dialog.body.addView(rows)
-        dialog.action("取消", false) { dialog.dismiss() }
+        dialog.action(activity.getString(R.string.common_cancel), false) { dialog.dismiss() }
         show.accept(dialog)
     }
 }

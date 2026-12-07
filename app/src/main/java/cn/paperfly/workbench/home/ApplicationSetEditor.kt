@@ -3,15 +3,21 @@ package cn.paperfly.workbench.home
 import android.app.Activity
 import android.app.Dialog
 import android.content.ComponentName
-import android.widget.Button
-import android.widget.EditText
 import android.widget.Toast
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import cn.paperfly.workbench.R
 import cn.paperfly.workbench.data.WorkspacePersistence
 import cn.paperfly.workbench.model.WorkspaceDefinition
 import cn.paperfly.workbench.model.WorkspaceDraft
 import cn.paperfly.workbench.model.WorkspaceStyle
+import cn.paperfly.workbench.ui.FlatTextField
 import cn.paperfly.workbench.ui.WorkbenchDialog
-import cn.paperfly.workbench.ui.WorkbenchUi
 import java.util.function.Consumer
 import kotlin.math.abs
 
@@ -85,36 +91,46 @@ internal class ApplicationSetEditor(
     private fun name() {
         if (activity.isFinishing || activity.isDestroyed) return
         val dialog = WorkbenchDialog(
-            activity, "保存应用组合",
-            "共 " + selection.components().size + " 个应用，下次点击组合即可全部打开", 400,
+            activity, activity.getString(R.string.home_save_set_title),
+            activity.getString(R.string.home_save_set_detail, selection.components().size), 400,
         )
-        val input: EditText = WorkbenchUi.input(dialog.context, "例如：办公、阅读、学习")
-        input.contentDescription = "应用组合名称"
-        dialog.body.addView(input)
-        dialog.action("取消", false) { dialog.dismiss() }
-        val save: Button = dialog.action("保存", true) {}
-        show.accept(dialog)
-        save.setOnClickListener {
-            val name = input.text.toString().trim()
-            if (name.isEmpty()) {
-                input.error = "请输入组合名称"
-                return@setOnClickListener
-            }
-            save.isEnabled = false
-            WorkspacePersistence.get(activity).saveAs(
-                selection.snapshot(), name,
-                { _ ->
-                    if (activity.isFinishing || activity.isDestroyed) return@saveAs
-                    dialog.dismiss()
-                    Toast.makeText(activity, "已保存，点击组合即可打开全部应用", Toast.LENGTH_SHORT).show()
-                    saved.run()
+        dialog.setComposeContent {
+            var name by remember { mutableStateOf("") }
+            var error by remember { mutableStateOf<String?>(null) }
+            FlatTextField(
+                value = name,
+                onValueChange = {
+                    name = it
+                    if (error != null) error = null
                 },
-                { message ->
-                    if (activity.isFinishing || activity.isDestroyed) return@saveAs
-                    save.isEnabled = true
-                    input.error = message
-                },
+                placeholder = activity.getString(R.string.home_save_set_hint),
+                error = error,
+                imeAction = ImeAction.Done,
+                modifier = Modifier.fillMaxWidth(),
             )
+            dialog.setSaveHandler { commit ->
+                val trimmed = name.trim()
+                if (trimmed.isEmpty()) {
+                    error = activity.getString(R.string.home_save_set_need_name)
+                    return@setSaveHandler
+                }
+                commit()
+                WorkspacePersistence.get(activity).saveAs(
+                    selection.snapshot(), trimmed,
+                    { _ ->
+                        if (activity.isFinishing || activity.isDestroyed) return@saveAs
+                        Toast.makeText(activity, R.string.home_save_set_done, Toast.LENGTH_SHORT).show()
+                        saved.run()
+                    },
+                    { message ->
+                        if (activity.isFinishing || activity.isDestroyed) return@saveAs
+                        error = message
+                    },
+                )
+            }
         }
+        dialog.action(activity.getString(R.string.common_cancel), false) { dialog.dismiss() }
+        dialog.action(activity.getString(R.string.common_save), true) {}
+        show.accept(dialog)
     }
 }

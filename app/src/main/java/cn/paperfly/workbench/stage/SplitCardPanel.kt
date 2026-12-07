@@ -1,14 +1,36 @@
 package cn.paperfly.workbench.stage
 
 import android.app.Activity
-import android.widget.LinearLayout
-import android.widget.TextView
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import cn.paperfly.workbench.R
 import cn.paperfly.workbench.model.WorkspaceCard
+import cn.paperfly.workbench.ui.DialogRow
+import cn.paperfly.workbench.ui.FlatSecondaryButton
+import cn.paperfly.workbench.ui.FlatSegmentedControl
+import cn.paperfly.workbench.ui.FlatTheme
 import cn.paperfly.workbench.ui.WorkbenchDialog
 import cn.paperfly.workbench.ui.WorkbenchIcon
-import cn.paperfly.workbench.ui.WorkbenchUi
 import java.util.function.BiConsumer
 import java.util.function.IntConsumer
+import kotlin.math.roundToInt
 
 /** Group editing presentation; CardSession remains the only source of live group ownership. */
 internal object SplitCardPanel {
@@ -24,50 +46,121 @@ internal object SplitCardPanel {
         merge: IntConsumer,
         apply: BiConsumer<List<Float>, Int>,
     ): WorkbenchDialog {
-        val dialog = WorkbenchDialog(activity, "分屏卡片", name + " · " + card.apps.size + " 个应用", 480)
-        val c = dialog.context
-        val box: LinearLayout = dialog.body
-        WorkbenchUi.section(box, "排列方式")
-        val axis = WorkbenchUi.Choices(c, arrayOf("自动排列", "左右排列", "上下排列"), card.axis)
-        box.addView(axis)
-
-        val weights = ArrayList(card.weights)
-        WorkbenchUi.space(box, 20)
-        val proportions = WorkbenchUi.text(c, "", 13, WorkbenchUi.ACCENT)
-        box.addView(proportions)
-        val update = Runnable {
-            val values = weights.map { Math.round(it * 100).toString() + "%" }
-            proportions.text = android.text.TextUtils.join(" · ", values)
-        }
-        update.run()
-        box.addView(
-            WorkbenchUi.text(c, "拖动分隔条，实时调整相邻窗口；轻点分隔条，可单独关闭其中一个应用", 12, WorkbenchUi.MUTED),
+        val dialog = WorkbenchDialog(
+            activity,
+            activity.getString(R.string.split_card_title),
+            activity.getString(R.string.split_card_detail, name, card.apps.size),
+            480,
         )
-        val equal = WorkbenchUi.button(c, "均分所有应用", false)
-        equal.setOnClickListener {
-            for (i in weights.indices) weights[i] = 1f / weights.size
-            update.run()
+        dialog.setComposeContent {
+            SplitCardBody(card, choices, split, merge, apply, dialog)
         }
-        box.addView(equal)
-        val detach = WorkbenchUi.row(
-            c, WorkbenchIcon.Kind.SPLIT, "拆分为独立应用",
-            if (card.apps.size > 1) "保留所有应用，分别放回侧栏" else "当前卡片只有一个应用", false, false,
-        )
-        detach.isEnabled = card.apps.size > 1
-        detach.alpha = if (card.apps.size > 1) 1f else .45f
-        detach.setOnClickListener { dialog.runAfterDismiss(split) }
-        box.addView(detach)
-        WorkbenchUi.section(box, "加入当前分屏卡片")
-        if (choices.isEmpty()) box.addView(WorkbenchUi.text(c, "先在工作台加入其他应用", 13, WorkbenchUi.MUTED))
-        for (item in choices) {
-            dialog.row(WorkbenchIcon.Kind.PLUS, item.name, "合并到当前卡片", false, false) {
-                merge.accept(item.id)
-            }
-        }
-        dialog.action("完成", false) { dialog.dismiss() }
-        dialog.action("应用布局", true) {
-            dialog.runAfterDismiss { apply.accept(weights, axis.selected()) }
-        }
+        dialog.action(activity.getString(R.string.common_done), false) { dialog.dismiss() }
+        dialog.action(activity.getString(R.string.split_card_apply), true) {}
         return dialog
     }
+
+    @Composable
+    private fun SplitCardBody(
+        card: WorkspaceCard,
+        choices: List<Item>,
+        split: Runnable,
+        merge: IntConsumer,
+        apply: BiConsumer<List<Float>, Int>,
+        dialog: WorkbenchDialog,
+    ) {
+        val colors = FlatTheme.colors
+        val weights = remember { mutableStateListOf<Float>().apply { addAll(card.weights) } }
+        var axis by remember { mutableIntStateOf(card.axis) }
+        val proportionalText = weights.joinToString(" · ") { "${(it * 100).roundToInt()}%" }
+
+        dialog.setSaveHandler { commit ->
+            commit()
+            apply.accept(weights.toList(), axis)
+        }
+
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = stringResource(R.string.split_card_arrangement),
+                color = colors.ink,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+            )
+            FlatSegmentedControl(
+                options = listOf(
+                    stringResource(R.string.split_card_auto),
+                    stringResource(R.string.split_card_horizontal),
+                    stringResource(R.string.split_card_vertical),
+                ),
+                selectedIndex = axis,
+                onSelect = { axis = it },
+            )
+            Spacer(Modifier.height(18.dp))
+            Text(
+                text = proportionalText,
+                color = colors.accent,
+                fontSize = 13.sp,
+            )
+            weights.forEachIndexed { index, weight ->
+                Slider(
+                    value = weight,
+                    onValueChange = { weights[index] = it },
+                    valueRange = 0.1f..1f,
+                    colors = SliderDefaults.colors(
+                        thumbColor = colors.accent,
+                        activeTrackColor = colors.accent,
+                        inactiveTrackColor = colors.surfaceMuted,
+                    ),
+                )
+            }
+            Text(
+                text = stringResource(R.string.split_card_weights_hint),
+                color = colors.inkMuted,
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+            )
+            Spacer(Modifier.height(10.dp))
+            FlatSecondaryButton(
+                text = stringResource(R.string.split_card_equalize),
+                onClick = {
+                    val even = 1f / weights.size
+                    for (i in weights.indices) weights[i] = even
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(6.dp))
+            DialogRow(
+                icon = WorkbenchIcon.Kind.SPLIT,
+                label = stringResource(R.string.split_card_detach),
+                detail = stringResource(
+                    if (card.apps.size > 1) R.string.split_card_detach_many else R.string.split_card_detach_one,
+                ),
+                danger = false,
+                onClick = { dialog.runAfterDismiss(split) },
+            )
+            Text(
+                text = stringResource(R.string.split_card_merge_section),
+                color = colors.ink,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(top = 14.dp, bottom = 4.dp),
+            )
+            if (choices.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.split_card_merge_empty),
+                    color = colors.inkMuted,
+                    fontSize = 13.sp,
+                )
+            }
+            choices.forEach { item ->
+                DialogRow(
+                    icon = WorkbenchIcon.Kind.PLUS,
+                    label = item.name,
+                    detail = stringResource(R.string.split_card_merge_detail),
+                    danger = false,
+                    onClick = { merge.accept(item.id) },
+                )
+            }
+        }
+    }
 }
+

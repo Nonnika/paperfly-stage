@@ -103,12 +103,21 @@ internal fun StageScreen.projectedCorners(view: View, width: Int, height: Int): 
     return result
 }
 
+/** Lets a showing dialog swap itself out when a panel's options change. */
+internal var dialogRefresher: (Runnable) -> Unit = { it.run() }
+
 internal fun StageScreen.showWorkbenchDialog(dialog: Dialog) {
     portraitHint.hide()
     dismissDockInteraction()
     (dialog as? WorkbenchDialog)?.preferHostSurface()
     activeDialog = dialog
     syncParallelEdgeGesture()
+    dialogRefresher = { relaunch ->
+        dialog.setOnDismissListener(null)
+        dialog.dismiss()
+        activeDialog = null
+        relaunch.run()
+    }
     dialog.setOnDismissListener {
         if (activeDialog === dialog) activeDialog = null
         if (stageMenuDialog === dialog) {

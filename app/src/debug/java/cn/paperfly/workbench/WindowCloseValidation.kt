@@ -209,10 +209,11 @@ internal class WindowCloseValidation private constructor(private val activity: C
         later(350) {
             val dialog = field(activity, "activeDialog") as WorkbenchDialog
             require(dialog.isShowing, "Divider $boundary tap opens actions")
+            val body = dialog.bodyText()
             for (i in card.apps.indices) {
                 val label = "关闭 " + field(window(card.apps[i].id)!!, "name") + " 窗口"
                 require(
-                    (find(dialog.body, label) != null) == (i == boundary || i == boundary + 1),
+                    body.contains(label) == (i == boundary || i == boundary + 1),
                     "Divider $boundary targets only its adjacent member $i",
                 )
             }
@@ -609,13 +610,10 @@ internal class WindowCloseValidation private constructor(private val activity: C
         later(350) {
             val dialog = field(activity, "activeDialog") as WorkbenchDialog
             require(dialog.isShowing, "$label opens window-specific menu")
-            val button = find(
-                dialog.body,
-                if (split) "关闭 " + field(removed, "name") + " 窗口" else "关闭此窗口",
-            )
-            require(button != null, "$label menu offers its close action")
+            val closeLabel = if (split) "关闭 " + field(removed, "name") + " 窗口" else "关闭此窗口"
+            require(dialog.bodyText().contains(closeLabel), "$label menu offers its close action")
             val trace = CloseTrace(id, label)
-            click(button!!)
+            require(dialog.clickBodyLabel(closeLabel), "$label close action is clickable")
             later(300) {
                 require(window(id) == null && windows().size == count - 1, "$label touch closes only its bound member")
                 require(!dialog.isShowing, "$label dismisses actions before closing")

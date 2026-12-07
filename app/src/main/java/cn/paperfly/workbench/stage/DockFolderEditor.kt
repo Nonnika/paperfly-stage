@@ -2,12 +2,19 @@ package cn.paperfly.workbench.stage
 
 import android.app.Activity
 import android.app.Dialog
-import android.widget.EditText
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import android.widget.Toast
 import cn.paperfly.workbench.home.AppPanel
 import cn.paperfly.workbench.model.AppTarget
 import cn.paperfly.workbench.model.DockEntry
 import cn.paperfly.workbench.model.WorkspaceOptions
+import cn.paperfly.workbench.R
+import cn.paperfly.workbench.ui.FlatTextField
 import cn.paperfly.workbench.ui.WorkbenchDialog
 import cn.paperfly.workbench.ui.WorkbenchUi
 import java.util.function.Consumer
@@ -101,41 +108,48 @@ internal class DockFolderEditor(
     }
 
     private fun name(folder: DockEntry?, selection: List<String>, saved: Runnable) {
-        val heading = if (folder == null) "新建文件夹" else "重命名文件夹"
+        val heading = activity.getString(if (folder == null) R.string.dock_folder_create else R.string.dock_folder_rename)
         val dialog = WorkbenchDialog(activity, heading, null, 400).panelSurface()
-        val input: EditText = WorkbenchUi.input(dialog.context, "文件夹名称")
-        input.background = WorkbenchUi.field(dialog.context, 12f)
-        input.isSingleLine = true
-        input.contentDescription = "文件夹名称"
-        if (folder != null) {
-            input.setText(folder.name)
-            input.setSelection(input.length())
-        }
-        dialog.body.addView(input)
-        dialog.action("取消", false) { dialog.dismiss() }
-        dialog.action("保存", true) {
-            val value = input.text.toString().trim()
-            if (value.isEmpty()) {
-                input.error = "请输入文件夹名称"
-                return@action
-            }
-            val current = options.get()
-            try {
-                if (folder == null) {
-                    update.accept(current.createDockFolder(value, selection))
-                } else {
-                    val existing = current.dockEntry(folder.id)
-                    if (existing == null) {
-                        dialog.dismiss()
-                        return@action
-                    }
-                    update.accept(current.editDockFolder(existing.id, value, existing.members))
+        dialog.setComposeContent {
+            var value by remember { mutableStateOf(folder?.name ?: "") }
+            var error by remember { mutableStateOf<String?>(null) }
+            FlatTextField(
+                value = value,
+                onValueChange = {
+                    value = it
+                    if (error != null) error = null
+                },
+                placeholder = activity.getString(R.string.dock_folder_name_hint),
+                error = error,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            dialog.setSaveHandler { commit ->
+                val trimmed = value.trim()
+                if (trimmed.isEmpty()) {
+                    error = activity.getString(R.string.dock_folder_name_need)
+                    return@setSaveHandler
                 }
-                dialog.runAfterDismiss(saved)
-            } catch (error: IllegalArgumentException) {
-                input.error = "请检查文件夹名称与固定应用数量"
+                val current = options.get()
+                try {
+                    if (folder == null) {
+                        update.accept(current.createDockFolder(trimmed, selection))
+                    } else {
+                        val existing = current.dockEntry(folder.id)
+                        if (existing == null) {
+                            commit()
+                            return@setSaveHandler
+                        }
+                        update.accept(current.editDockFolder(existing.id, trimmed, existing.members))
+                    }
+                    commit()
+                    saved.run()
+                } catch (ignored: IllegalArgumentException) {
+                    error = activity.getString(R.string.dock_folder_name_invalid)
+                }
             }
         }
+        dialog.action(activity.getString(R.string.common_cancel), false) { dialog.dismiss() }
+        dialog.action(activity.getString(R.string.common_save), true) {}
         show.accept(dialog)
     }
 
