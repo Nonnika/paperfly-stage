@@ -570,7 +570,7 @@ internal class StageScreen(
             host.dispatchKeyEvent(e)
             return true
         }
-        if (dock.hasFocus() && (key == KeyEvent.KEYCODE_MENU ||
+        if (dock.view.hasFocus() && (key == KeyEvent.KEYCODE_MENU ||
                 key == KeyEvent.KEYCODE_F10 && e.isShiftPressed)
         ) {
             return host.dispatchKeyEvent(e)

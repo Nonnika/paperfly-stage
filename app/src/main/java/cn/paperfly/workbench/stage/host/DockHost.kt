@@ -206,3 +206,19 @@ internal fun StageScreen.withDockWindow(id: Int, action: Consumer<AppWindow>) {
 internal fun StageScreen.revealDock() {
     dockVisibility.reveal()
 }
+
+/** Dock pills for the parallel-mode controls (Compose layer entry points). */
+internal fun StageScreen.openDockParallelLayout() {
+    if (!parallelMode()) return
+    if (parallelTiles.size() >= 2) showParallelLayoutPicker(dock.parallelLayoutAnchor()) else windowMenu()
+}
+
+internal fun StageScreen.exitDockParallel() {
+    if (!parallelMode()) return
+    applyAppearance(style, false)
+}
+
+internal fun StageScreen.openDockParallelMenu() {
+    if (!parallelMode()) return
+    windowMenu()
+}

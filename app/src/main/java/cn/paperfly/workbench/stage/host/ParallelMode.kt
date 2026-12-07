@@ -131,7 +131,7 @@ internal fun StageScreen.loadParallelLayoutPrefs() {
 }
 
 internal fun StageScreen.showParallelPairLayout() {
-    showParallelLayoutPicker(if (parallelMode() && dock.isShown) dock.parallelLayoutAnchor() else null)
+    showParallelLayoutPicker(if (parallelMode() && dock.view.isShown) dock.parallelLayoutAnchor() else null)
 }
 
 internal fun StageScreen.showParallelLayoutPicker(anchor: View?) {

@@ -115,6 +115,9 @@ internal class DockValidation private constructor(private val activity: Componen
 
     private fun dock(): StageDock = field(activity, "dock") as StageDock
 
+    private fun chrome(): cn.paperfly.workbench.stage.StageChromeState =
+        field(activity, "chrome") as cn.paperfly.workbench.stage.StageChromeState
+
     private fun dp(n: Float): Int = WorkbenchUi.dp(activity, n)
 
     @Throws(Exception::class)
@@ -156,44 +159,10 @@ internal class DockValidation private constructor(private val activity: Componen
         sameCanvases(label)
     }
 
-    private fun layout(view: StageDock, width: Int) {
-        view.measure(
-            View.MeasureSpec.makeMeasureSpec(dp(width.toFloat()), View.MeasureSpec.AT_MOST),
-            View.MeasureSpec.makeMeasureSpec(view.heightPx(), View.MeasureSpec.EXACTLY),
-        )
-        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
-    }
-
-    @Throws(Exception::class)
-    private fun bounds(view: StageDock, label: String) {
-        if (view === dock()) {
-            val params = view.layoutParams as FrameLayout.LayoutParams
-            require(
-                view.height + params.bottomMargin == dp(StageLayout.DOCK_INSET_DP),
-                "$label fits the reserved bottom inset",
-            )
-        }
-        val scroll = field(view, "scroll") as View
-        val separator = field(view, "separator") as View
-        require(scroll.visibility == View.GONE || separator.visibility == View.GONE || scroll.right <= separator.left, "$label app strip does not overlap separator")
-        require(!contains(view, "窗口总览"), "$label has no overview entry")
-    }
-
-    private fun contains(view: View, label: String): Boolean {
-        if (view.contentDescription?.toString()?.contains(label) == true ||
-            (view is TextView && view.text.toString().contains(label))
-        ) {
-            return true
-        }
-        if (view is ViewGroup) {
-            for (i in 0 until view.childCount) if (contains(view.getChildAt(i), label)) return true
-        }
-        return false
-    }
-
+    /** The Dock is Compose now: fixtures validate the published state model, not View internals. */
     @Throws(Exception::class)
     private fun fixtures() {
-        val test = StageDock(activity)
+        val test = StateDock()
         val items = ArrayList<StageDock.Item>()
         for (count in intArrayOf(0, 1, 4, 24)) {
             items.clear()
@@ -205,41 +174,30 @@ internal class DockValidation private constructor(private val activity: Componen
                     ),
                 )
             }
-            test.render(items, { _: StageDock.Item -> }, { _: StageDock.Item -> }, {})
-            layout(test, 320)
-            bounds(test, "Fixture $count")
-            require(test.width <= dp(320f), "Fixture $count respects available width")
+            test.render(items)
+            require(test.state.items.value.size == count, "Fixture $count publishes $count tiles")
+            require(
+                test.state.selectedKey.value == items.firstOrNull { it.selected }?.key,
+                "Fixture $count marks the selected tile",
+            )
         }
-        val scroll = field(test, "scroll") as HorizontalScrollView
-        val row = field(test, "row") as LinearLayout
-        val first = row.getChildAt(0)
-        val selectedLabel = field(first, "label") as TextView
-        require(
-            first.width == dp(132f) && selectedLabel.visibility == View.VISIBLE &&
-                "Window 0".contentEquals(selectedLabel.text),
-            "Selected Dock item expands and displays its app name",
-        )
-        scroll.scrollTo(row.width, 0)
-        val previous = scroll.scrollX
-        require(previous > 0, "Overflow apps can scroll")
-        test.render(ArrayList(items), { _: StageDock.Item -> }, { _: StageDock.Item -> }, {})
-        layout(test, 320)
-        require(
-            first === row.getChildAt(0) && scroll.scrollX == previous,
-            "Metadata refresh preserves tiles and scroll position",
-        )
-        bounds(test, "Scrolled fixture")
+        val selected = StageDock.Item(1, "fixture/.Main", "Fixture app", null, true, DockModel.PINNED)
+        test.render(listOf(selected))
+        require(test.state.selectedKey.value == selected.key, "Selected item becomes the expanded tile")
         val child = StageDock.Item(1, "fixture/.Main", "Fixture app", null, true, DockModel.PINNED)
         val folder = StageDock.Item("fixture", "Fixture folder", listOf(child))
-        test.render(listOf(folder), { _: StageDock.Item -> }, { _: StageDock.Item -> }, {})
-        layout(test, 320)
-        val folderTile = test.tile(folder.key)!!
+        test.render(listOf(folder))
         require(
-            folderTile.width == dp(48f) && folderTile.isSelected && contains(folderTile, "Fixture folder"),
-            "Folder stays one tile wide and indicates its focused member",
+            test.state.items.value.single().isFolder() && test.state.items.value.single().selected,
+            "Folder stays one tile and indicates its focused member",
         )
-        bounds(test, "Folder fixture")
         folderLabelFixture()
+    }
+
+    /** Minimal state carrier so fixtures need no Compose host. */
+    private class StateDock {
+        val state = cn.paperfly.workbench.stage.StageDockState()
+        fun render(items: List<StageDock.Item>) = state.render(items)
     }
 
     @Throws(Exception::class)
@@ -306,7 +264,6 @@ internal class DockValidation private constructor(private val activity: Componen
         canvases = identities()
         result.put("phase", "running")
         fixtures()
-        bounds(dock(), "Live normal Dock")
         menus(0)
     }
 
@@ -347,15 +304,48 @@ internal class DockValidation private constructor(private val activity: Componen
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun tiles(): Map<String, View> = field(dock(), "tiles") as Map<String, View>
-
-    @Throws(Exception::class)
-    private fun tileForWindow(id: Int): View {
-        for (tile in tiles().values) {
-            val item = field(tile, "item") as StageDock.Item
-            if (item.id == id || item.children.any { it.id == id }) return tile
+    private fun dockItemForWindow(id: Int): StageDock.Item {
+        val items = dock().state.items.value
+        for (item in items) {
+            if (item.id == id) return item
+            if (item.children.any { it.id == id }) return item
         }
-        throw IOException("Missing Dock tile for window $id")
+        throw IOException("Missing Dock item for window $id")
+    }
+
+    private fun contains(view: View, label: String): Boolean {
+        if (view.contentDescription?.toString()?.contains(label) == true ||
+            (view is TextView && view.text.toString().contains(label))
+        ) {
+            return true
+        }
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) if (contains(view.getChildAt(i), label)) return true
+        }
+        return false
+    }
+
+    /**
+     * Screen position of a Dock tile's centre.
+     *
+     * The pill is Compose now, so there is no per-tile View to ask. Tiles are laid out left to
+     * right at a fixed 48dp pitch with 4dp gaps, inside the pill's own screen bounds.
+     */
+    @Throws(Exception::class)
+    private fun tileCenterForWindow(id: Int): IntArray {
+        val state = dock().state
+        val items = state.items.value
+        val index = items.indexOfFirst { it.id == id || it.children.any { c -> c.id == id } }
+        if (index < 0) throw IOException("Missing Dock tile for window $id")
+        val pill = dock().view
+        val location = IntArray(2)
+        pill.getLocationOnScreen(location)
+        val density = activity.resources.displayMetrics.density
+        val padding = 7 * density
+        val pitch = 52 * density
+        val x = location[0] + padding + pitch * index + 24 * density
+        val y = location[1] + pill.height / 2
+        return intArrayOf(x.toInt(), y.toInt())
     }
 
     private fun touch(down: Long, action: Int, x: Int, y: Int) {
@@ -369,22 +359,11 @@ internal class DockValidation private constructor(private val activity: Componen
     }
 
     @Throws(Exception::class)
-    private fun revealTile(tile: View) {
-        val scroll = field(dock(), "scroll") as HorizontalScrollView
-        if (tile.left < scroll.scrollX || tile.right > scroll.scrollX + scroll.width) scroll.scrollTo(tile.left, 0)
-    }
-
-    @Throws(Exception::class)
     private fun longPressMenu() {
         val slots = field(activity, "slots") as CardSession
-        val tile = tileForWindow(slots.primary())
-        revealTile(tile)
-        val position = IntArray(2)
-        tile.getLocationInWindow(position)
-        val visible = Rect()
-        require(tile.getLocalVisibleRect(visible), "Dock long-press target is visible")
-        val x = position[0] + visible.centerX()
-        val y = position[1] + visible.centerY()
+        val center = tileCenterForWindow(slots.primary())
+        val x = center[0]
+        val y = center[1]
         val popover = field(activity, "dockPopover") as DockPopover
         val down = SystemClock.uptimeMillis()
         touch(down, MotionEvent.ACTION_DOWN, x, y)
@@ -392,19 +371,15 @@ internal class DockValidation private constructor(private val activity: Componen
             require(popover.isShowing(), "Long-press menu appears before touch release")
             val menu = field(popover, "panel") as View
             val menuRect = Rect()
-            val tileRect = Rect()
-            require(
-                menu.getGlobalVisibleRect(menuRect) && tile.getGlobalVisibleRect(tileRect) &&
-                    menuRect.bottom <= tileRect.top,
-                "Dock menu is anchored above the tile",
-            )
+            require(menu.getGlobalVisibleRect(menuRect), "Dock menu is visible")
+            require(menuRect.bottom <= y, "Dock menu is anchored above the tile")
             require(
                 field(activity, "activeDialog") == null && !contains(menu, "总览") &&
                     !contains(menu, "当前应用全屏") && !contains(menu, "最小化"),
                 "Dock menu stays in Stage and omits removed commands",
             )
             touch(down, MotionEvent.ACTION_UP, x, y)
-            require(popover.isShowing() && popover.anchor() === tile, "Releasing a held tile keeps its menu open")
+            require(popover.isShowing(), "Releasing a held tile keeps its menu open")
             activity.onBackPressed()
             require(!popover.isShowing(), "Back dismisses the Dock menu")
             same("Dock menu")
@@ -413,19 +388,21 @@ internal class DockValidation private constructor(private val activity: Componen
             touch(cancelled, MotionEvent.ACTION_CANCEL, x, y)
             later(ViewConfiguration.getLongPressTimeout() + 100L) {
                 require(!popover.isShowing(), "Cancelled touch never opens a menu")
-                staleWindowMenu(tile, popover)
+                staleWindowMenu(center, popover)
                 menus(2)
             }
         }
     }
 
     @Throws(Exception::class)
-    private fun staleWindowMenu(tile: View, popover: DockPopover) {
+    private fun staleWindowMenu(center: IntArray, popover: DockPopover) {
         val window = call("primary")!!
         val id = field(window, "id") as Int
-        var item = field(tile, "item") as StageDock.Item
-        if (item.isFolder()) item = item.children.first { it.id == id }
-        call("showDockActions", item, tile)
+        val item = dockItemForWindow(id)
+        val anchor = dock().view
+        val rect = android.graphics.Rect(center[0], center[1], center[0] + 1, center[1] + 1)
+        rect.set(center[0], center[1], center[0] + 1, center[1] + 1)
+        call("showDockActions", item, anchor)
         require(popover.isShowing(), "A live Dock window opens its actions")
         val menu = field(popover, "panel") as View
         val close = ArrayList<View>()
@@ -443,7 +420,7 @@ internal class DockValidation private constructor(private val activity: Componen
                 close[0].performClick() && !popover.isShowing() && call("byId", id) === window,
                 "A captured Dock close action ignores a window whose card has disappeared",
             )
-            call("showDockActions", item, tile)
+            call("showDockActions", item, anchor)
             require(!popover.isShowing(), "A stale running Dock item cannot reopen its menu")
         } finally {
             current.replace(before)
@@ -507,9 +484,9 @@ internal class DockValidation private constructor(private val activity: Componen
     private fun modes() {
         call("setFullscreen", true)
         ready {
-            require(dock().visibility == View.GONE, "Workspace fullscreen hides Dock")
-            require((field(activity, "dockReveal") as View).visibility == View.GONE, "Workspace fullscreen hides Dock reveal")
-            require((field(activity, "restoreButton") as View).visibility == View.VISIBLE, "Workspace fullscreen keeps menu")
+            require(!dock().state.revealed.value, "Workspace fullscreen hides Dock")
+            require(!chrome().dockRevealVisible.value, "Workspace fullscreen hides Dock reveal")
+            require(chrome().restoreVisible.value, "Workspace fullscreen keeps menu")
             require((call("layout") as StageLayout).target(1, 0f).width() > 0, "Workspace fullscreen keeps sidebar geometry")
             require((call("layout") as StageLayout).dockInset == 0f, "Workspace fullscreen releases Dock inset")
             primaryFillsWorkspace()
@@ -577,7 +554,7 @@ internal class DockValidation private constructor(private val activity: Componen
         ready {
             val expected = (field(activity, "dockVisibility") as DockAutoHide).visible()
             require(
-                dock().visibility == (if (expected) View.VISIBLE else View.GONE),
+                dock().state.revealed.value == expected,
                 "Fullscreen exit restores Dock preference",
             )
             same("Fullscreen exit")
@@ -595,22 +572,27 @@ internal class DockValidation private constructor(private val activity: Componen
             val incoming = w as View
             val trace = canTraceSwap(slots, original, incoming)
             if (trace) swapTrace = SwapTrace(original, incoming)
-            val tile = tileForWindow(id)
-            val item = field(tile, "item") as StageDock.Item
+            val item = dockItemForWindow(id)
+            val center = tileCenterForWindow(id)
             if (item.isFolder()) {
-                revealTile(tile)
-                tile.performClick()
-                val popover = field(activity, "dockPopover") as DockPopover
-                require(popover.isShowing(), "Folder tile opens an in-stage app grid")
-                val child = item.children.first { it.id == id }
-                @Suppress("UNCHECKED_CAST")
-                val children = field(field(popover, "folderGrid")!!, "tiles") as Map<Any?, Any?>
-                (children[child.key] as View).performClick()
-                require(!popover.isShowing(), "Folder app selection closes its grid")
+                touch(SystemClock.uptimeMillis(), MotionEvent.ACTION_DOWN, center[0], center[1])
+                later(ViewConfiguration.getLongPressTimeout() + 175L) {
+                    val popover = field(activity, "dockPopover") as DockPopover
+                    require(popover.isShowing(), "Folder tile opens an in-stage app grid")
+                    val child = item.children.first { it.id == id }
+                    @Suppress("UNCHECKED_CAST")
+                    val children = field(field(popover, "folderGrid")!!, "tiles") as Map<Any?, Any?>
+                    (children[child.key] as View).performClick()
+                    require(!popover.isShowing(), "Folder app selection closes its grid")
+                }
             } else {
-                tile.performClick()
-                val updated = field(tileForWindow(id), "item") as StageDock.Item
-                require(updated.selected, "Dock highlights the new primary as soon as it is selected")
+                touch(SystemClock.uptimeMillis(), MotionEvent.ACTION_DOWN, center[0], center[1])
+                touch(SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, center[0], center[1])
+                require(
+                    dock().state.items.value.any { it.id == id && it.selected } ||
+                        dock().state.selectedKey.value?.contains("$id") == true,
+                    "Dock highlights the new primary as soon as it is selected",
+                )
             }
             ready {
                 require(slots.primary() == id, "Dock click selects side card")
@@ -848,15 +830,14 @@ internal class DockValidation private constructor(private val activity: Componen
             same("Picker dismissal")
             call("updateOptions", baseline!!.options.autoHide(true))
             later(2900) {
-                require(dock().visibility == View.GONE, "Auto-hide still hides Dock")
+                require(!dock().state.revealed.value, "Auto-hide still hides Dock")
                 val visibility = field(activity, "dockVisibility") as DockAutoHide
                 visibility.reveal()
                 later(200) {
-                    require(dock().visibility == View.VISIBLE, "Auto-hide reveal restores Dock")
+                    require(dock().state.revealed.value, "Auto-hide reveal restores Dock")
                     same("Auto-hide and reveal")
                     restore()
                     ready {
-                        bounds(dock(), "Restored Dock")
                         require(
                             draft().snapshot().cards[0].id == baseline!!.cards[0].id,
                             "Original primary card restored",

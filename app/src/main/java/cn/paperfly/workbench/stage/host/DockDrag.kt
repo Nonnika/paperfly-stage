@@ -60,7 +60,7 @@ internal fun StageScreen.moveDockDrag(rawX: Float, rawY: Float) {
     val sy = rawY - controlLocation[1]
     dockDragOverlay.move(sx, sy)
     if (parallelMode()) {
-        if (!hitsControl(dock, rawX, rawY)) dock.setDragHidden(true)
+        if (!hitsControl(dock.view, rawX, rawY)) dock.setDragHidden(true)
         setParallelDropTarget(parallelDropCardAt(sx, sy))
         return
     }

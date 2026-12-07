@@ -110,7 +110,7 @@ internal fun StageScreen.markParallelDragTravel(event: android.view.DragEvent, d
     scene.getLocationOnScreen(controlLocation)
     val screenX = controlLocation[0] + event.x
     val screenY = controlLocation[1] + event.y
-    if (!hitsControl(dock, screenX, screenY)) drag.moved = true
+    if (!hitsControl(dock.view, screenX, screenY)) drag.moved = true
 }
 
 internal fun StageScreen.parallelDropCardAt(x: Float, y: Float): String? {
@@ -118,7 +118,7 @@ internal fun StageScreen.parallelDropCardAt(x: Float, y: Float): String? {
     scene.getLocationOnScreen(controlLocation)
     val screenX = controlLocation[0] + x
     val screenY = controlLocation[1] + y
-    if (!dock.isDragHidden() && hitsControl(dock, screenX, screenY)) {
+    if (!dock.isDragHidden() && hitsControl(dock.view, screenX, screenY)) {
         return null
     }
     // The Compose handle occupies the bottom-left corner when visible.
@@ -169,7 +169,7 @@ internal fun StageScreen.parallelDropAddBounds(): StageLayout.Bounds? {
     }
     val width = dp(150f).toFloat()
     val height = dp(44f).toFloat()
-    val bottom = max(height, (scene.height - dock.height - dp(12f)).toFloat())
+    val bottom = max(height, (scene.height - dock.view.height - dp(12f)).toFloat())
     val center = scene.width / 2f
     return StageLayout.Bounds(center - width / 2, bottom - height, center + width / 2, bottom)
 }

@@ -229,12 +229,7 @@ private fun StageScreen.buildParallelTools() {
 
 private fun StageScreen.buildDock() {
 dockCatalog = DockCatalog(host)
-dock = StageDock(
-    host,
-    { if (parallelMode()) applyAppearance(style, false) },
-    { windowMenu() },
-    { showParallelLayoutPicker(dock.parallelLayoutAnchor()) },
-)
+dock = StageDock(host, this)
 dockPopover = DockPopover(backdropHost.scene) { updateDockHold() }
 dockFolders = DockFolderEditor(
     host, { draft!!.snapshot().options }, { updateOptions(it) },
@@ -254,8 +249,8 @@ val dockParams = FrameLayout.LayoutParams(-2, dock.heightPx(), Gravity.BOTTOM or
 dockParams.bottomMargin = dp(StageLayout.DOCK_INSET_DP) - dockParams.height
 dockParams.leftMargin = dp(24f)
 dockParams.rightMargin = dp(24f)
-scene.addView(dock, dockParams)
-dock.translationZ = dp(65f).toFloat()
+scene.addView(dock.view, dockParams)
+dock.view.translationZ = dp(65f).toFloat()
 dock.attachBackdrop(backdropHost.scene)
 refreshDock()
 splitDividerCallbacks = object : SplitDividerCallbacks {
@@ -308,7 +303,7 @@ splitDividerCallbacks = object : SplitDividerCallbacks {
     }
 }
 
-dock.setOnTouchListener { _, _ ->
+dock.view.setOnTouchListener { _, _ ->
     if (!parallelMode()) dockVisibility.interact()
     false
 }

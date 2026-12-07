@@ -148,7 +148,7 @@ internal class ParityValidation private constructor(private val activity: Compon
                         call("select", first)
                         later(700) {
                             val dock = field(activity, "dock") as StageDock
-                            val anchor = dock.tile("window:" + id(first!!)) ?: dock
+                            val anchor = dock.view
                             val item = StageDock.Item(
                                 id(first!!), PROBE, field(first!!, "name") as String,
                                 null, true, DockModel.RUNNING,

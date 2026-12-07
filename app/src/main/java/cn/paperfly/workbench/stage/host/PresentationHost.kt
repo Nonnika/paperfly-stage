@@ -170,7 +170,7 @@ internal fun StageScreen.renderFullscreenChrome() {
     val dockReady = parallelMode() || dockHasItems
     val showDock = interactive && dockShown && dockReady
     val showReveal = interactive && dockVisibility.revealAvailable() && dockReady
-    renderChrome(dock, showDock || transitioning && dockShown && dockReady, normal, full * distance - dockInset)
+    renderChrome(dock.view, showDock || transitioning && dockShown && dockReady, normal, full * distance - dockInset)
     dock.setChromeInteractive(showDock)
     // These two buttons are Compose now; the stage publishes their presentation.
     chrome.dockReveal(
@@ -188,7 +188,7 @@ internal fun StageScreen.renderFullscreenChrome() {
     } else {
         0f
     }
-    dock.translationX = dockX
+    dock.view.translationX = dockX
     chrome.dockReveal(
         visible = chrome.dockRevealVisible.value,
         alpha = chrome.dockRevealAlpha.value,
@@ -259,7 +259,7 @@ internal fun StageScreen.positionRestore(insets: WindowInsets) {
         )
     }
     chromeRestoreInsets = left to bottom
-    val dockParams = dock.layoutParams as FrameLayout.LayoutParams
+    val dockParams = dock.view.layoutParams as FrameLayout.LayoutParams
     val dockBottom = dp(StageLayout.DOCK_INSET_DP) - dockParams.height + dockSafeBottom
     val dockSide = if (parallelMode()) max(left, right) + dp(16f) else dp(24f)
     if (dockParams.bottomMargin != dockBottom || dockParams.leftMargin != dockSide ||
@@ -268,7 +268,7 @@ internal fun StageScreen.positionRestore(insets: WindowInsets) {
         dockParams.bottomMargin = dockBottom
         dockParams.leftMargin = dockSide
         dockParams.rightMargin = dockSide
-        dock.layoutParams = dockParams
+        dock.view.layoutParams = dockParams
     }
 }
 
