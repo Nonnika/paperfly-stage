@@ -36,7 +36,11 @@ internal object SplitWindowMenu {
     )
 
     @JvmStatic
-    fun create(activity: Activity, anchor: View, items: List<Item>, layout: Runnable): WorkbenchDialog {
+    fun create(activity: Activity, anchor: View, items: List<Item>, layout: Runnable): WorkbenchDialog =
+        create(activity, android.graphics.Rect(anchor.left, anchor.top, anchor.right, anchor.bottom), items, layout)
+
+    @JvmStatic
+    fun create(activity: Activity, anchor: android.graphics.Rect, items: List<Item>, layout: Runnable): WorkbenchDialog {
         val dialog = WorkbenchDialog(
             activity,
             activity.getString(R.string.split_menu_title),

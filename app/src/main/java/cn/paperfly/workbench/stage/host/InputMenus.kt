@@ -4,6 +4,7 @@ import android.view.View
 import cn.paperfly.workbench.live.MemorySamplingPolicy
 import cn.paperfly.workbench.model.WorkspaceCard
 import cn.paperfly.workbench.stage.SplitWindowMenu
+import cn.paperfly.workbench.stage.StageLayout
 import cn.paperfly.workbench.stage.StageMenu
 import cn.paperfly.workbench.stage.StageMenuPresentation
 import cn.paperfly.workbench.stage.StageScreen
@@ -100,7 +101,12 @@ internal fun StageScreen.windowMenu() {
     scheduleMemory(MemorySamplingPolicy.Trigger.OPEN, false)
 }
 
-internal fun StageScreen.splitWindowActions(card: WorkspaceCard, boundary: Int, horizontal: Boolean, anchor: View) {
+internal fun StageScreen.splitWindowActions(
+    card: WorkspaceCard,
+    boundary: Int,
+    horizontal: Boolean,
+    anchorBounds: StageLayout.Bounds,
+) {
     val current = primary()
     if (ending || resizing || current == null || slots.card(current.id)?.id != card.id ||
         boundary < 0 || boundary + 1 >= card.apps.size
@@ -126,7 +132,13 @@ internal fun StageScreen.splitWindowActions(card: WorkspaceCard, boundary: Int, 
             }
         }
     }
-    if (items.size == 2) showWorkbenchDialog(SplitWindowMenu.create(host, anchor, items) { editGroup() })
+    if (items.size == 2) {
+        val anchorRect = android.graphics.Rect(
+            anchorBounds.left.toInt(), anchorBounds.top.toInt(),
+            anchorBounds.right.toInt(), anchorBounds.bottom.toInt(),
+        )
+        showWorkbenchDialog(SplitWindowMenu.create(host, anchorRect, items) { editGroup() })
+    }
 }
 
 internal fun StageScreen.windowActions(w: AppWindow) {

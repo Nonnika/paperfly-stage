@@ -5,6 +5,8 @@ import android.view.WindowInsets
 import cn.paperfly.workbench.model.WorkspaceStyle
 import cn.paperfly.workbench.stage.CanvasSize
 import cn.paperfly.workbench.stage.StageLayout
+import cn.paperfly.workbench.stage.PaneLayout
+import cn.paperfly.workbench.stage.SplitDividerState
 import cn.paperfly.workbench.stage.StageScreen
 import cn.paperfly.workbench.stage.host.adaptFullscreenPrimary
 import cn.paperfly.workbench.stage.host.canvasSettling
@@ -144,7 +146,7 @@ internal fun StageScreen.updateSplitDivider() {
     val visible = !parallelMode() && card != null && card.apps.size > 1 &&
         !card.effectiveFreeform() && !resizing && !canvasSettling() && lastFrameNanos == 0L
     if (!visible) {
-        splitDivider.visibility = View.GONE
+        splitDivider.hide()
         splitDivider.cancel()
         return
     }
@@ -159,8 +161,7 @@ internal fun StageScreen.updateSplitDivider() {
     val first = canvas.member(reference, 0, card!!.weights, card.axis)
     val horizontal = first.height() == reference.height()
     val scale = if (horizontal) area.width() / reference.width() else area.height() / reference.height()
-    splitDivider.configure(card, area, horizontal, dp(4f) * scale)
-    splitDivider.visibility = View.VISIBLE
+    splitDivider.configure(card.id, card.weights, area, horizontal, dp(4f) * scale)
 }
 
 internal fun StageScreen.presentedPerspectiveHorizon(): Float = (presentedRailTop() + presentedRailBottom()) / 2f
@@ -188,4 +189,24 @@ internal fun StageScreen.relayout(animate: Boolean) {
     if (appPanel?.isShowing == true) appPanel?.configurationChanged()
     (activeDialog as? WorkbenchDialog)?.fit()
     syncRailActivity()
+}
+
+/** Accessibility: move one divider by a small delta (like a seekbar step). */
+internal fun StageScreen.stepSplitDivider(
+    config: SplitDividerState.Configuration,
+    index: Int,
+    direction: Float,
+) {
+    val card = slots.card(primary()?.id ?: return) ?: return
+    val length = (if (config.horizontal) config.area.width() else config.area.height()) -
+        config.gap * (config.weights.size - 1)
+    val coordinate = PaneLayout.divider(config.area, config.weights, index, config.horizontal, config.gap) +
+        direction * length * .05f
+    val next = PaneLayout.moveDivider(
+        config.area, config.weights, index, coordinate, config.horizontal, config.gap, dp(100f).toFloat(),
+    )
+    slots.splitOptions(next, card.axis)
+    layoutDirty = true
+    relayout(true)
+    changed()
 }

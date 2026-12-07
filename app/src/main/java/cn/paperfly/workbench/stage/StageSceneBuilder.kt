@@ -280,8 +280,9 @@ dockDragOverlay = DockDragOverlay(host)
 scene.addView(dockDragOverlay, FrameLayout.LayoutParams(-1, -1))
 dockDragOverlay.translationZ = dp(75f).toFloat()
 refreshDock()
-splitDivider = SplitDivider(host, object : SplitDivider.Actions {
-    override fun begin(card: WorkspaceCard) {
+splitDividerCallbacks = object : SplitDividerCallbacks {
+    override fun begin(cardId: String) {
+        val card = slots.card(primary()?.id ?: return) ?: return
         liveReflow = false
         splitCommitting = splitCommitting && sameSplitPreview(card)
         splitPreview = card
@@ -290,14 +291,16 @@ splitDivider = SplitDivider(host, object : SplitDivider.Actions {
         refreshDock()
     }
 
-    override fun preview(card: WorkspaceCard, weights: List<Float>) {
+    override fun preview(cardId: String, weights: List<Float>) {
+        val card = slots.card(primary()?.id ?: return) ?: return
         splitPreview = card.withSplit(weights, card.axis)
         arrange(false)
     }
 
-    override fun end(card: WorkspaceCard, weights: List<Float>, commit: Boolean) {
+    override fun end(cardId: String, weights: List<Float>, commit: Boolean) {
         val w = primary()
         val current = w?.let { slots.card(it.id) }
+        val card = current ?: return
         if (commit && current != null && current.id == card.id && current.weights == card.weights &&
             weights != card.weights
         ) {
@@ -321,12 +324,12 @@ splitDivider = SplitDivider(host, object : SplitDivider.Actions {
         refreshDock()
     }
 
-    override fun edit(card: WorkspaceCard, boundary: Int, horizontal: Boolean, anchor: View) =
-        splitWindowActions(card, boundary, horizontal, anchor)
-})
-scene.addView(splitDivider, FrameLayout.LayoutParams(-1, -1))
-splitDivider.translationZ = dp(50f).toFloat()
-splitDivider.visibility = View.GONE
+    override fun edit(cardId: String, boundary: Int, horizontal: Boolean, anchorBounds: StageLayout.Bounds) {
+        val card = slots.card(primary()?.id ?: return) ?: return
+        splitWindowActions(card, boundary, horizontal, anchorBounds)
+    }
+}
+
 dock.setOnTouchListener { _, _ ->
     if (!parallelMode()) dockVisibility.interact()
     false

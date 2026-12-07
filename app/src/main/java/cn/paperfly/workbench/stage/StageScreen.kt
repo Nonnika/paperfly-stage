@@ -220,7 +220,8 @@ internal class StageScreen(
     var service: IWorkbenchService? = null
     lateinit var scene: FrameLayout
     lateinit var backdropHost: InsetBackdropHost
-    lateinit var splitDivider: SplitDivider
+    val splitDivider = SplitDividerState()
+    lateinit var splitDividerCallbacks: SplitDividerCallbacks
     // endregion
 
     // region Parallel layout

@@ -19,7 +19,6 @@ import cn.paperfly.workbench.model.WorkspaceDraft
 import cn.paperfly.workbench.model.WorkspaceLibrary
 import cn.paperfly.workbench.model.WorkspaceStyle
 import cn.paperfly.workbench.stage.CardSession
-import cn.paperfly.workbench.stage.SplitDivider
 import cn.paperfly.workbench.stage.StageLayout
 import cn.paperfly.workbench.stage.StageMotion
 import cn.paperfly.workbench.ui.WorkbenchDialog
@@ -193,8 +192,43 @@ internal class WindowCloseValidation private constructor(private val activity: C
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun handle(boundary: Int): View =
-        (field(field(activity, "splitDivider")!!, "handles") as List<Any>)[boundary] as View
+    /** Split handles are Compose now; inject a synthetic tap/drag at the handle's screen position. */
+    private fun handleCenter(boundary: Int): android.graphics.Rect? {
+        val divider = field(activity, "splitDivider") as cn.paperfly.workbench.stage.SplitDividerState
+        val config = divider.configuration.value ?: return null
+        val scene = field(activity, "scene") as View
+        val location = IntArray(2)
+        scene.getLocationOnScreen(location)
+        val index = boundary
+        val coordinate = cn.paperfly.workbench.stage.PaneLayout.divider(
+            config.area, config.weights, index, config.horizontal, config.gap,
+        )
+        val middle = if (config.horizontal) (config.area.top + config.area.bottom) / 2f
+        else (config.area.left + config.area.right) / 2f
+        val density = activity.resources.displayMetrics.density
+        val w = (if (config.horizontal) 32f else 64f) * density
+        val h = (if (config.horizontal) 64f else 32f) * density
+        val x = (if (config.horizontal) coordinate else middle) - w / 2f
+        val y = (if (config.horizontal) middle else coordinate) - h / 2f
+        return android.graphics.Rect(
+            (location[0] + x).toInt(), (location[1] + y).toInt(),
+            (location[0] + x + w).toInt(), (location[1] + y + h).toInt(),
+        )
+    }
+
+    private fun clickHandle(boundary: Int) {
+        val bounds = handleCenter(boundary) ?: return
+        val down = SystemClock.uptimeMillis()
+        for (action in intArrayOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(
+                down, SystemClock.uptimeMillis(), action,
+                bounds.centerX().toFloat(), bounds.centerY().toFloat(), 0,
+            )
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            activity.dispatchTouchEvent(event)
+            event.recycle()
+        }
+    }
 
     @Throws(Exception::class)
     private fun menus(boundary: Int, next: Step) {
@@ -205,7 +239,7 @@ internal class WindowCloseValidation private constructor(private val activity: C
         }
         val before = draft().snapshot()
         val focus = slots().primary()
-        click(handle(boundary))
+        clickHandle(boundary)
         later(350) {
             val dialog = field(activity, "activeDialog") as WorkbenchDialog
             require(dialog.isShowing, "Divider $boundary tap opens actions")
@@ -457,17 +491,16 @@ internal class WindowCloseValidation private constructor(private val activity: C
 
     @Throws(Exception::class)
     private fun dragChecks() {
-        val divider = field(activity, "splitDivider") as SplitDivider
-        val horizontal = field(divider, "horizontal") as Boolean
+        val divider = field(activity, "splitDivider") as cn.paperfly.workbench.stage.SplitDividerState
+        val config = divider.configuration.value!!
+        val horizontal = config.horizontal
         val before = draft().snapshot()
         val card = before.cards[0]
         for (boundary in 0 until card.apps.size - 1) {
-            val handle = handle(boundary)
             val member = window(card.apps[boundary].id) as View
-            val location = IntArray(2)
-            handle.getLocationOnScreen(location)
-            var x = location[0] + handle.width / 2f
-            var y = location[1] + handle.height / 2f
+            val bounds = handleCenter(boundary)!!
+            var x = bounds.centerX().toFloat()
+            var y = bounds.centerY().toFloat()
             val scale = if (horizontal) member.scaleX else member.scaleY
             val down = SystemClock.uptimeMillis()
             for (action in intArrayOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE)) {
@@ -601,7 +634,7 @@ internal class WindowCloseValidation private constructor(private val activity: C
         if (split) {
             var index = 0
             while (card.apps[index].id != id) index++
-            click(handle(min(index, card.apps.size - 2)))
+            clickHandle(min(index, card.apps.size - 2))
         } else {
             @Suppress("UNCHECKED_CAST")
             val tiles = field(field(activity, "dock")!!, "tiles") as Map<String, View>

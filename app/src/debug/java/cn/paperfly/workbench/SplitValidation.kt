@@ -12,7 +12,6 @@ import cn.paperfly.workbench.model.WorkspaceDefinition
 import cn.paperfly.workbench.model.WorkspaceDraft
 import cn.paperfly.workbench.stage.CardSession
 import cn.paperfly.workbench.stage.PaneLayout
-import cn.paperfly.workbench.stage.SplitDivider
 import cn.paperfly.workbench.stage.StageDock
 import cn.paperfly.workbench.stage.StageLayout
 import java.io.File
@@ -119,10 +118,14 @@ internal class SplitValidation private constructor(private val activity: Compone
 
     private fun dock(): StageDock = field(activity, "dock") as StageDock
 
-    private fun divider(): SplitDivider = field(activity, "splitDivider") as SplitDivider
+    private fun divider(): cn.paperfly.workbench.stage.SplitDividerState =
+        field(activity, "splitDivider") as cn.paperfly.workbench.stage.SplitDividerState
 
     @Suppress("UNCHECKED_CAST")
-    private fun handleCount(): Int = (field(divider(), "handles") as List<Any>).size
+    private fun handleCount(): Int {
+        val config = divider().configuration.value ?: return 0
+        return (config.weights.size - 1).coerceAtLeast(0)
+    }
 
     @Throws(Exception::class)
     private fun start() {
