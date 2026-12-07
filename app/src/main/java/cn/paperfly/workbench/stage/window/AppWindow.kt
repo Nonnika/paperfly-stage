@@ -20,7 +20,7 @@ import cn.paperfly.workbench.stage.PortraitCompatibility
 import cn.paperfly.workbench.stage.RailActivityPolicy
 import cn.paperfly.workbench.stage.RailFramePreview
 import cn.paperfly.workbench.stage.StageCardPose
-import cn.paperfly.workbench.stage.StageLoadingView
+import cn.paperfly.workbench.stage.LoadingCoverState
 import cn.paperfly.workbench.stage.StageMotion
 import cn.paperfly.workbench.stage.WindowOverlayState
 import cn.paperfly.workbench.ui.SpecularRimDrawable
@@ -50,7 +50,7 @@ internal class AppWindow(
     @JvmField var name: String = windowName + if (additionalInstance) " · 新窗口" else ""
     @JvmField var texture: TextureView
     @JvmField var activeSurface: SurfaceTexture? = null
-    @JvmField val cover: StageLoadingView
+    @JvmField val cover: LoadingCoverState
 
     /** Rail badge + freeform chrome, rendered by the Compose overlay layer. */
     @JvmField val overlay = WindowOverlayState()
@@ -178,8 +178,7 @@ internal class AppWindow(
         texture.isOpaque = true
         texture.surfaceTextureListener = this
         addView(texture, FrameLayout.LayoutParams(-1, -1))
-        cover = StageLoadingView(context, name)
-        addView(cover, FrameLayout.LayoutParams(-1, -1))
+        cover = LoadingCoverState(name)
         overlay.badge(true, 0f, 0f, 0, 1f, name, 1, false)
         overlay.chrome(false, 0f, 0f, 0f, 0f, 0f, name)
         setOnGenericMotionListener { _, e -> host.onGenericMotion(this, e) }
@@ -214,7 +213,7 @@ internal class AppWindow(
         }
         clearRailFrame()
         railPreview = frame
-        addView(frame, indexOfChild(cover), FrameLayout.LayoutParams(-1, -1))
+        addView(frame, 1, FrameLayout.LayoutParams(-1, -1))
         return true
     }
 
