@@ -72,6 +72,7 @@ private fun BoxScope.ChromeContent(screen: StageScreen, density: Float) {
 
     RestoreButton(screen)
     DockRevealPill(screen)
+    BackGestureIndicatorLayer(screen)
     LoadingCoverLayer(screen)
     WindowOverlaysLayer(screen)
     SplitDividerLayer(screen)

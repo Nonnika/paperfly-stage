@@ -38,7 +38,11 @@ internal class StageBackGesture(
     private val report: Consumer<String>,
 ) {
     private val gesture: EdgeBackGesture
-    private val indicator: Indicator
+
+    /** Indicator presentation, rendered by the Compose chrome layer. */
+    @JvmField val indicator = BackGestureIndicatorState()
+    @JvmField val density: Float = activity.resources.displayMetrics.density
+
     private var callback: Any? = null
     private var consuming = false
     private var fallbackCommittedAt = 0L
@@ -50,11 +54,6 @@ internal class StageBackGesture(
             ViewConfiguration.get(activity).scaledTouchSlop.toFloat(),
             24 * density, 56 * density,
         )
-        indicator = Indicator(activity, density)
-        indicator.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        indicator.visibility = View.GONE
-        indicator.translationZ = 100 * density
-        scene.addView(indicator, FrameLayout.LayoutParams(-1, -1))
         if (Build.VERSION.SDK_INT >= 34) {
             callback = object : android.window.OnBackAnimationCallback {
                 override fun onBackStarted(event: android.window.BackEvent) {
@@ -98,7 +97,7 @@ internal class StageBackGesture(
             MotionEvent.ACTION_DOWN -> {
                 consuming = false
                 fallbackCommittedAt = 0
-                gesture.begin(x, y, decor.width.toFloat(), decor.height.toFloat(), 40 * indicator.density)
+                gesture.begin(x, y, decor.width.toFloat(), decor.height.toFloat(), 40 * density)
             }
             MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL -> {
                 val owned = consuming
@@ -210,129 +209,5 @@ internal class StageBackGesture(
         downstream.test(cancel)
         cancel.recycle()
         cancelTouches.run()
-    }
-
-    @SuppressLint("ViewConstructor")
-    private class Indicator(activity: Activity, @JvmField val density: Float) : View(activity) {
-        private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-        private val blobFillShader = LinearGradient(
-            0f, 0f, 1f, 1f,
-            intArrayOf(0xf5ffffff.toInt(), 0xf0f1f5f9.toInt()),
-            null,
-            Shader.TileMode.CLAMP,
-        )
-        private val blobFillMatrix = Matrix()
-        private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 1f * density
-        }
-        private val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-        }
-        private val blobPath = Path()
-        private var y = 0f
-        private var progress = 0f
-        private var armed = false
-        private var retractAnimator: ValueAnimator? = null
-
-        fun show(y: Float, progress: Float) {
-            retractAnimator?.cancel()
-            retractAnimator = null
-            this.y = y
-            val clamped = progress.coerceIn(0f, 1.35f)
-            val nowArmed = clamped >= 1f
-            if (nowArmed && !armed) {
-                performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-            }
-            armed = nowArmed
-            this.progress = clamped
-            visibility = VISIBLE
-            invalidate()
-        }
-
-        fun retract() {
-            if (visibility != VISIBLE) return
-            armed = false
-            retractAnimator?.cancel()
-            if (!UiMotion.animatorsEnabled()) {
-                hideImmediate()
-                return
-            }
-            retractAnimator = ValueAnimator.ofFloat(progress, 0f).apply {
-                duration = 140L
-                interpolator = UiMotion.SILK_OUT
-                addUpdateListener {
-                    progress = it.animatedValue as Float
-                    invalidate()
-                }
-                addListener(object : AnimatorListenerAdapter() {
-                    override fun onAnimationEnd(animation: Animator) {
-                        retractAnimator = null
-                        visibility = GONE
-                    }
-                })
-                start()
-            }
-        }
-
-        fun hideImmediate() {
-            retractAnimator?.cancel()
-            retractAnimator = null
-            armed = false
-            progress = 0f
-            visibility = GONE
-        }
-
-        override fun onDetachedFromWindow() {
-            hideImmediate()
-            super.onDetachedFromWindow()
-        }
-
-        override fun onDraw(canvas: Canvas) {
-            val p = progress.coerceIn(0f, 1.35f)
-            if (p <= 0.01f) return
-            val w = width.toFloat()
-            val reach = (18f + 22f * min(1.25f, p)) * density
-            val spreadY = (54f - 10f * min(1f, p)) * density
-            val peakX = w - reach
-
-            // Organic elastic Bezier edge-droplet emerging from the right screen edge
-            blobPath.rewind()
-            blobPath.moveTo(w, y - spreadY)
-            blobPath.cubicTo(
-                w, y - spreadY * 0.45f,
-                peakX, y - spreadY * 0.40f,
-                peakX, y,
-            )
-            blobPath.cubicTo(
-                peakX, y + spreadY * 0.40f,
-                w, y + spreadY * 0.45f,
-                w, y + spreadY,
-            )
-            blobPath.close()
-
-            blobFillMatrix.setScale(kotlin.math.max(1f, w - peakX), kotlin.math.max(1f, spreadY * 1.2f))
-            blobFillMatrix.postTranslate(peakX, y - spreadY * 0.6f)
-            blobFillShader.setLocalMatrix(blobFillMatrix)
-            fillPaint.shader = blobFillShader
-            canvas.drawPath(blobPath, fillPaint)
-            fillPaint.shader = null
-
-            rimPaint.color = if (p >= 1f) 0x662563eb else 0x2c0f172a
-            canvas.drawPath(blobPath, rimPaint)
-
-            val arrowAlpha = (min(1f, p * 1.4f) * 255).toInt().coerceIn(0, 255)
-            arrowPaint.color = if (p >= 1f) WorkbenchUi.ACCENT else WorkbenchUi.INK
-            arrowPaint.alpha = arrowAlpha
-            arrowPaint.strokeWidth = (if (p >= 1f) 2.5f else 2.1f) * density
-            val arrowScale = 0.72f + 0.34f * min(1.1f, p)
-            val cx = w - reach * 0.48f
-            val dx = 4.2f * density * arrowScale
-            val dy = 6.2f * density * arrowScale
-            canvas.drawLine(cx + dx * 0.6f, y - dy, cx - dx * 0.6f, y, arrowPaint)
-            canvas.drawLine(cx - dx * 0.6f, y, cx + dx * 0.6f, y + dy, arrowPaint)
-        }
     }
 }
