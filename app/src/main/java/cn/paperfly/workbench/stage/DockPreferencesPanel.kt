@@ -3,13 +3,9 @@ package cn.paperfly.workbench.stage
 import android.app.Activity
 import android.app.Dialog
 import android.widget.Toast
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import cn.paperfly.workbench.R
-import cn.paperfly.workbench.home.AppPanel
+import cn.paperfly.workbench.home.ui.AppPickerDialog
 import cn.paperfly.workbench.model.DockEntry
 import cn.paperfly.workbench.model.WorkspaceOptions
 import cn.paperfly.workbench.stage.host.dialogRefresher
@@ -147,15 +143,15 @@ internal class DockPreferencesPanel @JvmOverloads constructor(
     }
 
     private fun pick() {
-        val panel = AppPanel(
+        val panel = AppPickerDialog(
             activity,
-            object : AppPanel.Host {
-                override fun selected(): List<AppPanel.Item> {
+            object : AppPickerDialog.Host {
+                override fun selected(): List<AppPickerDialog.Item> {
                     val pins = options.get().pinnedApps
-                    val items = ArrayList<AppPanel.Item>()
+                    val items = ArrayList<AppPickerDialog.Item>()
                     for (i in pins.indices) {
                         val component = pins[i]
-                        items.add(AppPanel.Item(i, component, label.apply(component), false, true, false, i, pins.size))
+                        items.add(AppPickerDialog.Item(i, component, label.apply(component), false, true, false, i, pins.size))
                     }
                     return items
                 }

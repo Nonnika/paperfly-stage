@@ -5,31 +5,11 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.FrameLayout
-import cn.paperfly.workbench.stage.StageScreen
-import cn.paperfly.workbench.stage.StageScreen.Companion.active
 import cn.paperfly.workbench.stage.CanvasSize
 import cn.paperfly.workbench.stage.StageLayout
-import cn.paperfly.workbench.stage.host.applyFrame
-import cn.paperfly.workbench.stage.host.cancelParallelResize
-import cn.paperfly.workbench.stage.host.dismissDockInteraction
-import cn.paperfly.workbench.stage.host.endParallelTileDrag
-import cn.paperfly.workbench.stage.host.focusCurrent
-import cn.paperfly.workbench.stage.host.layout
-import cn.paperfly.workbench.stage.host.parallelMode
-import cn.paperfly.workbench.stage.host.pickApp
-import cn.paperfly.workbench.stage.host.previewParallelEdge
-import cn.paperfly.workbench.stage.host.primary
-import cn.paperfly.workbench.stage.host.railBottom
-import cn.paperfly.workbench.stage.host.railTop
-import cn.paperfly.workbench.stage.host.railWidth
-import cn.paperfly.workbench.stage.host.refreshDock
-import cn.paperfly.workbench.stage.host.relayout
-import cn.paperfly.workbench.stage.host.remove
-import cn.paperfly.workbench.stage.host.resizeCanvas
-import cn.paperfly.workbench.stage.host.syncParallelEdgeGesture
-import cn.paperfly.workbench.stage.host.target
+import cn.paperfly.workbench.stage.StageScreen
+import cn.paperfly.workbench.stage.StageScreen.Companion.active
 import kotlin.math.max
-import kotlin.math.roundToInt
 
 internal fun StageScreen.setFullscreen(value: Boolean) {
     if (ending || presentation.workspaceFullscreen() == value) return
@@ -155,14 +135,12 @@ internal fun StageScreen.renderFullscreenChrome() {
     val restoreInset = if (transitioning && !fullscreen) fullscreenInsets.bottom.toFloat() else 0f
     val distance = dp(10f).toFloat()
     // The navigation pill is Compose now: publish its presentation instead of setting View fields.
-    val toolbarWidthDp = chrome.toolbarWidthDp.value
     var toolbarShift = 0f
     if (transitioning && fullscreen) {
         toolbarShift = (if (style.railRight) -fullscreenInsets.right else fullscreenInsets.left).toFloat()
     }
     chrome.toolbar(
         visible = !presentation.immersive() && !parallelMode(),
-        widthDp = toolbarWidthDp,
         shiftPx = toolbarShift,
         alpha = if (transitioning) normal else 1f,
     )
@@ -278,7 +256,6 @@ internal fun StageScreen.updateStageControls() {
     val cornerMenu = !parallel && presentation.immersive()
     chrome.toolbar(
         visible = !parallel && !presentation.immersive(),
-        widthDp = chrome.toolbarWidthDp.value,
         shiftPx = chrome.toolbarShiftPx.value,
         alpha = chrome.toolbarAlpha.value,
     )
@@ -286,11 +263,10 @@ internal fun StageScreen.updateStageControls() {
     syncParallelEdgeGesture()
     scene.rootWindowInsets?.let { positionRestore(it) }
     if (parallel || cornerMenu) return
-    // The pill's width and side come from the rail layout; Compose only renders the result.
+    // The pill sits at the rail's top edge, on whichever side the rail occupies.
     val barWidth = railWidth()
     chrome.toolbar(
         visible = true,
-        widthDp = (barWidth / host.resources.displayMetrics.density),
         shiftPx = if (style.railRight) (scene.width - barWidth) else 0f,
         alpha = 1f,
     )

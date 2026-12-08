@@ -13,16 +13,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -31,10 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * The visual frame of every workbench dialog: heading, scrolling body and footer.
- *
- * Extracted so each dialog only describes its content, and so the same frame is guaranteed in the
- * stage window, the home screen and an IME window.
+ * The Material 3 Expressive visual frame of every workbench dialog: bold heading, tonal
+ * scrolling body and pill footer actions.
  */
 @Composable
 internal fun DialogSurface(
@@ -47,20 +47,25 @@ internal fun DialogSurface(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = FlatTheme.colors
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(32.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .then(
                 if (elevated) {
-                    Modifier.shadow(26.dp, shape, ambientColor = Color(0x80000000), spotColor = Color(0x40000000))
+                    Modifier.shadow(
+                        elevation = 24.dp,
+                        shape = shape,
+                        ambientColor = colors.scrim.copy(alpha = 0.28f),
+                        spotColor = colors.scrim.copy(alpha = 0.18f),
+                    )
                 } else {
                     Modifier
                 },
             )
             .clip(shape)
-            .background(colors.surface)
-            .padding(16.dp),
+            .background(colors.surfaceContainerHigh)
+            .padding(20.dp),
     ) {
         DialogHeading(title = title, subtitle = subtitle, onClose = onClose)
         Column(
@@ -71,7 +76,7 @@ internal fun DialogSurface(
             content()
         }
         if (footer.isNotEmpty()) {
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
@@ -81,12 +86,16 @@ internal fun DialogSurface(
                         FlatPrimaryButton(
                             text = item.label,
                             onClick = { onFooter(item) },
+                            height = 48.dp,
+                            cornerRadius = 24.dp,
                             modifier = Modifier.weight(1f),
                         )
                     } else {
                         FlatSecondaryButton(
                             text = item.label,
                             onClick = { onFooter(item) },
+                            height = 48.dp,
+                            cornerRadius = 24.dp,
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -100,46 +109,46 @@ internal fun DialogSurface(
 private fun DialogHeading(title: String, subtitle: String?, onClose: () -> Unit) {
     val colors = FlatTheme.colors
     Row(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 color = colors.ink,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Medium,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.4).sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (!subtitle.isNullOrEmpty()) {
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(
                     text = subtitle,
                     color = colors.inkMuted,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        Spacer(Modifier.width(8.dp))
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .semantics { contentDescription = "关闭$title" }
-                .flatSpringPress(pressedScale = 0.9f, role = androidx.compose.ui.semantics.Role.Button, onClick = onClose)
-                .clip(RoundedCornerShape(22.dp))
-                .background(colors.surfaceSubtle),
-            contentAlignment = Alignment.Center,
-        ) {
-            FlatIcon(WorkbenchIcon.Kind.CLOSE, tint = colors.ink, modifier = Modifier.size(18.dp))
-        }
+        Spacer(Modifier.width(10.dp))
+        FlatIconButton(
+            kind = WorkbenchIcon.Kind.CLOSE,
+            contentDescription = "关闭$title",
+            onClick = onClose,
+            tint = colors.ink,
+            containerColor = colors.surfaceContainerHighest,
+            size = 42.dp,
+            iconSize = 18.dp,
+            cornerRadius = 21.dp,
+        )
     }
 }
 
-/** One tappable line: icon, label, optional detail, optional chevron. */
+/** One tappable line: expressive tonal container, icon badge, label, optional detail, chevron. */
 @Composable
 internal fun DialogRow(
     icon: WorkbenchIcon.Kind,
@@ -149,36 +158,39 @@ internal fun DialogRow(
     onClick: () -> Unit,
 ) {
     val colors = FlatTheme.colors
-    val tint = if (danger) colors.danger else colors.accent
+    val badgeBg = if (danger) colors.dangerSoft else colors.primaryContainer
+    val iconTint = if (danger) colors.onErrorContainer else colors.onPrimaryContainer
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .flatSpringPress(pressedScale = 0.985f, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(vertical = 3.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(colors.surfaceContainerLow)
+            .flatSpringPress(pressedScale = 0.985f, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(38.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(colors.surfaceSubtle),
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(badgeBg),
             contentAlignment = Alignment.Center,
         ) {
-            FlatIcon(icon, tint = tint, modifier = Modifier.size(19.dp))
+            FlatIcon(icon, tint = iconTint, modifier = Modifier.size(20.dp))
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
                 color = if (danger) colors.danger else colors.ink,
                 fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (!detail.isNullOrEmpty()) {
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = detail,
                     color = colors.inkMuted,
@@ -189,11 +201,19 @@ internal fun DialogRow(
             }
         }
         Spacer(Modifier.width(8.dp))
-        FlatIcon(WorkbenchIcon.Kind.NEXT, tint = colors.inkMuted, modifier = Modifier.size(16.dp))
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(colors.surfaceContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            FlatIcon(WorkbenchIcon.Kind.NEXT, tint = colors.inkMuted, modifier = Modifier.size(14.dp))
+        }
     }
 }
 
-/** A line with a switch instead of a chevron. */
+/** A line with an M3 Expressive switch instead of a chevron. */
 @Composable
 internal fun DialogToggle(
     icon: WorkbenchIcon.Kind,
@@ -204,30 +224,39 @@ internal fun DialogToggle(
 ) {
     val colors = FlatTheme.colors
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(colors.surfaceContainerLow)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(38.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(colors.surfaceSubtle),
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(if (checked) colors.primaryContainer else colors.surfaceContainerHigh),
             contentAlignment = Alignment.Center,
         ) {
-            FlatIcon(icon, tint = colors.accent, modifier = Modifier.size(19.dp))
+            FlatIcon(
+                icon,
+                tint = if (checked) colors.onPrimaryContainer else colors.inkMuted,
+                modifier = Modifier.size(20.dp),
+            )
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
                 color = colors.ink,
                 fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (!detail.isNullOrEmpty()) {
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = detail,
                     color = colors.inkMuted,
@@ -241,6 +270,13 @@ internal fun DialogToggle(
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = colors.onAccent,
+                checkedTrackColor = colors.accent,
+                uncheckedThumbColor = colors.borderStrong,
+                uncheckedTrackColor = colors.surfaceContainerHighest,
+                uncheckedBorderColor = colors.borderStrong,
+            ),
             modifier = Modifier.semantics { contentDescription = label },
         )
     }
@@ -252,8 +288,8 @@ internal fun Divider() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = 14.dp, vertical = 8.dp)
             .height(1.dp)
-            .background(colors.border),
+            .background(colors.outlineVariant.copy(alpha = 0.5f)),
     )
 }

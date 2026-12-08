@@ -3,26 +3,6 @@ package cn.paperfly.workbench.stage.host
 import android.os.SystemClock
 import android.widget.Toast
 import cn.paperfly.workbench.stage.StageScreen
-import cn.paperfly.workbench.stage.host.arrange
-import cn.paperfly.workbench.stage.host.cardName
-import cn.paperfly.workbench.stage.host.changed
-import cn.paperfly.workbench.stage.host.finishSplitPreview
-import cn.paperfly.workbench.stage.host.focusInputTarget
-import cn.paperfly.workbench.stage.host.focusPicker
-import cn.paperfly.workbench.stage.host.focusedParallelCardId
-import cn.paperfly.workbench.stage.host.parallelMode
-import cn.paperfly.workbench.stage.host.primary
-import cn.paperfly.workbench.stage.host.railNeedsResume
-import cn.paperfly.workbench.stage.host.refreshDock
-import cn.paperfly.workbench.stage.host.release
-import cn.paperfly.workbench.stage.host.requestParallelSelection
-import cn.paperfly.workbench.stage.host.resumeRailCard
-import cn.paperfly.workbench.stage.host.retryStageWindow
-import cn.paperfly.workbench.stage.host.retryWindow
-import cn.paperfly.workbench.stage.host.saveState
-import cn.paperfly.workbench.stage.host.scheduleLoads
-import cn.paperfly.workbench.stage.host.stageSurfaceBlocksInput
-import cn.paperfly.workbench.stage.host.syncRailActivity
 import cn.paperfly.workbench.stage.window.AppWindow
 
 internal fun StageScreen.select(w: AppWindow) = select(w, null)
@@ -77,7 +57,6 @@ internal fun StageScreen.selectNow(w: AppWindow, after: Runnable?) {
         )
     }
     focusCurrent()
-    updateTitle()
     refreshDock()
     saveState()
     appPanel?.refresh()
@@ -87,10 +66,6 @@ internal fun StageScreen.selectNow(w: AppWindow, after: Runnable?) {
 
 internal fun StageScreen.notice(message: String) {
     if (!ending) Toast.makeText(host, message, Toast.LENGTH_SHORT).show()
-}
-
-internal fun StageScreen.updateTitle() {
-    for (w in windows) if (w.id == slots.primary()) chrome.toolbarName(cardName(w))
 }
 
 internal fun StageScreen.remove(w: AppWindow) {

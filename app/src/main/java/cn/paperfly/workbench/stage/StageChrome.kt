@@ -1,32 +1,36 @@
 package cn.paperfly.workbench.stage
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.paperfly.workbench.R
-import cn.paperfly.workbench.stage.host.applyAppearance
-import cn.paperfly.workbench.stage.host.revealDock
 import cn.paperfly.workbench.stage.host.returnHome
+import cn.paperfly.workbench.stage.host.revealDock
 import cn.paperfly.workbench.stage.host.windowMenu
 import cn.paperfly.workbench.ui.FlatTheme
 import cn.paperfly.workbench.ui.flatSpringPress
@@ -53,20 +57,16 @@ private fun BoxScope.ChromeContent(screen: StageScreen, density: Float) {
     val chrome = screen.chrome
 
     if (chrome.toolbarVisible.value) {
-        val widthDp = chrome.toolbarWidthDp.value
         val shiftDp = chrome.toolbarShiftPx.value / density
+        // The chrome view spans the whole window, while the scene starts below the system bars.
+        // Inset the pill by the same insets so the back button never sits under the status bar.
+        val safeInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
         Box(
             modifier = Modifier
                 .offset(x = shiftDp.dp)
-                .width(widthDp.dp),
+                .windowInsetsPadding(safeInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
         ) {
-            StageControlsPill(
-                layout = StageControlsLayout.forWidth(widthDp),
-                appName = chrome.toolbarAppName.value,
-                onBack = screen::returnHome,
-                onMenu = screen::windowMenu,
-                onSwitchMode = { screen.applyAppearance(screen.style, !screen.isParallelMode()) },
-            )
+            StageControlsPill(screen, onBack = screen::returnHome)
         }
     }
 
@@ -101,17 +101,17 @@ private fun BoxScope.RestoreButton(screen: StageScreen) {
                 y = -(insetBottom / density).dp,
             )
             .alpha(chrome.restoreAlpha.value)
-            .clip(RoundedCornerShape(22.dp))
-            .background(Color(0xE6FFFFFF))
-            .border(1.dp, colors.borderStrong, RoundedCornerShape(22.dp))
+            .clip(CircleShape)
+            .background(colors.surfaceContainerHigh.copy(alpha = 0.92f))
             .semantics { contentDescription = description }
             .flatSpringPress(pressedScale = 0.94f, role = Role.Button, onClick = screen::windowMenu)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 18.dp, vertical = 12.dp),
     ) {
         Text(
             text = stringResource(R.string.stage_menu),
             color = colors.ink,
             fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
         )
     }
 }
@@ -131,9 +131,8 @@ private fun BoxScope.DockRevealPill(screen: StageScreen) {
             .offset(y = -6.dp)
             .offset(x = (chrome.dockRevealShiftPx.value / density).dp)
             .alpha(chrome.dockRevealAlpha.value)
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xD9F1F5F9))
-            .border(1.dp, colors.border, RoundedCornerShape(16.dp))
+            .clip(CircleShape)
+            .background(colors.surfaceContainerHigh.copy(alpha = 0.92f))
             .semantics { contentDescription = revealLabel }
             .flatSpringPress(
                 pressedScale = 0.94f,
@@ -141,12 +140,13 @@ private fun BoxScope.DockRevealPill(screen: StageScreen) {
                 role = Role.Button,
                 onClick = { if (interactive) screen.revealDock() },
             )
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Text(
             text = stringResource(R.string.stage_show_dock),
             color = colors.ink,
             fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
         )
     }
 }

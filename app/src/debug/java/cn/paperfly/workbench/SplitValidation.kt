@@ -7,6 +7,7 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewTreeObserver
+import androidx.activity.ComponentActivity
 import cn.paperfly.workbench.model.WorkspaceCard
 import cn.paperfly.workbench.model.WorkspaceDefinition
 import cn.paperfly.workbench.model.WorkspaceDraft
@@ -21,8 +22,6 @@ import java.nio.charset.StandardCharsets
 import kotlin.math.abs
 import org.json.JSONArray
 import org.json.JSONObject
-
-import androidx.activity.ComponentActivity
 
 /** Private, finite split-layout regression using the current scene, restored through its draft. */
 internal class SplitValidation private constructor(private val activity: ComponentActivity) {
@@ -265,7 +264,10 @@ internal class SplitValidation private constructor(private val activity: Compone
                 }
             }
             if (side != null) {
-                slots().mergeIntoPrimary(field(side, "id") as Int)
+                slots().mergeIntoPrimary(field(side, "id") as Int, true)
+                // Merging produces independent windows; this check covers the split divider, so
+                // ask for the split layout explicitly instead of relying on the merge.
+                slots().freeform(field(side, "id") as Int, false)
                 call("groupChanged")
                 ready {
                     require(handleCount() == current().apps.size - 1, "Newly merged member adds its adjacent handle")

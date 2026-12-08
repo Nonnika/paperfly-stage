@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.TextureView
+import androidx.activity.ComponentActivity
 import cn.paperfly.workbench.model.WorkspaceDefinition
 import cn.paperfly.workbench.model.WorkspaceDraft
 import cn.paperfly.workbench.stage.CardSession
@@ -18,8 +19,6 @@ import java.io.IOException
 import java.nio.charset.StandardCharsets
 import org.json.JSONArray
 import org.json.JSONObject
-
-import androidx.activity.ComponentActivity
 
 /** Finite, private-file-armed debug QA. No exported receiver, RPC or production implementation. */
 internal class ParityValidation private constructor(private val activity: ComponentActivity) {
@@ -113,7 +112,7 @@ internal class ParityValidation private constructor(private val activity: Compon
                 result.put("firstDisplay", field(first!!, "display"))
                     .put("secondDisplay", field(second!!, "display"))
                 call("select", first)
-                slots().mergeIntoPrimary(id(second!!))
+                slots().mergeIntoPrimary(id(second!!), true)
                 call("groupChanged")
                 waitReady { layoutChecks() }
             }

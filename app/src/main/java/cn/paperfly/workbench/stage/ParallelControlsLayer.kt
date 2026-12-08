@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,13 +32,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.paperfly.workbench.stage.host.beginParallelTileDrag
-import cn.paperfly.workbench.stage.host.showParallelTileMenuAt
 import cn.paperfly.workbench.stage.host.endParallelTileDrag
 import cn.paperfly.workbench.stage.host.moveParallelTileDrag
-import cn.paperfly.workbench.stage.host.showParallelTileMenu
+import cn.paperfly.workbench.stage.host.showParallelTileMenuAt
+import cn.paperfly.workbench.ui.FlatTheme
 
 /**
  * Multi-task window controls: a grabber capsule above each tile (tap opens its menu, drag moves the
@@ -62,10 +64,11 @@ internal fun ParallelControlsLayer(screen: StageScreen) {
 @Composable
 private fun InnerControls(screen: StageScreen, geometry: ParallelLayout) {
     val state = screen.parallelWindowControls
+    val colors = FlatTheme.colors
     val density = LocalDensity.current.density
     if (state.picking.value) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRect(color = Color(0x420F172A))
+            drawRect(color = colors.scrim.copy(alpha = 0.28f))
         }
         state.cardIds.value.forEachIndexed { index, cardId ->
             if (index >= geometry.tileCount()) return@forEachIndexed
@@ -87,18 +90,18 @@ private fun InnerControls(screen: StageScreen, geometry: ParallelLayout) {
             val tile = geometry.tile(focus)
             val inset = 1.5f * density
             drawRoundRect(
-                color = Color(0x2C2563EB),
+                color = colors.accent.copy(alpha = 0.22f),
                 topLeft = Offset(tile.left + inset, tile.top + inset),
                 size = Size(tile.width() - 2 * inset, tile.height() - 2 * inset),
-                cornerRadius = CornerRadius(10 * density),
+                cornerRadius = CornerRadius(14 * density),
                 style = Stroke(width = 4.5f * density),
             )
             drawRoundRect(
-                color = Color(0xFF2563EB),
+                color = colors.accent,
                 topLeft = Offset(tile.left + inset, tile.top + inset),
                 size = Size(tile.width() - 2 * inset, tile.height() - 2 * inset),
-                cornerRadius = CornerRadius(10 * density),
-                style = Stroke(width = 1.6f * density),
+                cornerRadius = CornerRadius(14 * density),
+                style = Stroke(width = 2.0f * density),
             )
         }
     }
@@ -249,14 +252,15 @@ private fun GrabberCanvas(focused: Boolean) {
 
 @Composable
 private fun PickTarget(label: String, bounds: StageLayout.Bounds, onPick: () -> Unit) {
+    val colors = FlatTheme.colors
     val density = LocalDensity.current.density
     Box(
         modifier = Modifier
             .offset(x = (bounds.left / density).dp, y = (bounds.top / density).dp)
             .size((bounds.width() / density).dp, (bounds.height() / density).dp)
-            .padding(1.5f.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .border(1.75f.dp, Color(0xFF2563EB), RoundedCornerShape(10.dp))
+            .padding(2.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .border(2.dp, colors.accent, RoundedCornerShape(16.dp))
             .semantics { contentDescription = label }
             .pointerInput(label) {
                 detectTapGestures(onTap = { onPick() })
@@ -265,18 +269,17 @@ private fun PickTarget(label: String, bounds: StageLayout.Bounds, onPick: () -> 
     ) {
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(20.dp))
-                .background(Color(0xFF2563EB))
-                .padding(horizontal = 16.dp, vertical = 9.dp),
+                .clip(CircleShape)
+                .background(colors.accent)
+                .padding(horizontal = 18.dp, vertical = 10.dp),
         ) {
-            Text(text = label, color = Color.White, fontSize = 13.sp)
+            Text(text = label, color = colors.onAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
 
 @Composable
 private fun PickHeader(prompt: String, onCancel: () -> Unit) {
-    val density = LocalDensity.current.density
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         HeaderContent(prompt, onCancel)
     }
@@ -284,25 +287,25 @@ private fun PickHeader(prompt: String, onCancel: () -> Unit) {
 
 @Composable
 private fun HeaderContent(prompt: String, onCancel: () -> Unit) {
+    val colors = FlatTheme.colors
     Row(
         modifier = Modifier
             .offset(y = (-24).dp)
-            .clip(RoundedCornerShape(22.dp))
-            .background(Color(0xCCF8FAFC))
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .clip(CircleShape)
+            .background(colors.surfaceContainerHigh.copy(alpha = 0.94f))
+            .padding(horizontal = 18.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = prompt, color = Color(0xFF0F172A), fontSize = 13.sp, maxLines = 1)
+        Text(text = prompt, color = colors.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         Spacer(Modifier.width(12.dp))
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(17.dp))
-                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(17.dp))
-                .background(Color(0xFFF8FAFC))
+                .clip(CircleShape)
+                .background(colors.secondaryContainer)
                 .pointerInput(Unit) { detectTapGestures(onTap = { onCancel() }) }
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
         ) {
-            Text(text = "取消", color = Color(0xFF0F172A), fontSize = 12.sp)
+            Text(text = "取消", color = colors.onSecondaryContainer, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

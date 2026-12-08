@@ -1,19 +1,8 @@
 package cn.paperfly.workbench.stage.host
 
-import cn.paperfly.workbench.home.AppPanel
+import cn.paperfly.workbench.home.ui.AppPickerDialog
 import cn.paperfly.workbench.stage.ParallelSession
 import cn.paperfly.workbench.stage.StageScreen
-import cn.paperfly.workbench.stage.host.arrange
-import cn.paperfly.workbench.stage.host.cardName
-import cn.paperfly.workbench.stage.host.changed
-import cn.paperfly.workbench.stage.host.dismissDockInteraction
-import cn.paperfly.workbench.stage.host.focusPicker
-import cn.paperfly.workbench.stage.host.inputTarget
-import cn.paperfly.workbench.stage.host.parallelMode
-import cn.paperfly.workbench.stage.host.recentAppsForPicker
-import cn.paperfly.workbench.stage.host.setParallelControlsVisible
-import cn.paperfly.workbench.stage.host.syncParallelEdgeGesture
-import cn.paperfly.workbench.stage.host.updateDockHold
 
 internal fun StageScreen.pickApp() = pickApp(null)
 
@@ -23,15 +12,15 @@ internal fun StageScreen.pickApp(targetCardId: String?) {
     dismissDockInteraction()
     setParallelControlsVisible(false)
     parallelSelection = null
-    val panel = AppPanel(host, object : AppPanel.Host {
-        override fun selected(): List<AppPanel.Item> {
-            val result = ArrayList<AppPanel.Item>()
+    val panel = AppPickerDialog(host, object : AppPickerDialog.Host {
+        override fun selected(): List<AppPickerDialog.Item> {
+            val result = ArrayList<AppPickerDialog.Item>()
             for (i in 0 until slots.size()) {
                 for (w in windows) {
                     if (slots.slotOf(w.id) != i) continue
                     val card = slots.card(w.id)
                     result.add(
-                        AppPanel.Item(
+                        AppPickerDialog.Item(
                             w.id, w.component,
                             w.name + if ((card?.apps?.size ?: 0) > 1) " · 组合" else "",
                             if (parallelMode()) w === inputTarget() else i == 0,

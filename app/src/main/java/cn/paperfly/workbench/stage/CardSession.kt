@@ -116,7 +116,7 @@ internal class CardSession {
         return true
     }
 
-    fun mergeIntoPrimary(id: Int) {
+    fun mergeIntoPrimary(id: Int, horizontal: Boolean) {
         val currentDraft = draft ?: return
         val other = card(id) ?: return
         val main = card(primary()) ?: return
@@ -125,8 +125,10 @@ internal class CardSession {
         apps.addAll(other.apps)
         val cards = ArrayList(currentDraft.snapshot().cards)
         cards.remove(other)
-        cards[cards.indexOf(main)] =
-            main.withApps(apps, main.focusedWindowId, SplitWeights.join(main.paneWeights, other.paneWeights))
+        cards[cards.indexOf(main)] = independent(
+            main.withApps(apps, main.focusedWindowId, SplitWeights.join(main.paneWeights, other.paneWeights)),
+            horizontal,
+        )
         currentDraft.replace(currentDraft.snapshot().withCards(cards))
     }
 
@@ -198,7 +200,7 @@ internal class CardSession {
         return true
     }
 
-    fun moveMember(id: Int, targetId: Int) {
+    fun moveMember(id: Int, targetId: Int, horizontal: Boolean) {
         val currentDraft = draft ?: return
         val source = card(id) ?: return
         val target = card(targetId) ?: return
@@ -218,8 +220,30 @@ internal class CardSession {
         }
         val joined = ArrayList(target.apps)
         joined.add(app)
-        cards[cards.indexOf(target)] = target.withApps(joined, component)
+        cards[cards.indexOf(target)] = independent(target.withApps(joined, component), horizontal)
         currentDraft.replace(currentDraft.snapshot().withCards(cards))
+    }
+
+    /**
+     * A merged group must not look or behave like a split: every member gets its own rectangle,
+     * chrome and resize grip. The split shares only seed the first placements so the jump from
+     * panes to independent windows is invisible.
+     */
+    private fun independent(card: WorkspaceCard, horizontal: Boolean): WorkspaceCard {
+        if (card.freeform) return card
+        val sideBySide = card.axis == 1 || (card.axis == 0 && horizontal)
+        var result = card.withFreeform(true)
+        var before = 0f
+        for (app in card.apps) {
+            val share = card.paneWeights.getValue(app.id)
+            result = result.withPlacement(
+                app.id,
+                if (sideBySide) WindowPlacement.bounded(before, 0f, share, 1f)
+                else WindowPlacement.bounded(0f, before, 1f, share),
+            )
+            before += share
+        }
+        return result
     }
 
     fun ids(): List<Int> = ArrayList(bindings.keys)

@@ -1,32 +1,12 @@
 package cn.paperfly.workbench.stage.host
 
-import android.view.View
 import android.view.WindowInsets
 import cn.paperfly.workbench.model.WorkspaceStyle
 import cn.paperfly.workbench.stage.CanvasSize
-import cn.paperfly.workbench.stage.StageLayout
 import cn.paperfly.workbench.stage.PaneLayout
 import cn.paperfly.workbench.stage.SplitDividerState
+import cn.paperfly.workbench.stage.StageLayout
 import cn.paperfly.workbench.stage.StageScreen
-import cn.paperfly.workbench.stage.host.adaptFullscreenPrimary
-import cn.paperfly.workbench.stage.host.canvasSettling
-import cn.paperfly.workbench.stage.host.cardName
-import cn.paperfly.workbench.stage.host.clampRail
-import cn.paperfly.workbench.stage.host.finishFullscreenContent
-import cn.paperfly.workbench.stage.host.parallelLayout
-import cn.paperfly.workbench.stage.host.parallelMode
-import cn.paperfly.workbench.stage.host.presentedRailBottom
-import cn.paperfly.workbench.stage.host.presentedRailTop
-import cn.paperfly.workbench.stage.host.primary
-import cn.paperfly.workbench.stage.host.refreshDock
-import cn.paperfly.workbench.stage.host.resizeCanvas
-import cn.paperfly.workbench.stage.host.saveState
-import cn.paperfly.workbench.stage.host.syncParallelTiles
-import cn.paperfly.workbench.stage.host.syncRailActivity
-import cn.paperfly.workbench.stage.host.target
-import cn.paperfly.workbench.stage.host.updateStageControls
-import cn.paperfly.workbench.stage.host.updateTitle
-import cn.paperfly.workbench.stage.host.windowTarget
 import cn.paperfly.workbench.ui.WorkbenchDialog
 import kotlin.math.max
 
@@ -129,7 +109,6 @@ internal fun StageScreen.arrange(animate: Boolean) {
             w.overlay.badgePaused.value,
         )
     }
-    updateTitle()
     if (!animateValue || (parallel && !moving && !animating)) {
         if (parallel && !resizing && !canvasSettling()) liveReflow = false
         finishFullscreenContent()

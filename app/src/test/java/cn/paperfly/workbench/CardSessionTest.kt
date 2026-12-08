@@ -1,6 +1,7 @@
 package cn.paperfly.workbench
 
 import cn.paperfly.workbench.model.AppTarget
+import cn.paperfly.workbench.model.SplitWeights
 import cn.paperfly.workbench.model.WorkspaceCard
 import cn.paperfly.workbench.model.WorkspaceDefinition
 import cn.paperfly.workbench.model.WorkspaceDraft
@@ -8,10 +9,13 @@ import cn.paperfly.workbench.model.WorkspaceStyle
 import cn.paperfly.workbench.stage.CardSession
 import cn.paperfly.workbench.stage.PaneLayout
 import cn.paperfly.workbench.stage.StageLayout
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
-
-import cn.paperfly.workbench.model.*
-import org.junit.Assert.*
 
 class CardSessionTest {
     @Test
@@ -76,7 +80,8 @@ class CardSessionTest {
         s.add(1, "a/.Main")
         s.add(2, "b/.Main")
         s.add(3, "c/.Main")
-        s.mergeIntoPrimary(2)
+        s.mergeIntoPrimary(2, true)
+        assertTrue(draft.snapshot().cards[0].freeform)
         assertEquals(2, s.size())
         assertEquals(0, s.slotOf(2))
         assertEquals(1, s.representative(2))
@@ -97,13 +102,54 @@ class CardSessionTest {
     }
 
     @Test
+    fun mergeSeedsIndependentWindowsFromSplitShares() {
+        val draft = draft()
+        val s = CardSession()
+        s.bind(draft)
+        s.add(1, "a/.Main")
+        s.add(2, "b/.Main")
+        s.mergeIntoPrimary(2, horizontal = true)
+        val card = draft.snapshot().cards[0]
+        assertTrue(card.freeform)
+        assertEquals(0f, card.placements.getValue(card.apps[0].id).x, 0f)
+        assertEquals(.5f, card.placements.getValue(card.apps[0].id).width, 0f)
+        assertEquals(.5f, card.placements.getValue(card.apps[1].id).x, 0f)
+        assertEquals(.5f, card.placements.getValue(card.apps[1].id).width, 0f)
+    }
+
+    @Test
+    fun mergeClampsSharesBelowThePlacementMinimum() {
+        val apps = listOf("a", "b", "c", "d").map { AppTarget("$it/.Main") }
+        val group = WorkspaceCard(
+            "g", apps, apps[0].id, SplitWeights.ordered(apps, listOf(.1f, .3f, .3f, .3f)), 1, false, emptyMap(),
+        )
+        val draft = WorkspaceDraft(
+            WorkspaceDefinition(
+                "current", "test",
+                listOf(group, WorkspaceCard.single("e", AppTarget("e/.Main"))),
+                WorkspaceStyle.DEFAULT,
+            ),
+        )
+        val s = CardSession()
+        s.bind(draft)
+        for ((index, app) in apps.withIndex()) s.add(index + 1, app.id)
+        s.add(5, "e/.Main")
+        s.mergeIntoPrimary(5, horizontal = true)
+        val card = draft.snapshot().cards[0]
+        assertTrue(card.freeform)
+        for (app in card.apps) {
+            assertTrue(card.placements.getValue(app.id).width >= .15f)
+        }
+    }
+
+    @Test
     fun removingFocusedMemberKeepsRestOfGroupAndFallsBackFocus() {
         val draft = draft()
         val s = CardSession()
         s.bind(draft)
         s.add(1, "a/.Main")
         s.add(2, "b/.Main")
-        s.mergeIntoPrimary(2)
+        s.mergeIntoPrimary(2, true)
         s.select(2)
         s.remove(2)
         assertEquals(1, s.primary())
@@ -120,7 +166,7 @@ class CardSessionTest {
         s.bind(d)
         s.add(1, "a/.Main")
         s.add(2, "b/.Main")
-        s.mergeIntoPrimary(2)
+        s.mergeIntoPrimary(2, true)
         s.splitOptions(0.7f, 2)
         assertEquals(4, before.cards.size)
         assertEquals(1, before.cards[0].apps.size)

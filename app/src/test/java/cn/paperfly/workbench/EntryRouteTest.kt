@@ -1,6 +1,6 @@
 package cn.paperfly.workbench
 
-import cn.paperfly.workbench.home.EntryRoute
+import cn.paperfly.workbench.home.domain.EntryRoute
 import org.junit.Test
 
 import org.junit.Assert.*

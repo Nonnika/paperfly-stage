@@ -5,7 +5,7 @@ import android.content.Context
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
-import cn.paperfly.workbench.home.AppLaunchEntries
+import cn.paperfly.workbench.home.data.AppLaunchEntries
 import java.util.concurrent.Executors
 
 /** Package metadata is loaded outside input and rendering. Missing packages retain a usable label. */

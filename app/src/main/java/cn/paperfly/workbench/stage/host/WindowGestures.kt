@@ -3,31 +3,6 @@ package cn.paperfly.workbench.stage.host
 import android.view.MotionEvent
 import cn.paperfly.workbench.model.WindowPlacement
 import cn.paperfly.workbench.stage.StageScreen
-import cn.paperfly.workbench.stage.host.adaptFullscreenPrimary
-import cn.paperfly.workbench.stage.host.applyFrame
-import cn.paperfly.workbench.stage.host.applyParallelFrame
-import cn.paperfly.workbench.stage.host.arrange
-import cn.paperfly.workbench.stage.host.changed
-import cn.paperfly.workbench.stage.host.focusCurrent
-import cn.paperfly.workbench.stage.host.focusParallelWindow
-import cn.paperfly.workbench.stage.host.handleRailTouch
-import cn.paperfly.workbench.stage.host.notice
-import cn.paperfly.workbench.stage.host.parallelMode
-import cn.paperfly.workbench.stage.host.parallelTile
-import cn.paperfly.workbench.stage.host.railNeedsResume
-import cn.paperfly.workbench.stage.host.railWidth
-import cn.paperfly.workbench.stage.host.refreshDock
-import cn.paperfly.workbench.stage.host.relayout
-import cn.paperfly.workbench.stage.host.release
-import cn.paperfly.workbench.stage.host.resumeRailCard
-import cn.paperfly.workbench.stage.host.retryStageWindow
-import cn.paperfly.workbench.stage.host.saveState
-import cn.paperfly.workbench.stage.host.select
-import cn.paperfly.workbench.stage.host.stageSurfaceBlocksInput
-import cn.paperfly.workbench.stage.host.syncRailActivity
-import cn.paperfly.workbench.stage.host.target
-import cn.paperfly.workbench.stage.host.updateTitle
-import cn.paperfly.workbench.stage.host.windowTarget
 import cn.paperfly.workbench.stage.window.AppWindow
 
 internal fun StageScreen.handleTouch(w: AppWindow, event: MotionEvent): Boolean {
@@ -80,7 +55,6 @@ internal fun StageScreen.handleTouch(w: AppWindow, event: MotionEvent): Boolean 
             draft?.options(draft!!.snapshot().options.remember(w.component))
             arrange(false)
             saveState()
-            updateTitle()
             refreshDock()
         }
         focusCurrent()
@@ -165,7 +139,7 @@ internal fun StageScreen.dragWindow(w: AppWindow, e: MotionEvent, resize: Boolea
                         break
                     }
                 }
-                if (destination != null) slots.moveMember(w.id, destination.id) else slots.detach(w.id)
+                if (destination != null) slots.moveMember(w.id, destination.id, scene.width > scene.height) else slots.detach(w.id)
                 layoutDirty = true
             }
         }

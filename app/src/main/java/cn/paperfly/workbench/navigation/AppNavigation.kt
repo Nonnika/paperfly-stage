@@ -31,14 +31,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModel
 import cn.paperfly.workbench.R
-import cn.paperfly.workbench.activation.ActivationEffect
-import cn.paperfly.workbench.activation.ActivationViewModel
+import cn.paperfly.workbench.activation.ui.ActivationScreen
+import cn.paperfly.workbench.activation.viewmodel.ActivationEffect
+import cn.paperfly.workbench.activation.viewmodel.ActivationViewModel
 import cn.paperfly.workbench.bridge.Activation
-import cn.paperfly.workbench.update.SoftwareUpdateViewModel
 import cn.paperfly.workbench.update.UpdateClient
-import cn.paperfly.workbench.update.UpdateEffect
-import cn.paperfly.workbench.ui.ActivationComposeScreen
-import cn.paperfly.workbench.ui.SoftwareUpdateComposeScreen
+import cn.paperfly.workbench.update.ui.SoftwareUpdateScreen
+import cn.paperfly.workbench.update.viewmodel.SoftwareUpdateViewModel
+import cn.paperfly.workbench.update.viewmodel.UpdateEffect
 
 /** Every full-screen destination hosted by [cn.paperfly.workbench.MainActivity]. */
 sealed interface AppScreen {
@@ -135,7 +135,7 @@ private fun SoftwareUpdateRoute(viewModel: SoftwareUpdateViewModel, onBack: () -
     }
 
     BackHandler(onBack = onBack)
-    SoftwareUpdateComposeScreen(
+    SoftwareUpdateScreen(
         state = state,
         onBack = onBack,
         onPrimaryAction = viewModel::onPrimaryAction,
@@ -200,7 +200,7 @@ private fun ActivationRoute(
     }
 
     BackHandler(onBack = onBack)
-    ActivationComposeScreen(state = state, actions = viewModel)
+    ActivationScreen(state = state, actions = viewModel)
 
     disconnectConfirmation?.let { confirm ->
         AlertDialog(

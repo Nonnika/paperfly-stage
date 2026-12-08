@@ -1,11 +1,16 @@
 package cn.paperfly.workbench
 
+import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.app.Dialog
+import android.app.StatusBarManager
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.drawable.Icon
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -15,33 +20,35 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import cn.paperfly.workbench.activation.ActivationViewModel
+import cn.paperfly.workbench.activation.viewmodel.ActivationViewModel
 import cn.paperfly.workbench.bridge.Activation
-import cn.paperfly.workbench.home.AppPanel
-import cn.paperfly.workbench.home.ApplicationSetEditor
-import cn.paperfly.workbench.home.HomeEffect
-import cn.paperfly.workbench.home.HomeViewModel
-import cn.paperfly.workbench.home.WorkspaceManager
-import cn.paperfly.workbench.home.WorkspaceShortcuts
+import cn.paperfly.workbench.home.ui.AppPickerDialog
+import cn.paperfly.workbench.home.ui.ApplicationSetEditor
 import cn.paperfly.workbench.home.ui.HomeActions
 import cn.paperfly.workbench.home.ui.HomeEntryRoot
+import cn.paperfly.workbench.home.ui.WorkspaceManagerDialog
+import cn.paperfly.workbench.home.viewmodel.HomeEffect
+import cn.paperfly.workbench.home.viewmodel.HomeViewModel
 import cn.paperfly.workbench.navigation.AppNavigator
 import cn.paperfly.workbench.navigation.AppRoot
 import cn.paperfly.workbench.navigation.AppScreen
 import cn.paperfly.workbench.stage.StageImagePicker
 import cn.paperfly.workbench.stage.StageScreen
 import cn.paperfly.workbench.stage.StageScreenHost
+import cn.paperfly.workbench.stage.WorkspaceShortcuts
 import cn.paperfly.workbench.ui.FlatWorkbenchTheme
-import cn.paperfly.workbench.ui.HomePaper
 import cn.paperfly.workbench.ui.HomePaper
 import cn.paperfly.workbench.ui.WorkbenchDialog
 import cn.paperfly.workbench.ui.WorkbenchIcon
-import cn.paperfly.workbench.update.SoftwareUpdateViewModel
 import cn.paperfly.workbench.update.UpdateClient
+import cn.paperfly.workbench.update.viewmodel.SoftwareUpdateViewModel
 import kotlinx.coroutines.launch
 
 /**
@@ -115,7 +122,29 @@ class MainActivity : ComponentActivity(), StageScreenHost {
 
     override fun onResume() {
         super.onResume()
+        registerQuickSettingsTile()
         stage?.let { if (!it.ending) it.onHostResume() }
+    }
+
+    /**
+     * Asks the system to place the workbench tile in the Quick Settings panel (the software control
+     * centre). One request per install: the system remembers a denial and stops prompting.
+     */
+    private fun registerQuickSettingsTile() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val prefs = getSharedPreferences("workspace", MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_TILE_REQUESTED, false)) return
+        val manager = getSystemService(StatusBarManager::class.java) ?: return
+        prefs.edit().putBoolean(KEY_TILE_REQUESTED, true).apply()
+        runCatching {
+            manager.requestAddTileService(
+                ComponentName(this, WorkbenchTileService::class.java),
+                "开放工作台",
+                Icon.createWithResource(this, R.drawable.ic_workbench),
+                mainExecutor,
+                java.util.function.Consumer { },
+            )
+        }.onFailure { prefs.edit().putBoolean(KEY_TILE_REQUESTED, false).apply() }
     }
 
     override fun onPause() {
@@ -168,7 +197,7 @@ class MainActivity : ComponentActivity(), StageScreenHost {
     override fun onConfigurationChanged(config: Configuration) {
         super.onConfigurationChanged(config)
         if (navigator.current == AppScreen.Home) applySystemBars()
-        (activeDialog as? AppPanel)?.configurationChanged()
+        (activeDialog as? AppPickerDialog)?.configurationChanged()
         (activeDialog as? WorkbenchDialog)?.fit()
         stage?.onHostConfigurationChanged()
     }
@@ -183,6 +212,7 @@ class MainActivity : ComponentActivity(), StageScreenHost {
         super.onBackPressed()
     }
 
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         val scene = stage
         if (scene != null && navigator.current == AppScreen.Stage && scene.dispatchKey(event)) return true
@@ -341,7 +371,7 @@ class MainActivity : ComponentActivity(), StageScreenHost {
 
     private fun showWorkspaceManager() {
         val library = homeViewModel.library ?: return
-        WorkspaceManager(this, library.current, ::showDialog) { homeViewModel.onWorkspaceChosen() }.display()
+        WorkspaceManagerDialog(this, library.current, ::showDialog) { homeViewModel.onWorkspaceChosen() }.display()
     }
 
     private fun showHelp() {
@@ -411,7 +441,12 @@ class MainActivity : ComponentActivity(), StageScreenHost {
 
     private fun applySystemBars() {
         val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        val paper = if (dark) 0xff0f172a.toInt() else HomePaper
+        val paper = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val scheme = if (dark) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)
+            scheme.surface.toArgb()
+        } else {
+            if (dark) 0xff11131b.toInt() else HomePaper
+        }
         window.statusBarColor = paper
         window.navigationBarColor = paper
         val lightMask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
@@ -434,5 +469,6 @@ class MainActivity : ComponentActivity(), StageScreenHost {
     companion object {
         const val EXTRA_SHOW_HOME = "show_workbench_home"
         const val EXTRA_OPEN_ACTIVATION = "open_activation_wizard"
+        private const val KEY_TILE_REQUESTED = "quick_settings_tile_requested"
     }
 }

@@ -1,6 +1,6 @@
 package cn.paperfly.workbench
 
-import cn.paperfly.workbench.home.EntryPresentation
+import cn.paperfly.workbench.home.domain.EntryPresentation
 import org.junit.Test
 
 import org.junit.Assert.*

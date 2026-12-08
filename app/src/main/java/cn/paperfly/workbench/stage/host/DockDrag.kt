@@ -6,26 +6,6 @@ import cn.paperfly.workbench.stage.ParallelSession
 import cn.paperfly.workbench.stage.StageDock
 import cn.paperfly.workbench.stage.StageLayout
 import cn.paperfly.workbench.stage.StageScreen
-import cn.paperfly.workbench.stage.host.addTarget
-import cn.paperfly.workbench.stage.host.byId
-import cn.paperfly.workbench.stage.host.cardName
-import cn.paperfly.workbench.stage.host.groupChanged
-import cn.paperfly.workbench.stage.host.handleParallelDockDrag
-import cn.paperfly.workbench.stage.host.hitsControl
-import cn.paperfly.workbench.stage.host.parallelDropAddBounds
-import cn.paperfly.workbench.stage.host.parallelDropCardAt
-import cn.paperfly.workbench.stage.host.parallelLayout
-import cn.paperfly.workbench.stage.host.parallelMode
-import cn.paperfly.workbench.stage.host.primary
-import cn.paperfly.workbench.stage.host.railBottom
-import cn.paperfly.workbench.stage.host.railTop
-import cn.paperfly.workbench.stage.host.railWidth
-import cn.paperfly.workbench.stage.host.requestParallelSelection
-import cn.paperfly.workbench.stage.host.resumeRailCard
-import cn.paperfly.workbench.stage.host.setParallelControlsVisible
-import cn.paperfly.workbench.stage.host.setParallelDropTarget
-import cn.paperfly.workbench.stage.host.syncParallelEdgeGesture
-import cn.paperfly.workbench.stage.host.target
 import cn.paperfly.workbench.stage.window.AppWindow
 
 internal fun StageScreen.beginDockDrag(item: StageDock.Item, anchor: View, rawX: Float, rawY: Float): Boolean {
@@ -220,11 +200,11 @@ internal fun StageScreen.endDockDrag(rawX: Float, rawY: Float, commit: Boolean) 
             return@Runnable
         }
         if (inRail) {
-            if (targetWindow == null) slots.detach(dragged.id) else slots.moveMember(dragged.id, targetWindow.id)
+            if (targetWindow == null) slots.detach(dragged.id) else slots.moveMember(dragged.id, targetWindow.id, scene.width > scene.height)
         } else if (targetWindow != null && slots.primaryCard(targetWindow.id) &&
             !slots.primaryCard(dragged.id)
         ) {
-            slots.moveMember(dragged.id, targetWindow.id)
+            slots.moveMember(dragged.id, targetWindow.id, scene.width > scene.height)
         }
         if (added) pendingSelection = dragged.id
         groupChanged()
@@ -288,11 +268,11 @@ internal fun StageScreen.handleDockDrag(event: android.view.DragEvent): Boolean 
             return@Runnable
         }
         if (inRail) {
-            if (targetWindow == null) slots.detach(dragged.id) else slots.moveMember(dragged.id, targetWindow.id)
+            if (targetWindow == null) slots.detach(dragged.id) else slots.moveMember(dragged.id, targetWindow.id, scene.width > scene.height)
         } else if (targetWindow != null && slots.primaryCard(targetWindow.id) &&
             !slots.primaryCard(dragged.id)
         ) {
-            slots.moveMember(dragged.id, targetWindow.id)
+            slots.moveMember(dragged.id, targetWindow.id, scene.width > scene.height)
         }
         if (added) pendingSelection = dragged.id
         groupChanged()

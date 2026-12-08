@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.View
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import cn.paperfly.workbench.ui.FlatWorkbenchTheme
 
 /**
  * The Dock's `ComposeView` carrier.
@@ -17,8 +18,14 @@ internal class StageDock(context: Context, private val screen: StageScreen) {
     @JvmField val state = StageDockState()
 
     @JvmField val view: ComposeView = ComposeView(context).apply {
+        clipChildren = false
+        clipToPadding = false
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-        setContent { DockLayer(screen) }
+        setContent {
+            FlatWorkbenchTheme {
+                DockLayer(screen)
+            }
+        }
     }
 
     fun heightPx(): Int = dp(56f)

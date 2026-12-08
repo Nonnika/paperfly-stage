@@ -5,41 +5,15 @@ import android.content.Intent
 import android.os.SystemClock
 import android.view.View
 import android.widget.Toast
-import cn.paperfly.workbench.stage.StageScreen
-import cn.paperfly.workbench.stage.StageScreen.Companion.active
-import cn.paperfly.workbench.home.WorkspaceManager
-import cn.paperfly.workbench.home.WorkspaceStylePanel
+import cn.paperfly.workbench.home.ui.WorkspaceManagerDialog
+import cn.paperfly.workbench.home.ui.WorkspaceStyleDialog
 import cn.paperfly.workbench.model.WorkspaceDefinition
 import cn.paperfly.workbench.model.WorkspaceDraft
 import cn.paperfly.workbench.model.WorkspaceStyle
 import cn.paperfly.workbench.stage.ParallelLayout.Axis
 import cn.paperfly.workbench.stage.SplitCardPanel
-import cn.paperfly.workbench.stage.host.arrange
-import cn.paperfly.workbench.stage.host.byId
-import cn.paperfly.workbench.stage.host.cardName
-import cn.paperfly.workbench.stage.host.changed
-import cn.paperfly.workbench.stage.host.connect
-import cn.paperfly.workbench.stage.host.dismissDockInteraction
-import cn.paperfly.workbench.stage.host.finishSplitPreview
-import cn.paperfly.workbench.stage.host.focusCurrent
-import cn.paperfly.workbench.stage.host.focusPicker
-import cn.paperfly.workbench.stage.host.inputTarget
-import cn.paperfly.workbench.stage.host.leave
-import cn.paperfly.workbench.stage.host.memoryPolicy
-import cn.paperfly.workbench.stage.host.onParallelModeChanged
-import cn.paperfly.workbench.stage.host.parallelMode
-import cn.paperfly.workbench.stage.host.parallelTile
-import cn.paperfly.workbench.stage.host.pickApp
-import cn.paperfly.workbench.stage.host.primary
-import cn.paperfly.workbench.stage.host.recoverAfterDialog
-import cn.paperfly.workbench.stage.host.relayout
-import cn.paperfly.workbench.stage.host.release
-import cn.paperfly.workbench.stage.host.resumeRailCard
-import cn.paperfly.workbench.stage.host.sameSplitPreview
-import cn.paperfly.workbench.stage.host.setParallelControlsVisible
-import cn.paperfly.workbench.stage.host.stopAnimation
-import cn.paperfly.workbench.stage.host.syncParallelEdgeGesture
-import cn.paperfly.workbench.stage.host.updateDockHold
+import cn.paperfly.workbench.stage.StageScreen
+import cn.paperfly.workbench.stage.StageScreen.Companion.active
 import cn.paperfly.workbench.ui.WorkbenchDialog
 
 internal fun StageScreen.saveState() {
@@ -140,12 +114,12 @@ internal fun StageScreen.showWorkbenchDialog(dialog: Dialog) {
 internal fun StageScreen.manageWorkspaces() {
     val currentDraft = draft ?: return
     saveState()
-    WorkspaceManager(host, currentDraft.snapshot(), { showWorkbenchDialog(it) }, { applyDefinition(it) }).display()
+    WorkspaceManagerDialog(host, currentDraft.snapshot(), { showWorkbenchDialog(it) }, { applyDefinition(it) }).display()
 }
 
 internal fun StageScreen.editStyle() {
     if (draft != null) {
-        WorkspaceStylePanel.show(host, style, parallelMode(), { showWorkbenchDialog(it) }, { value, parallel ->
+        WorkspaceStyleDialog.show(host, style, parallelMode(), { showWorkbenchDialog(it) }, { value, parallel ->
             applyAppearance(value, parallel)
         }, { chooseBackground() })
     }
@@ -264,7 +238,7 @@ internal fun StageScreen.editGroup() {
             { slots.splitPrimary(); groupChanged() },
             { id ->
                 byId(id)?.let { w ->
-                    resumeRailCard(w, { slots.mergeIntoPrimary(id); groupChanged() }, null)
+                    resumeRailCard(w, { slots.mergeIntoPrimary(id, scene.width > scene.height); groupChanged() }, null)
                 }
             },
             { ratio, axis ->

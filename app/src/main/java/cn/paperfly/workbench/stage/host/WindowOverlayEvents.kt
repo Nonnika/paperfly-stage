@@ -28,30 +28,40 @@ internal fun StageScreen.handleBadgePress(w: AppWindow, offset: Offset, density:
     }
 }
 
-internal fun StageScreen.onWindowChromeFocus(w: AppWindow) {
-    select(w)
-    // Anchor the accumulated drag position at the gesture's start.
+internal fun StageScreen.onWindowChromeFocus(w: AppWindow, offset: Offset, resize: Boolean) {
+    // The Compose chrome replaced a View that delivered real MotionEvents. `dragWindow` only arms
+    // on ACTION_DOWN, so synthesize it here; without it every later MOVE is dropped.
     scene.getLocationOnScreen(controlLocation)
-    windowDragRawX = controlLocation[0].toFloat()
-    windowDragRawY = controlLocation[1].toFloat()
+    windowDragRawX = controlLocation[0] + offset.x
+    windowDragRawY = controlLocation[1] + offset.y
+    sendChromeEvent(w, android.view.MotionEvent.ACTION_DOWN, resize)
 }
 
 internal fun StageScreen.onWindowChromeDrag(
     w: AppWindow,
     change: androidx.compose.ui.input.pointer.PointerInputChange,
-    density: Float,
     resize: Boolean,
 ) {
     // Synthesize a MOVE event at the pointer's screen position; `dragWindow` reads rawX/rawY.
     // Compose drag deltas arrive incrementally, so accumulate the position in the drag state.
     val delta = change.positionChange()
-    val x = windowDragRawX + delta.x
-    val y = windowDragRawY + delta.y
-    windowDragRawX = x
-    windowDragRawY = y
+    windowDragRawX += delta.x
+    windowDragRawY += delta.y
+    sendChromeEvent(w, android.view.MotionEvent.ACTION_MOVE, resize)
+}
+
+internal fun StageScreen.onWindowChromeRelease(w: AppWindow, resize: Boolean, cancel: Boolean) {
+    sendChromeEvent(
+        w,
+        if (cancel) android.view.MotionEvent.ACTION_CANCEL else android.view.MotionEvent.ACTION_UP,
+        resize,
+    )
+}
+
+private fun StageScreen.sendChromeEvent(w: AppWindow, action: Int, resize: Boolean) {
     val event = android.view.MotionEvent.obtain(
         android.os.SystemClock.uptimeMillis(), android.os.SystemClock.uptimeMillis(),
-        android.view.MotionEvent.ACTION_MOVE, x, y, 0,
+        action, windowDragRawX, windowDragRawY, 0,
     )
     try {
         dragWindow(w, event, resize)

@@ -1,6 +1,5 @@
 package cn.paperfly.workbench.stage
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -161,14 +160,14 @@ internal fun PortraitLayoutHintLayer(state: PortraitLayoutHintState) {
             modifier = Modifier
                 .fillMaxWidth()
                 .shadow(
-                    elevation = 12.dp,
-                    shape = RoundedCornerShape(16.dp),
-                    ambientColor = Color(0x64000000),
-                    spotColor = Color(0x30000000),
+                    elevation = 14.dp,
+                    shape = RoundedCornerShape(26.dp),
+                    ambientColor = colors.scrim.copy(alpha = 0.25f),
+                    spotColor = colors.scrim.copy(alpha = 0.16f),
                 )
-                .clip(RoundedCornerShape(16.dp))
-                .background(colors.surface)
-                .padding(12.dp),
+                .clip(RoundedCornerShape(26.dp))
+                .background(colors.surfaceContainerHigh)
+                .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
@@ -184,6 +183,8 @@ internal fun PortraitLayoutHintLayer(state: PortraitLayoutHintState) {
                     if (fullscreen) R.string.portrait_hint_fullscreen else R.string.portrait_hint_use_portrait,
                 ),
                 onClick = state::onAccept,
+                height = 44.dp,
+                cornerRadius = 22.dp,
                 modifier = Modifier.fillMaxWidth(),
             )
             FlatSecondaryButton(
@@ -191,6 +192,8 @@ internal fun PortraitLayoutHintLayer(state: PortraitLayoutHintState) {
                     if (fullscreen) R.string.portrait_hint_dismiss else R.string.portrait_hint_keep_current,
                 ),
                 onClick = state::onFollow,
+                height = 42.dp,
+                cornerRadius = 21.dp,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

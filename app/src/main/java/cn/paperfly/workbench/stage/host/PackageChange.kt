@@ -2,15 +2,8 @@ package cn.paperfly.workbench.stage.host
 
 import android.content.ComponentName
 import android.os.SystemClock
-import cn.paperfly.workbench.home.AppLaunchEntries
+import cn.paperfly.workbench.home.data.AppLaunchEntries
 import cn.paperfly.workbench.stage.StageScreen
-import cn.paperfly.workbench.stage.host.arrange
-import cn.paperfly.workbench.stage.host.finishSplitPreview
-import cn.paperfly.workbench.stage.host.loadAppIcon
-import cn.paperfly.workbench.stage.host.loadDockRecents
-import cn.paperfly.workbench.stage.host.refreshDock
-import cn.paperfly.workbench.stage.host.resizeSurface
-import cn.paperfly.workbench.stage.host.updateTitle
 import cn.paperfly.workbench.stage.window.AppWindow
 import cn.paperfly.workbench.stage.window.LoadRequest
 
@@ -59,7 +52,6 @@ internal fun StageScreen.packageChanged(packageName: String) {
                 } else if (w.failed) {
                     retryWindow(w)
                 }
-                updateTitle()
                 refreshDock()
                 arrange(false)
             }

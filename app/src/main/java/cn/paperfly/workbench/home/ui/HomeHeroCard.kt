@@ -1,6 +1,6 @@
 package cn.paperfly.workbench.home.ui
 
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,10 +10,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -21,20 +24,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import cn.paperfly.workbench.home.HomeAppAssets
-import cn.paperfly.workbench.home.HomePresentation
+import cn.paperfly.workbench.R
+import cn.paperfly.workbench.home.data.HomeAppAssets
+import cn.paperfly.workbench.home.domain.HomePresentation
 import cn.paperfly.workbench.model.AppTarget
 import cn.paperfly.workbench.model.WorkspaceCard
 import cn.paperfly.workbench.model.WorkspaceDefinition
 import cn.paperfly.workbench.model.WorkspaceLibrary
 import cn.paperfly.workbench.model.WorkspaceStyle
-import cn.paperfly.workbench.R
-import cn.paperfly.workbench.ui.WorkbenchIcon
 import cn.paperfly.workbench.ui.FlatCard
 import cn.paperfly.workbench.ui.FlatPrimaryButton
 import cn.paperfly.workbench.ui.FlatSecondaryButton
 import cn.paperfly.workbench.ui.FlatTheme
 import cn.paperfly.workbench.ui.FlatWorkbenchTheme
+import cn.paperfly.workbench.ui.WorkbenchIcon
 
 /**
  * 主页大卡片
@@ -101,50 +104,63 @@ internal fun HomeHeroCard(
 
     FlatCard(
         modifier = modifier.fillMaxWidth(),
-        cornerRadius = 22.dp,
-        backgroundColor = c.surface,
-        borderColor = c.border,
+        cornerRadius = 32.dp,
+        backgroundColor = c.surfaceContainerLow,
     ) {
         val textContent: @Composable (Modifier) -> Unit = { colMod ->
             Column(modifier = colMod) {
-                Text(
-                    text = kickerText,
-                    color = c.accent,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.3.sp,
-                )
-                Spacer(Modifier.height(8.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(if (state.error != null) c.dangerSoft else c.primaryContainer)
+                        .padding(horizontal = 12.dp, vertical = 5.dp),
+                ) {
+                    Text(
+                        text = kickerText,
+                        color = if (state.error != null) c.onErrorContainer else c.onPrimaryContainer,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.4.sp,
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
                 Text(
                     text = headlineText,
                     color = c.ink,
-                    fontSize = if (compact) 24.sp else 28.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = (-0.6).sp,
+                    fontSize = if (compact) 26.sp else 32.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.8).sp,
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = detailText,
                     color = c.inkMuted,
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
                     maxLines = if (state.error != null) 4 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (presentation.showWorkspace && current != null && !empty) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = countLabelText(current, context),
-                        color = c.inkMuted,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    Spacer(Modifier.height(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(c.surfaceContainerHigh)
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            text = countLabelText(current, context),
+                            color = c.inkMuted,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
                 if (!wide && presentation.showWorkspace && current != null && !empty) {
                     Spacer(Modifier.height(14.dp))
                     HeroAppStrip(definition = current, assets = state.assets)
                 }
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(22.dp))
                 if (compact) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -155,6 +171,8 @@ internal fun HomeHeroCard(
                             onClick = primaryOnClick,
                             enabled = presentation.primaryEnabled(),
                             iconKind = WorkbenchIcon.Kind.NEXT,
+                            height = 52.dp,
+                            cornerRadius = 26.dp,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         if (!state.authorized && state.shizukuQuickLabel != null) {
@@ -162,6 +180,8 @@ internal fun HomeHeroCard(
                                 text = state.shizukuQuickLabel,
                                 onClick = actions::shizukuQuickActivate,
                                 enabled = !state.launching && !state.waitingShizuku,
+                                height = 48.dp,
+                                cornerRadius = 24.dp,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -173,6 +193,8 @@ internal fun HomeHeroCard(
                                 onClick = actions::recent,
                                 enabled = presentation.recentEnabled(),
                                 iconKind = WorkbenchIcon.Kind.NEXT,
+                                height = 48.dp,
+                                cornerRadius = 24.dp,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -187,12 +209,16 @@ internal fun HomeHeroCard(
                             onClick = primaryOnClick,
                             enabled = presentation.primaryEnabled(),
                             iconKind = WorkbenchIcon.Kind.NEXT,
+                            height = 52.dp,
+                            cornerRadius = 26.dp,
                         )
                         if (!state.authorized && state.shizukuQuickLabel != null) {
                             FlatSecondaryButton(
                                 text = state.shizukuQuickLabel,
                                 onClick = actions::shizukuQuickActivate,
                                 enabled = !state.launching && !state.waitingShizuku,
+                                height = 48.dp,
+                                cornerRadius = 24.dp,
                             )
                         }
                         if (presentation.showRecent) {
@@ -203,6 +229,8 @@ internal fun HomeHeroCard(
                                 onClick = actions::recent,
                                 enabled = presentation.recentEnabled(),
                                 iconKind = WorkbenchIcon.Kind.NEXT,
+                                height = 48.dp,
+                                cornerRadius = 24.dp,
                             )
                         }
                     }
@@ -214,24 +242,31 @@ internal fun HomeHeroCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(26.dp),
+                    .padding(28.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 textContent(Modifier.weight(1.08f))
-                Spacer(Modifier.width(20.dp))
-                FlatWorkspacePreviewCanvas(
-                    definition = current,
-                    assets = state.assets,
+                Spacer(Modifier.width(22.dp))
+                Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(208.dp),
-                )
+                        .height(216.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(c.primaryContainer.copy(alpha = 0.45f))
+                        .padding(8.dp),
+                ) {
+                    FlatWorkspacePreviewCanvas(
+                        definition = current,
+                        assets = state.assets,
+                        modifier = Modifier.fillMaxWidth().height(200.dp),
+                    )
+                }
             }
         } else {
             textContent(
                 Modifier
                     .fillMaxWidth()
-                    .padding(22.dp),
+                    .padding(24.dp),
             )
         }
     }

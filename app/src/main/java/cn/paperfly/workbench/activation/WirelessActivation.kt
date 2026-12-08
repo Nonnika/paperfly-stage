@@ -159,12 +159,16 @@ class WirelessActivation private constructor(private val context: Context) {
         }
         if (!begin("正在连接本机无线调试…")) return
         val token = generation
+        // Discovery normally belongs to the activation screen. An automatic reconnect from Home has
+        // no owner, so hold one for the duration of this attempt or no port would ever be found.
+        discover(this, true)
         worker.execute {
             try {
                 start(AdbIdentity.load(context), explicitPort, token, null)
             } catch (error: Exception) {
                 fail(token, error, false)
             } finally {
+                main.post { discover(this, false) }
                 ActivationAttempt.release()
             }
         }
@@ -248,6 +252,16 @@ class WirelessActivation private constructor(private val context: Context) {
                         if (port != 0 || remaining <= 0) break
                         ports.wait(minOf(remaining, 250L))
                     }
+                }
+            }
+            if (port == 0 && explicitPort == 0) {
+                // mDNS may not have published a port yet (or discovery is not running at all);
+                // the port that worked on this boot is the next best candidate.
+                val saved = context.getSharedPreferences("wireless_activation", Context.MODE_PRIVATE)
+                    .getInt("connected_port", 0)
+                if (saved > 0 && !attempted.contains(saved)) {
+                    port = saved
+                    diagnostics.record("connect saved port=$saved")
                 }
             }
             if (port == 0 || SystemClock.elapsedRealtime() >= deadline) break

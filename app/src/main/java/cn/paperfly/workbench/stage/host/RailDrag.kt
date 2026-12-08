@@ -3,14 +3,6 @@ package cn.paperfly.workbench.stage.host
 import android.view.MotionEvent
 import cn.paperfly.workbench.stage.RailGesture
 import cn.paperfly.workbench.stage.StageScreen
-import cn.paperfly.workbench.stage.host.adaptFullscreenPrimary
-import cn.paperfly.workbench.stage.host.applyFrame
-import cn.paperfly.workbench.stage.host.arrange
-import cn.paperfly.workbench.stage.host.cardMembers
-import cn.paperfly.workbench.stage.host.groupChanged
-import cn.paperfly.workbench.stage.host.saveState
-import cn.paperfly.workbench.stage.host.sideTilt
-import cn.paperfly.workbench.stage.host.startAnimation
 import cn.paperfly.workbench.stage.window.AppWindow
 import kotlin.math.sign
 
@@ -117,7 +109,7 @@ internal fun StageScreen.handleRailTouch(window: AppWindow?, event: MotionEvent)
                             member.sweepY.target(0.0)
                         }
                         liveReflow = true
-                        slots.mergeIntoPrimary(dragged.id)
+                        slots.mergeIntoPrimary(dragged.id, scene.width > scene.height)
                         groupChanged()
                     }, {
                         for (member in members) {

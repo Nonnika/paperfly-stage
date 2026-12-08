@@ -7,6 +7,9 @@ local.properties
 .test-classes/
 .runtime/
 dist/
+app/release/
+.kotlin/
+kls_database.db
 *.keystore
 *.jks
 

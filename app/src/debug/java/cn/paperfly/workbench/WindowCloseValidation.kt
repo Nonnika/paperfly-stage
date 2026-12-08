@@ -10,8 +10,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.TextView
+import androidx.activity.ComponentActivity
 import cn.paperfly.workbench.data.WorkspaceCodec
-import cn.paperfly.workbench.home.AppPanel
+import cn.paperfly.workbench.home.ui.AppPickerDialog
 import cn.paperfly.workbench.model.AppTarget
 import cn.paperfly.workbench.model.WorkspaceCard
 import cn.paperfly.workbench.model.WorkspaceDefinition
@@ -27,14 +28,11 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.charset.StandardCharsets
-import java.util.Collections
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import org.json.JSONArray
 import org.json.JSONObject
-
-import androidx.activity.ComponentActivity
 
 /** Private finite regression: closes only existing split members, then restores this run's draft. */
 internal class WindowCloseValidation private constructor(private val activity: ComponentActivity) {
@@ -540,7 +538,7 @@ internal class WindowCloseValidation private constructor(private val activity: C
                 same("Swap back")
                 call("pickApp")
                 later(400) {
-                    val panel = field(activity, "appPanel") as AppPanel
+                    val panel = field(activity, "appPanel") as AppPickerDialog
                     require(panel.isShowing, "pickApp opens picker")
                     panel.dismiss()
                     later(400) {

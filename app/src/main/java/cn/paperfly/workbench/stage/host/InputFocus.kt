@@ -3,19 +3,8 @@ package cn.paperfly.workbench.stage.host
 import android.view.MotionEvent
 import android.view.View
 import android.widget.Toast
-import cn.paperfly.workbench.home.ShortcutsPanel
+import cn.paperfly.workbench.home.ui.ShortcutsDialog
 import cn.paperfly.workbench.stage.StageScreen
-import cn.paperfly.workbench.stage.host.arrange
-import cn.paperfly.workbench.stage.host.focusCurrent
-import cn.paperfly.workbench.stage.host.notice
-import cn.paperfly.workbench.stage.host.parallelInputReady
-import cn.paperfly.workbench.stage.host.parallelMode
-import cn.paperfly.workbench.stage.host.parallelTile
-import cn.paperfly.workbench.stage.host.railNeedsResume
-import cn.paperfly.workbench.stage.host.select
-import cn.paperfly.workbench.stage.host.setParallelControlsVisible
-import cn.paperfly.workbench.stage.host.showWorkbenchDialog
-import cn.paperfly.workbench.stage.host.stageSurfaceBlocksInput
 import cn.paperfly.workbench.stage.window.AppWindow
 import kotlin.math.max
 
@@ -122,7 +111,7 @@ internal fun StageScreen.cycleWindow(reverse: Boolean) {
 }
 
 internal fun StageScreen.showShortcuts() {
-    ShortcutsPanel.show(host, touchGesturesEnabled, { touchGesturesEnabled = !touchGesturesEnabled }, {
+    ShortcutsDialog.show(host, touchGesturesEnabled, { touchGesturesEnabled = !touchGesturesEnabled }, {
         showWorkbenchDialog(it)
     })
 }

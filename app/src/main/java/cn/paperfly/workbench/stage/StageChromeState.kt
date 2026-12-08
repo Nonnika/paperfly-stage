@@ -12,8 +12,6 @@ import androidx.compose.runtime.mutableStateOf
  */
 internal class StageChromeState {
     private val toolbarVisibleState = mutableStateOf(true)
-    private val toolbarNameState = mutableStateOf<String?>(null)
-    private val toolbarWidthDpState = mutableStateOf(190f)
     private val toolbarShiftPxState = mutableStateOf(0f)
     private val toolbarAlphaState = mutableStateOf(1f)
     private val rightRailState = mutableStateOf(false)
@@ -27,12 +25,6 @@ internal class StageChromeState {
 
     /** The navigation pill is hidden in immersive fullscreen and in the parallel grid. */
     val toolbarVisible: State<Boolean> = toolbarVisibleState
-
-    /** Name of the focused app, shown in the pill's menu description. */
-    val toolbarAppName: State<String?> = toolbarNameState
-
-    /** Width budget for the pill, in dp, decided by the rail layout. */
-    val toolbarWidthDp: State<Float> = toolbarWidthDpState
 
     /** Horizontal offset applied while the fullscreen transition animates. */
     val toolbarShiftPx: State<Float> = toolbarShiftPxState
@@ -55,16 +47,10 @@ internal class StageChromeState {
     val dockRevealAlpha: State<Float> = dockRevealAlphaState
     val dockRevealShiftPx: State<Float> = dockRevealShiftPxState
 
-    fun toolbar(visible: Boolean, widthDp: Float, shiftPx: Float, alpha: Float) {
+    fun toolbar(visible: Boolean, shiftPx: Float, alpha: Float) {
         toolbarVisibleState.value = visible
-        toolbarWidthDpState.value = widthDp
         toolbarShiftPxState.value = shiftPx
         toolbarAlphaState.value = alpha
-    }
-
-    fun toolbarName(name: String?) {
-        if (toolbarNameState.value == name) return
-        toolbarNameState.value = name
     }
 
     fun rightRail(right: Boolean) {

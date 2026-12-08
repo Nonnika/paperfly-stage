@@ -1,8 +1,6 @@
 package cn.paperfly.workbench.stage
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -24,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -31,15 +30,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.paperfly.workbench.R
-import androidx.compose.ui.graphics.asImageBitmap
+import cn.paperfly.workbench.stage.host.handleBadgePress
 import cn.paperfly.workbench.stage.host.onBadgeSelect
 import cn.paperfly.workbench.stage.host.onWindowChromeClose
 import cn.paperfly.workbench.stage.host.onWindowChromeDrag
 import cn.paperfly.workbench.stage.host.onWindowChromeFocus
-import cn.paperfly.workbench.stage.host.handleBadgePress
+import cn.paperfly.workbench.stage.host.onWindowChromeRelease
 import cn.paperfly.workbench.ui.DrawableIcon
 import cn.paperfly.workbench.ui.FlatIcon
 import cn.paperfly.workbench.ui.FlatTheme
@@ -123,13 +123,13 @@ private fun BadgeView(screen: StageScreen, w: cn.paperfly.workbench.stage.window
                 text = overlay.badgeMembers.value.toString(),
                 color = colors.onAccent,
                 fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .offset(x = 3.dp, y = (-3).dp)
                     .size(16.dp)
                     .clip(CircleShape)
                     .background(colors.accent)
-                    .border(0.75.dp, Color(0x48000000), CircleShape)
                     .wrapContentSize(Alignment.Center),
             )
         }
@@ -152,23 +152,24 @@ private fun ChromeView(screen: StageScreen, w: cn.paperfly.workbench.stage.windo
                 y = (overlay.chromeY.value / density).dp,
             )
             .width(width)
-            .height(28.dp)
-            .clip(RoundedCornerShape(13.dp))
-            .background(Color(0xCCF8FAFC)),
+            .height(30.dp)
+            .clip(CircleShape)
+            .background(colors.surfaceContainerHigh.copy(alpha = 0.92f)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(12.dp))
         Box(
             modifier = Modifier
-                .size(width = 18.dp, height = 3.5.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(Color(0x330F172A)),
+                .size(width = 20.dp, height = 4.dp)
+                .clip(CircleShape)
+                .background(colors.inkMuted.copy(alpha = 0.35f)),
         )
         Spacer(Modifier.width(8.dp))
         Text(
             text = name,
             color = colors.ink,
             fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             modifier = Modifier
                 .weight(1f)
@@ -176,14 +177,19 @@ private fun ChromeView(screen: StageScreen, w: cn.paperfly.workbench.stage.windo
                 .pointerInput(w.id) {
                     // Title drag moves the window; the host distinguishes a tap from a drag.
                     detectDragGestures(
-                        onDragStart = { screen.onWindowChromeFocus(w) },
-                        onDrag = { change, _ -> screen.onWindowChromeDrag(w, change, density, resize = false) },
+                        onDragStart = { screen.onWindowChromeFocus(w, it, resize = false) },
+                        onDrag = { change, _ -> screen.onWindowChromeDrag(w, change, resize = false) },
+                        onDragEnd = { screen.onWindowChromeRelease(w, resize = false, cancel = false) },
+                        onDragCancel = { screen.onWindowChromeRelease(w, resize = false, cancel = true) },
                     )
                 },
         )
         Box(
             modifier = Modifier
-                .size(34.dp)
+                .padding(end = 3.dp)
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(colors.dangerSoft)
                 .semantics {
                     contentDescription = closeLabel
                     role = Role.Button
@@ -193,7 +199,7 @@ private fun ChromeView(screen: StageScreen, w: cn.paperfly.workbench.stage.windo
                 },
             contentAlignment = Alignment.Center,
         ) {
-            FlatIcon(WorkbenchIcon.Kind.CLOSE, tint = Color(0xFFE0554D), modifier = Modifier.size(16.dp))
+            FlatIcon(WorkbenchIcon.Kind.CLOSE, tint = colors.danger, modifier = Modifier.size(14.dp))
         }
     }
     // Resize grip sits just below the chrome's right corner.
@@ -201,23 +207,25 @@ private fun ChromeView(screen: StageScreen, w: cn.paperfly.workbench.stage.windo
         modifier = Modifier
             .offset(
                 x = ((overlay.chromeX.value + overlay.chromeWidth.value) / density).dp - 32.dp,
-                y = ((overlay.chromeY.value) / density).dp + 28.dp,
+                y = ((overlay.chromeY.value) / density).dp + 30.dp,
             )
             .size(32.dp)
-            .clip(RoundedCornerShape(11.dp))
-            .background(Color(0xCCF8FAFC))
+            .clip(RoundedCornerShape(14.dp))
+            .background(colors.secondaryContainer.copy(alpha = 0.92f))
             .semantics {
                 contentDescription = resizeLabel
                 role = Role.Button
             }
             .pointerInput(w.id) {
                 detectDragGestures(
-                    onDragStart = { screen.onWindowChromeFocus(w) },
-                    onDrag = { change, _ -> screen.onWindowChromeDrag(w, change, density, resize = true) },
+                    onDragStart = { screen.onWindowChromeFocus(w, it, resize = true) },
+                    onDrag = { change, _ -> screen.onWindowChromeDrag(w, change, resize = true) },
+                    onDragEnd = { screen.onWindowChromeRelease(w, resize = true, cancel = false) },
+                    onDragCancel = { screen.onWindowChromeRelease(w, resize = true, cancel = true) },
                 )
             },
         contentAlignment = Alignment.Center,
     ) {
-        FlatIcon(WorkbenchIcon.Kind.RESIZE, tint = colors.ink, modifier = Modifier.size(16.dp))
+        FlatIcon(WorkbenchIcon.Kind.RESIZE, tint = colors.onSecondaryContainer, modifier = Modifier.size(16.dp))
     }
 }

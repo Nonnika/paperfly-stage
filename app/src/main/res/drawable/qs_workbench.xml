@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Quick Settings tile icon: Material Symbols "space-dashboard" (Apache-2.0).
+    A side rail plus two stacked panes, which is the workbench's default composition.
+    Monochrome on purpose; the system tints it for the active tile state.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M5,21q-0.825,0 -1.412,-0.587T3,19V5q0,-0.825 0.588,-1.412T5,3h6v18zM13,21v-9h8v7q0,0.825 -0.587,1.413T19,21zM13,10V3h6q0.825,0 1.413,0.588T21,5v5z" />
+</vector>

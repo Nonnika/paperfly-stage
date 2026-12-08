@@ -8,45 +8,26 @@ import android.graphics.Rect
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.view.Window
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.EditText
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import android.widget.FrameLayout
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import cn.paperfly.workbench.R
 import cn.paperfly.workbench.stage.HostModalSurface
 import cn.paperfly.workbench.stage.UiMotion
@@ -117,7 +98,7 @@ internal class WorkbenchDialog(
     private fun renderContent() {
         ComposeDialogHost.attach(this, activity)
         panel.setContent {
-            FlatWorkbenchTheme(darkTheme = false) {
+            FlatWorkbenchTheme {
                 DialogSurface(
                     title = dialogTitle,
                     subtitle = dialogSubtitle,
@@ -294,8 +275,8 @@ internal class WorkbenchDialog(
             host.show()
             fit()
         } else {
-            fitWindow()
             super.show()
+            fitWindow()
             UiMotion.springPopIn(panel, dp(10f).toFloat(), 0.94f, 240L)
         }
     }
@@ -332,6 +313,10 @@ internal class WorkbenchDialog(
             val usable = host.available(bounds, safe, keyboard)
             val width = maxOf(dp(240f), minOf(dp(preferredWidth.toFloat()), usable.width() - dp(32f)))
             panel.maxHeight = maxOf(dp(160f), usable.height() - dp(32f))
+            if (!panel.isAttachedToWindow) {
+                panel.post { fit() }
+                return
+            }
             panel.measure(
                 View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(panel.maxHeight, View.MeasureSpec.AT_MOST),
@@ -348,10 +333,16 @@ internal class WorkbenchDialog(
             minOf(dp(preferredWidth.toFloat()), bounds.width() - safe.left - safe.right - dp(32f)),
         )
         panel.maxHeight = available
-        panel.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(available, View.MeasureSpec.AT_MOST),
-        )
+        val attached = panel.isAttachedToWindow
+        if (attached) {
+            panel.measure(
+                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(available, View.MeasureSpec.AT_MOST),
+            )
+        } else {
+            panel.post { fit() }
+        }
+        val measuredHeight = if (attached) panel.measuredHeight else 0
         val attrs = window!!.attributes
         var gravity = Gravity.CENTER
         var x = 0
@@ -370,7 +361,7 @@ internal class WorkbenchDialog(
                 dp(16f),
                 minOf(
                     location[1] + currentAnchor.height + dp(8f) - bounds.top - safe.top,
-                    bounds.height() - safe.top - safe.bottom - panel.measuredHeight - dp(16f),
+                    bounds.height() - safe.top - safe.bottom - measuredHeight - dp(16f),
                 ),
             )
         } else if (currentAnchorRect != null) {
@@ -386,7 +377,7 @@ internal class WorkbenchDialog(
                 dp(16f),
                 minOf(
                     currentAnchorRect.bottom + dp(8f) - bounds.top - safe.top,
-                    bounds.height() - safe.top - safe.bottom - panel.measuredHeight - dp(16f),
+                    bounds.height() - safe.top - safe.bottom - measuredHeight - dp(16f),
                 ),
             )
         }

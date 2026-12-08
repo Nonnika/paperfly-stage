@@ -1,6 +1,8 @@
 package cn.paperfly.workbench.stage
 
 import android.app.Activity
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,21 +18,25 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cn.paperfly.workbench.ui.ExpressiveMotion
 import cn.paperfly.workbench.ui.FlatCard
 import cn.paperfly.workbench.ui.FlatIcon
 import cn.paperfly.workbench.ui.FlatTheme
@@ -89,8 +95,8 @@ internal object WindowArrangementPanel {
                     text = if (freeform) "自由模式" else "分屏模式",
                     color = FlatTheme.colors.inkMuted,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
                 )
                 if (freeform) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -134,17 +140,44 @@ internal object WindowArrangementPanel {
         modifier: Modifier = Modifier,
     ) {
         val c = FlatTheme.colors
-        val preview = remember(freeform) { WindowArrangementPreview(freeform) }
+        val primaryArgb = c.accent.toArgb()
+        val primaryContainerArgb = c.primaryContainer.toArgb()
+        val secondaryContainerArgb = c.secondaryContainer.toArgb()
+        val surfaceHighArgb = c.surfaceContainerHigh.toArgb()
+        val outlineArgb = c.outlineVariant.toArgb()
+        val preview = remember(freeform, primaryArgb, primaryContainerArgb, secondaryContainerArgb, surfaceHighArgb, outlineArgb) {
+            WindowArrangementPreview(
+                freeform = freeform,
+                primaryColor = primaryArgb,
+                primaryContainerColor = primaryContainerArgb,
+                secondaryContainerColor = secondaryContainerArgb,
+                surfaceHighColor = surfaceHighArgb,
+                outlineColor = outlineArgb,
+            )
+        }
+        val corner by animateDpAsState(
+            targetValue = if (selected) 28.dp else 22.dp,
+            animationSpec = ExpressiveMotion.fastSpatial(),
+            label = "modeCorner",
+        )
+        val bg by animateColorAsState(
+            targetValue = if (selected) c.primaryContainer else c.surfaceContainerLow,
+            animationSpec = ExpressiveMotion.fastEffects(),
+            label = "modeBg",
+        )
         val desc = "$label，${if (selected) "当前模式" else "点按切换"}。 $description"
         Column(
             modifier = modifier
                 .flatReveal(delayMillis = delayMs, offsetYDp = 8f)
-                .clip(RoundedCornerShape(18.dp))
-                .background(if (selected) c.accentSoft else c.surfaceSubtle)
-                .border(1.dp, if (selected) c.accent else c.border, RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(corner))
+                .background(bg)
+                .then(
+                    if (selected) Modifier.border(2.dp, c.accent, RoundedCornerShape(corner))
+                    else Modifier,
+                )
                 .semantics { contentDescription = desc }
                 .flatSpringPress(pressedScale = 0.95f, enabled = !selected, role = Role.Button, onClick = onSelect)
-                .padding(14.dp),
+                .padding(16.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -152,23 +185,22 @@ internal object WindowArrangementPanel {
             ) {
                 Text(
                     text = label,
-                    color = c.ink,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Medium,
+                    color = if (selected) c.onPrimaryContainer else c.ink,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                 )
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (selected) c.accent else c.surface)
-                        .border(1.dp, if (selected) c.accent else c.border, RoundedCornerShape(10.dp))
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                        .clip(CircleShape)
+                        .background(if (selected) c.accent else c.surfaceContainerHigh)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
                 ) {
                     Text(
                         text = if (selected) "当前" else "切换",
                         color = if (selected) c.onAccent else c.inkMuted,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.Bold,
                     )
                 }
             }
@@ -186,7 +218,7 @@ internal object WindowArrangementPanel {
             Spacer(Modifier.height(12.dp))
             Text(
                 text = description,
-                color = c.inkMuted,
+                color = if (selected) c.onPrimaryContainer.copy(alpha = 0.8f) else c.inkMuted,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
                 maxLines = 3,
@@ -204,9 +236,8 @@ internal object WindowArrangementPanel {
     ) {
         val c = FlatTheme.colors
         FlatCard(
-            cornerRadius = 14.dp,
-            backgroundColor = c.surfaceSubtle,
-            borderColor = c.border,
+            cornerRadius = 20.dp,
+            backgroundColor = c.surfaceContainerLow,
             modifier = Modifier
                 .fillMaxWidth()
                 .flatSpringPress(pressedScale = 0.98f, role = Role.Button, onClick = onClick),
@@ -214,22 +245,21 @@ internal object WindowArrangementPanel {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(c.surface)
-                        .border(1.dp, c.border, RoundedCornerShape(10.dp)),
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(c.primaryContainer),
                     contentAlignment = Alignment.Center,
                 ) {
-                    FlatIcon(kind = icon, tint = c.accent, modifier = Modifier.size(18.dp))
+                    FlatIcon(kind = icon, tint = c.onPrimaryContainer, modifier = Modifier.size(19.dp))
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = title, color = c.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Text(text = title, color = c.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(2.dp))
                     Text(text = detail, color = c.inkMuted, fontSize = 12.sp)
                 }

@@ -2,9 +2,7 @@ package cn.paperfly.workbench.stage
 
 import android.app.Activity
 import android.view.View
-import cn.paperfly.workbench.R
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -36,16 +33,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cn.paperfly.workbench.R
 import cn.paperfly.workbench.ui.FlatCard
 import cn.paperfly.workbench.ui.FlatIcon
 import cn.paperfly.workbench.ui.FlatTheme
 import cn.paperfly.workbench.ui.WorkbenchDialog
 import cn.paperfly.workbench.ui.WorkbenchIcon
-import cn.paperfly.workbench.ui.WorkbenchUi
 import cn.paperfly.workbench.ui.flatReveal
 import cn.paperfly.workbench.ui.flatSpringPress
 
-/** Two-column tablet command centre rendered in Jetpack Compose with Modern Flat toggle cards. */
+/** Two-column tablet command centre rendered in Jetpack Compose with Material 3 Expressive tiles. */
 internal object StageMenu {
     interface Actions {
         fun multitask()
@@ -294,28 +291,28 @@ internal object StageMenu {
     ) {
         val c = FlatTheme.colors
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Top 4 quick-toggle cards
+            // Top 4 M3 Expressive quick-toggle tiles (pill-like active vs rounded-rectangle inactive)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 topItems.forEachIndexed { index, (row, action) ->
                     val active = row.accentBackground()
-                    val containerBg = if (active) c.accent else c.surfaceSubtle
-                    val strokeColor = if (active) c.accentPressed else c.border
-                    val iconTint = if (active) c.onAccent else c.accent
+                    val containerBg = if (active) c.accent else c.surfaceContainer
+                    val tileCorner = if (active) 28.dp else 20.dp
+                    val iconTint = if (active) c.accent else c.onPrimaryContainer
+                    val iconContainer = if (active) c.onAccent else c.primaryContainer
                     val labelColor = if (active) c.onAccent else c.ink
-                    val statusColor = if (active) c.onAccent.copy(alpha = 0.82f) else c.inkMuted
+                    val statusColor = if (active) c.onAccent.copy(alpha = 0.84f) else c.inkMuted
                     val desc = row.contentDescription(action.description)
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .height(100.dp)
+                            .height(104.dp)
                             .flatReveal(delayMillis = index * 24, offsetYDp = 8f)
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(RoundedCornerShape(tileCorner))
                             .background(containerBg)
-                            .border(1.dp, strokeColor, RoundedCornerShape(18.dp))
-                            .alpha(if (row.enabled) 1f else 0.38f)
+                            .alpha(if (row.enabled) 1f else 0.40f)
                             .semantics { contentDescription = desc }
                             .flatSpringPress(
                                 pressedScale = 0.94f,
@@ -329,14 +326,9 @@ internal object StageMenu {
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(11.dp))
-                                .background(if (active) Color(0x28FFFFFF) else c.surface)
-                                .border(
-                                    0.75.dp,
-                                    if (active) Color(0x33FFFFFF) else c.border,
-                                    RoundedCornerShape(11.dp),
-                                ),
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(iconContainer),
                             contentAlignment = Alignment.Center,
                         ) {
                             FlatIcon(
@@ -345,12 +337,12 @@ internal object StageMenu {
                                 modifier = Modifier.size(18.dp),
                             )
                         }
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(7.dp))
                         Text(
                             text = action.label,
                             color = labelColor,
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -378,28 +370,26 @@ internal object StageMenu {
                     .flatReveal(delayMillis = 80, offsetYDp = 8f)
                     .semantics { contentDescription = memDesc }
                     .flatSpringPress(pressedScale = 0.98f, role = Role.Button, onClick = onMemory),
-                cornerRadius = 14.dp,
-                backgroundColor = c.surfaceSubtle,
-                borderColor = c.border,
+                cornerRadius = 22.dp,
+                backgroundColor = c.surfaceContainer,
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(c.surface)
-                            .border(1.dp, c.border, RoundedCornerShape(10.dp)),
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(c.tertiaryContainer),
                         contentAlignment = Alignment.Center,
                     ) {
                         FlatIcon(
                             kind = WorkbenchIcon.Kind.MEMORY,
-                            tint = c.accent,
-                            modifier = Modifier.size(18.dp),
+                            tint = c.onTertiaryContainer,
+                            modifier = Modifier.size(19.dp),
                         )
                     }
                     Spacer(Modifier.width(12.dp))
@@ -407,21 +397,20 @@ internal object StageMenu {
                         text = "内存占用",
                         color = c.ink,
                         fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f),
                     )
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(c.accentSoft)
-                            .border(1.dp, c.accentBorder, CircleShape)
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                            .background(c.tertiaryContainer)
+                            .padding(horizontal = 12.dp, vertical = 5.dp),
                     ) {
                         Text(
                             text = memoryText,
-                            color = c.accent,
+                            color = c.onTertiaryContainer,
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             maxLines = 1,
                         )
                     }
@@ -501,16 +490,15 @@ internal object StageMenu {
         val c = FlatTheme.colors
         FlatCard(
             modifier = modifier,
-            cornerRadius = 16.dp,
-            backgroundColor = c.surfaceSubtle,
-            borderColor = c.border,
+            cornerRadius = 24.dp,
+            backgroundColor = c.surfaceContainerLow,
         ) {
-            Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp)) {
                 Text(
                     text = title,
-                    color = c.inkMuted,
+                    color = c.accent,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(start = 8.dp, bottom = 6.dp),
                 )
                 items.forEach { action ->
@@ -518,27 +506,26 @@ internal object StageMenu {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .semantics { contentDescription = desc }
                             .flatSpringPress(
                                 pressedScale = 0.975f,
                                 role = Role.Button,
                                 onClick = { onDismissAndRun(action.action) },
                             )
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                            .padding(horizontal = 8.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(11.dp))
-                                .background(c.surface)
-                                .border(1.dp, c.border, RoundedCornerShape(11.dp)),
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(c.primaryContainer),
                             contentAlignment = Alignment.Center,
                         ) {
                             FlatIcon(
                                 kind = action.icon,
-                                tint = c.accent,
+                                tint = c.onPrimaryContainer,
                                 modifier = Modifier.size(19.dp),
                             )
                         }
@@ -548,7 +535,7 @@ internal object StageMenu {
                                 text = action.label,
                                 color = c.ink,
                                 fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )

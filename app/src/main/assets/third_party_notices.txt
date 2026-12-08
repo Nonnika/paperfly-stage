@@ -19,6 +19,10 @@ Shizuku API and Provider 13.1.5
 https://github.com/RikkaApps/Shizuku-API
 MIT License. Copyright (c) 2021 RikkaW. See licenses/Shizuku-MIT.txt.
 
+Material Symbols "space-dashboard" (Quick Settings tile icon)
+https://github.com/google/material-design-icons
+Apache-2.0.
+
 Apache-2.0
 
 Valid-License-Identifier: Apache-2.0

@@ -14,13 +14,13 @@ import android.os.Process
 import android.os.RemoteException
 import android.os.UserHandle
 import android.widget.Toast
-import cn.paperfly.workbench.bridge.ActivationHost
 import cn.paperfly.workbench.BuildConfig
+import cn.paperfly.workbench.bridge.ActivationHost
 import cn.paperfly.workbench.bridge.ShizukuWorkbenchService
-import rikka.shizuku.Shizuku
 import java.util.LinkedHashSet
 import java.util.UUID
 import java.util.concurrent.Executors
+import rikka.shizuku.Shizuku
 
 /** Process-scoped Shizuku activation. All connection transitions run on the main thread. */
 class ShizukuActivation private constructor(private val context: Context) {
@@ -52,9 +52,10 @@ class ShizukuActivation private constructor(private val context: Context) {
         context.getSharedPreferences("shizuku_activation", Context.MODE_PRIVATE)
     private val diagnostics = ActivationDiagnostics.get(context)
     private val serviceArgs: Shizuku.UserServiceArgs =
-        // Non-daemon is tied to this App process. Home retention keeps the same process and Binder.
+        // A daemon service outlives the App process, so a background kill no longer drops the
+        // authorization; the next process binds to the same Binder. Disconnect still destroys it.
         Shizuku.UserServiceArgs(ComponentName(context, ShizukuWorkbenchService::class.java))
-            .daemon(false)
+            .daemon(true)
             .processNameSuffix("shizuku_workbench")
             .debuggable(BuildConfig.DEBUG)
             .version(BuildConfig.VERSION_CODE)
@@ -335,7 +336,22 @@ class ShizukuActivation private constructor(private val context: Context) {
             // Some manager versions leave the UserService running after an abrupt manager exit.
             active.helper?.let { stop(it, false) }
         }
+        // Shizuku kills every UserService when its own service restarts. Daemon mode keeps the
+        // process across app deaths, but only this manager callback brings the channel back after a
+        // manager restart or update, so re-bind here instead of waiting for the user to reopen.
+        if (manager != null && binding == null && connected == null && autoEnabled() &&
+            shizukuPreferred() && !ActivationHost.ready() && availability() == State.READY
+        ) {
+            start(false)
+        }
         publish()
+    }
+
+    /** Daemon mode must not override a channel the user picked explicitly. */
+    private fun shizukuPreferred(): Boolean {
+        val method = context.getSharedPreferences("wireless_activation", Context.MODE_PRIVATE)
+            .getString("method", null)
+        return method == null || method == "shizuku"
     }
 
     private fun publish() {

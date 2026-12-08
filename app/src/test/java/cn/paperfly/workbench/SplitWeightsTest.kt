@@ -15,11 +15,13 @@ import cn.paperfly.workbench.stage.PaneLayout
 import cn.paperfly.workbench.stage.StageLayout
 import java.io.IOException
 import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
-
-import cn.paperfly.workbench.model.*
-
-import org.junit.Assert.*
 
 class SplitWeightsTest {
     private val apps = listOf(
@@ -124,7 +126,7 @@ class SplitWeightsTest {
         val session = CardSession()
         session.bind(draft)
         for (i in 0 until 4) session.add(i + 1, apps[i].id)
-        session.mergeIntoPrimary(3)
+        session.mergeIntoPrimary(3, true)
         val merged = session.card(1)!!
         assertEquals(listOf(0.35f, 0.15f, 0.15f, 0.35f), merged.weights)
         assertEquals("g1", merged.id)

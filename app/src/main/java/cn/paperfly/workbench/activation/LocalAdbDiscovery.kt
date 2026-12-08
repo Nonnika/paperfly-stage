@@ -7,6 +7,7 @@ import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import androidx.annotation.RequiresApi
 import java.net.InetAddress
 import java.net.NetworkInterface
 import java.nio.charset.StandardCharsets
@@ -126,6 +127,7 @@ internal class LocalAdbDiscovery(
         if (Build.VERSION.SDK_INT >= 34) monitor(item) else enqueue(item)
     }
 
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     private fun monitor(item: Tracked) {
         val callback = object : NsdManager.ServiceInfoCallback {
             override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) {

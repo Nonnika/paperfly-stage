@@ -17,7 +17,8 @@ import kotlin.math.roundToInt
 /** Reuses the scene's display lists to frost regions beneath the Dock and open Dock folders. */
 internal class StageScene(context: Context) : FrameLayout(context) {
     private var backdrop: FolderBackdrop? = null
-    private var dockBackdrop: DockBackdrop? = null
+    private var dockBackdrop: BackdropRegion? = null
+    private var toolbarBackdrop: BackdropRegion? = null
     private var recordingChildExclude: ((View) -> Boolean)? = null
 
     fun supportsFolderBackdrop(): Boolean =
@@ -57,47 +58,81 @@ internal class StageScene(context: Context) : FrameLayout(context) {
             clearDockBackdrop()
             return
         }
-        val region = dockBackdrop ?: DockBackdrop(WorkbenchUi.dp(context, DOCK_BLUR_RADIUS_DP.toFloat())).also {
+        val region = dockBackdrop ?: BackdropRegion(WorkbenchUi.dp(context, DOCK_BLUR_RADIUS_DP.toFloat())).also {
             dockBackdrop = it
         }
-        region.dock = dock
+        region.overlay = dock
         invalidate()
     }
 
     fun clearDockBackdrop() {
         val region = dockBackdrop ?: return
-        region.dock = null
+        region.overlay = null
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             region.node.discardDisplayList()
         }
         invalidate()
     }
 
-    fun hasDockBackdrop(canvas: Canvas): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
-        val region = dockBackdrop ?: return false
-        val dock = region.dock ?: return false
-        return canvas.isHardwareAccelerated &&
-            dock.visibility == VISIBLE &&
-            dock.width > 0 &&
-            dock.height > 0 &&
-            region.node.hasDisplayList()
-    }
+    fun hasDockBackdrop(canvas: Canvas): Boolean = hasBackdrop(canvas, dockBackdrop)
 
     fun drawDockBackdrop(canvas: Canvas) {
         if (hasDockBackdrop(canvas)) canvas.drawRenderNode(dockBackdrop!!.node)
     }
 
+    /**
+     * Registers the rail navigation pill as a Liquid Glass consumer.
+     *
+     * The pill lives in the chrome `ComposeView`, which is a sibling of the scene rather than a
+     * child, so its rectangle cannot be derived from the scene tree. Compose reports the pill's
+     * bounds in scene coordinates instead, and the scene re-records that crop without the chrome.
+     */
+    fun setToolbarBackdrop(overlay: View, left: Int, top: Int, width: Int, height: Int) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || width <= 0 || height <= 0) {
+            clearToolbarBackdrop()
+            return
+        }
+        val region = toolbarBackdrop ?: BackdropRegion(WorkbenchUi.dp(context, DOCK_BLUR_RADIUS_DP.toFloat())).also {
+            toolbarBackdrop = it
+        }
+        if (region.update(overlay, left, top, width, height)) invalidate()
+    }
+
+    fun clearToolbarBackdrop() {
+        val region = toolbarBackdrop ?: return
+        if (region.overlay == null) return
+        region.overlay = null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            region.node.discardDisplayList()
+        }
+        invalidate()
+    }
+
+    fun hasToolbarBackdrop(canvas: Canvas): Boolean = hasBackdrop(canvas, toolbarBackdrop)
+
+    fun drawToolbarBackdrop(canvas: Canvas) {
+        if (hasToolbarBackdrop(canvas)) canvas.drawRenderNode(toolbarBackdrop!!.node)
+    }
+
+    private fun isRegionVisible(region: BackdropRegion?): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        val overlay = region?.overlay ?: return false
+        return overlay.visibility == VISIBLE && overlay.width > 0 && overlay.height > 0
+    }
+
+    private fun hasBackdrop(canvas: Canvas, region: BackdropRegion?): Boolean =
+        canvas.isHardwareAccelerated && isRegionVisible(region) && region!!.node.hasDisplayList()
+
     override fun dispatchDraw(canvas: Canvas) {
         if (canvas.isHardwareAccelerated && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val dockRegion = dockBackdrop
-            val dock = dockRegion?.dock
+            val dock = dockRegion?.overlay
             if (dock != null && dock.visibility == VISIBLE && dock.alpha > 0.01f &&
                 dock.width > 0 && dock.height > 0
             ) {
                 val dockLeft = (dock.left + dock.translationX).roundToInt()
                 val dockTop = (dock.top + dock.translationY).roundToInt()
-                dockRegion.updateBounds(dockLeft, dockTop, dock.width, dock.height)
+                dockRegion.update(dock, dockLeft, dockTop, dock.width, dock.height)
                 recordBackdrop(
                     node = dockRegion.node,
                     padding = dockRegion.padding,
@@ -107,6 +142,22 @@ internal class StageScene(context: Context) : FrameLayout(context) {
                     child === dock ||
                         child === backdrop?.overlay ||
                         child.translationZ >= dock.translationZ
+                }
+            }
+            // The pill's crop skips the Dock and the folder overlay: both draw above the cards
+            // and would otherwise be sampled into the glass along with them.
+            val toolbarRegion = toolbarBackdrop
+            if (isRegionVisible(toolbarRegion)) {
+                val dockZ = dock?.translationZ ?: Float.POSITIVE_INFINITY
+                recordBackdrop(
+                    node = toolbarRegion!!.node,
+                    padding = toolbarRegion.padding,
+                    regionLeft = toolbarRegion.left,
+                    regionTop = toolbarRegion.top,
+                ) { child ->
+                    child === dock ||
+                        child === backdrop?.overlay ||
+                        child.translationZ >= dockZ
                 }
             }
             val folderRegion = backdrop
@@ -161,6 +212,7 @@ internal class StageScene(context: Context) : FrameLayout(context) {
     override fun onDetachedFromWindow() {
         clearFolderBackdrop()
         clearDockBackdrop()
+        clearToolbarBackdrop()
         super.onDetachedFromWindow()
     }
 
@@ -198,30 +250,38 @@ internal class StageScene(context: Context) : FrameLayout(context) {
     }
 
     @TargetApi(Build.VERSION_CODES.S)
-    private class DockBackdrop(radius: Int) {
-        @JvmField val node = RenderNode("StageDockBackdrop")
+    private class BackdropRegion(radius: Int) {
+        @JvmField val node = RenderNode("StageBackdropRegion")
         @JvmField val padding: Int = 2 * radius
-        @JvmField var dock: View? = null
-        private var width = 0
-        private var height = 0
+        @JvmField var overlay: View? = null
+        @JvmField var left = 0
+        @JvmField var top = 0
+        @JvmField var width = 0
+        @JvmField var height = 0
 
         init {
+            // Keep the recorded scene crisp so Compose Liquid Glass performs blur and refraction.
             node.setClipToBounds(true)
-            node.setRenderEffect(
-                RenderEffect.createBlurEffect(radius.toFloat(), radius.toFloat(), Shader.TileMode.CLAMP),
-            )
         }
 
-        fun updateBounds(left: Int, top: Int, width: Int, height: Int) {
-            if (this.width == width && this.height == height) return
+        fun update(overlay: View, left: Int, top: Int, width: Int, height: Int): Boolean {
+            if (this.overlay === overlay && this.left == left && this.top == top &&
+                this.width == width && this.height == height
+            ) {
+                return false
+            }
+            this.overlay = overlay
+            this.left = left
+            this.top = top
             this.width = width
             this.height = height
             node.setPosition(-padding, -padding, width + padding, height + padding)
+            return true
         }
     }
 
     private companion object {
         private const val BLUR_RADIUS_DP = 18
-        private const val DOCK_BLUR_RADIUS_DP = 24
+        private const val DOCK_BLUR_RADIUS_DP = 32
     }
 }

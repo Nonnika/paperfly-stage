@@ -2,21 +2,20 @@ package cn.paperfly.workbench.stage
 
 import android.app.Activity
 import android.app.Dialog
+import android.widget.Toast
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import android.widget.Toast
-import cn.paperfly.workbench.home.AppPanel
+import cn.paperfly.workbench.R
+import cn.paperfly.workbench.home.ui.AppPickerDialog
 import cn.paperfly.workbench.model.AppTarget
 import cn.paperfly.workbench.model.DockEntry
 import cn.paperfly.workbench.model.WorkspaceOptions
-import cn.paperfly.workbench.R
 import cn.paperfly.workbench.ui.FlatTextField
 import cn.paperfly.workbench.ui.WorkbenchDialog
-import cn.paperfly.workbench.ui.WorkbenchUi
 import java.util.function.Consumer
 import java.util.function.Function
 import java.util.function.Supplier
@@ -63,12 +62,12 @@ internal class DockFolderEditor(
 
     private fun pick(initial: List<String>, confirmed: Consumer<List<String>>) {
         val selection = ArrayList(initial)
-        val host = object : AppPanel.Host {
-            override fun selected(): List<AppPanel.Item> {
-                val items = ArrayList<AppPanel.Item>()
+        val host = object : AppPickerDialog.Host {
+            override fun selected(): List<AppPickerDialog.Item> {
+                val items = ArrayList<AppPickerDialog.Item>()
                 for (i in selection.indices) {
                     val component = selection[i]
-                    items.add(AppPanel.Item(i, component, label.apply(component), false, true, false, i, selection.size))
+                    items.add(AppPickerDialog.Item(i, component, label.apply(component), false, true, false, i, selection.size))
                 }
                 return items
             }
@@ -102,7 +101,7 @@ internal class DockFolderEditor(
             override fun select(id: Int) {}
         }
         show.accept(
-            AppPanel(activity, host, { confirmed.accept(ArrayList(selection)) })
+            AppPickerDialog(activity, host, { confirmed.accept(ArrayList(selection)) })
                 .forFolder().recentApps(recent),
         )
     }

@@ -1,63 +1,13 @@
 package cn.paperfly.workbench.stage.host
 
-import android.content.ComponentName
-import android.graphics.drawable.Drawable
-import android.os.Build
-import android.view.View
-import cn.paperfly.workbench.R
-import cn.paperfly.workbench.stage.StageScreen
-import cn.paperfly.workbench.stage.window.AppWindow
-import cn.paperfly.workbench.home.AppPanel
+import cn.paperfly.workbench.home.ui.AppPickerDialog
 import cn.paperfly.workbench.model.AppTarget
 import cn.paperfly.workbench.model.WorkspaceCard
-import cn.paperfly.workbench.model.WorkspaceLibrary.PortraitChoice
 import cn.paperfly.workbench.model.WorkspaceOptions
 import cn.paperfly.workbench.stage.DockModel
-import cn.paperfly.workbench.stage.DockPopover
-import cn.paperfly.workbench.stage.DockPreferencesPanel
-import cn.paperfly.workbench.stage.ParallelSession
 import cn.paperfly.workbench.stage.StageDock
-import cn.paperfly.workbench.stage.StageLayout
-import cn.paperfly.workbench.stage.WindowCanvasPolicy
-import cn.paperfly.workbench.stage.host.addApp
-import cn.paperfly.workbench.stage.host.addTarget
-import cn.paperfly.workbench.stage.host.arrange
-import cn.paperfly.workbench.stage.host.byId
-import cn.paperfly.workbench.stage.host.cardName
-import cn.paperfly.workbench.stage.host.groupChanged
-import cn.paperfly.workbench.stage.host.handleParallelDockDrag
-import cn.paperfly.workbench.stage.host.hitsControl
-import cn.paperfly.workbench.stage.host.inputTarget
-import cn.paperfly.workbench.stage.host.newInstance
-import cn.paperfly.workbench.stage.host.notice
-import cn.paperfly.workbench.stage.host.parallelDropAddBounds
-import cn.paperfly.workbench.stage.host.parallelDropCardAt
-import cn.paperfly.workbench.stage.host.parallelLayout
-import cn.paperfly.workbench.stage.host.parallelMode
-import cn.paperfly.workbench.stage.host.parallelTile
-import cn.paperfly.workbench.stage.host.pickApp
-import cn.paperfly.workbench.stage.host.primary
-import cn.paperfly.workbench.stage.host.queueWorkspaceSave
-import cn.paperfly.workbench.stage.host.railBottom
-import cn.paperfly.workbench.stage.host.railTop
-import cn.paperfly.workbench.stage.host.railWidth
-import cn.paperfly.workbench.stage.host.release
-import cn.paperfly.workbench.stage.host.remove
-import cn.paperfly.workbench.stage.host.renderFullscreenChrome
-import cn.paperfly.workbench.stage.host.requestParallelSelection
-import cn.paperfly.workbench.stage.host.resumeRailCard
-import cn.paperfly.workbench.stage.host.savePortraitChoice
-import cn.paperfly.workbench.stage.host.select
-import cn.paperfly.workbench.stage.host.setParallelControlsVisible
-import cn.paperfly.workbench.stage.host.setParallelDropTarget
-import cn.paperfly.workbench.stage.host.showParallelSlotPicker
-import cn.paperfly.workbench.stage.host.showWorkbenchDialog
-import cn.paperfly.workbench.stage.host.syncParallelEdgeGesture
-import cn.paperfly.workbench.stage.host.target
-import cn.paperfly.workbench.stage.host.updateStageControls
-import cn.paperfly.workbench.ui.WorkbenchDialog
-import cn.paperfly.workbench.ui.WorkbenchIcon
-import cn.paperfly.workbench.ui.WorkbenchUi
+import cn.paperfly.workbench.stage.StageScreen
+import cn.paperfly.workbench.stage.window.AppWindow
 import java.util.function.Consumer
 
 internal fun StageScreen.refreshDock() {
@@ -116,7 +66,7 @@ internal fun StageScreen.refreshDock() {
         { item, anchor -> showDockActions(item, anchor) },
         { pickApp() },
     )
-    dockHasItems = items.isNotEmpty()
+    dockHasItems = true
     if (!parallel) renderFullscreenChrome()
     if (dockPopover.isShowing()) {
         for (item in items) if (item.isFolder()) dockPopover.refreshFolder(item)
@@ -181,7 +131,7 @@ internal fun StageScreen.loadDockRecents() {
             if (AppTarget(app).packageName != host.packageName) recentDockApps.add(app)
         }
         refreshDock()
-        (activeDialog as? AppPanel)?.refreshRecents()
+        (activeDialog as? AppPickerDialog)?.refreshRecents()
     }, { })
 }
 

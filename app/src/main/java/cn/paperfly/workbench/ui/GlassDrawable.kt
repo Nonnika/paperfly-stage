@@ -82,21 +82,21 @@ internal class GlassDrawable(
         @JvmStatic
         fun bar(c: Context, radiusDp: Float): GlassDrawable {
             val d = c.resources.displayMetrics.density
-            return GlassDrawable(radiusDp * d, d, 0xeef8fafc.toInt(), 0x220f172a, 1f)
+            return GlassDrawable(radiusDp * d, d, 0xf2f3f2fc.toInt(), 0x1c191b23, 1f)
         }
 
         @JvmStatic
         fun dockFrosted(c: Context, radiusDp: Float): GlassDrawable {
             val d = c.resources.displayMetrics.density
-            return GlassDrawable(radiusDp * d, d, 0x8ef8fafc.toInt(), 0x300f172a, 1f)
+            return GlassDrawable(radiusDp * d, d, 0x9cf3f2fc.toInt(), 0x24191b23, 1f)
         }
 
         @JvmStatic
         @JvmOverloads
         fun panel(c: Context, radiusDp: Float, frosted: Boolean = false): GlassDrawable {
             val d = c.resources.displayMetrics.density
-            val fill = if (frosted) 0xdff8fafc.toInt() else 0xfaf8fafc.toInt()
-            val border = if (frosted) 0x240f172a else 0x220f172a
+            val fill = if (frosted) 0xe0f3f2fc.toInt() else 0xfaf3f2fc.toInt()
+            val border = if (frosted) 0x1e191b23 else 0x18191b23
             return GlassDrawable(radiusDp * d, d, fill, border, 1f)
         }
 
@@ -104,22 +104,22 @@ internal class GlassDrawable(
         @JvmOverloads
         fun card(c: Context, radiusDp: Float, selected: Boolean = false): GlassDrawable {
             val d = c.resources.displayMetrics.density
-            val fill = if (selected) 0x162563eb else 0xfff1f5f9.toInt()
-            val border = if (selected) 0x662563eb else 0x1a0f172a
+            val fill = if (selected) 0x1ae0e4ff else 0xffedecf7.toInt()
+            val border = if (selected) 0x664555d2 else 0x14191b23
             return GlassDrawable(radiusDp * d, d, fill, border, if (selected) 1.25f else 1f)
         }
 
         @JvmStatic
         fun pill(c: Context, radiusDp: Float): GlassDrawable {
             val d = c.resources.displayMetrics.density
-            return GlassDrawable(radiusDp * d, d, 0xf0f8fafc.toInt(), 0x220f172a, 1f)
+            return GlassDrawable(radiusDp * d, d, 0xf4f3f2fc.toInt(), 0x1c191b23, 1f)
         }
 
         @JvmStatic
         fun well(c: Context, radiusDp: Float, focused: Boolean): GlassDrawable {
             val d = c.resources.displayMetrics.density
-            val fill = if (focused) 0xffffffff.toInt() else 0xffeef2f6.toInt()
-            val border = if (focused) 0xff2563eb.toInt() else 0x1c0f172a
+            val fill = if (focused) 0xffffffff.toInt() else 0xffe7e6f2.toInt()
+            val border = if (focused) 0xff4555d2.toInt() else 0x18191b23
             return GlassDrawable(radiusDp * d, d, fill, border, if (focused) 1.5f else 1f)
         }
     }

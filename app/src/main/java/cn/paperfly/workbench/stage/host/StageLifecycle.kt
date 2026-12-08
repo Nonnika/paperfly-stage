@@ -3,7 +3,7 @@ package cn.paperfly.workbench.stage.host
 import android.os.SystemClock
 import android.widget.Toast
 import cn.paperfly.workbench.bridge.BridgeState
-import cn.paperfly.workbench.home.AppCatalog
+import cn.paperfly.workbench.home.data.AppCatalog
 import cn.paperfly.workbench.live.MemorySamplingPolicy
 import cn.paperfly.workbench.stage.StageScreen
 import cn.paperfly.workbench.stage.StageScreen.Companion.PORTRAIT_PROBE_INTERVAL_MS

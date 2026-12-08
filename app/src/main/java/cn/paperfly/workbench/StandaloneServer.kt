@@ -16,6 +16,7 @@ import cn.paperfly.workbench.bridge.PrivilegedServiceContext
 import cn.paperfly.workbench.bridge.StandaloneWatchPolicy
 import cn.paperfly.workbench.bridge.WorkbenchService
 import java.util.UUID
+import kotlin.system.exitProcess
 
 /** Loaded from the installed APK by an authorized ADB shell or Root manager. */
 @SuppressLint("PrivateApi", "BlockedPrivateApi")
@@ -24,13 +25,14 @@ object StandaloneServer {
     private const val ROOT_TAG = "WorkbenchRoot"
     private const val ROOT_ATTACH_LIMIT_MS = 35000L
 
+    @Suppress("DEPRECATION")
     @JvmStatic
     fun main(args: Array<String>) {
         val uid = Process.myUid()
         val root = uid == 0
         try {
-            if (uid != 2000 && !root) throw SecurityException("Start this helper from an authorized session")
-            if (root && (Build.VERSION.SDK_INT < 34 || args.size != 1)) {
+            if ((uid != 2000) && !root) throw SecurityException("Start this helper from an authorized session")
+            if (root && ((Build.VERSION.SDK_INT < 34) || (args.size != 1))) {
                 throw SecurityException("Root helper requires Android 14 and an in-app activation request")
             }
             val request = if (root) UUID.fromString(args[0]).toString() else null
@@ -39,15 +41,15 @@ object StandaloneServer {
             try {
                 android.system.Os.setsid()
             } catch (alreadyLeader: android.system.ErrnoException) {
-                System.out.println("Session detach: " + alreadyLeader.errno)
+                println("Session detach: " + alreadyLeader.errno)
             }
             Process::class.java.getMethod("setArgV0", String::class.java)
                 .invoke(null, if (root) "paperfly_workbench_root" else "paperfly_workbench_server")
             Looper.prepareMainLooper()
-            val context = PrivilegedServiceContext.create(true)
+            val context = PrivilegedServiceContext.create(initializeActivityThread = true)
             if (!root) ServerValidation.attach(context)
             val initial: android.content.pm.PackageInfo = context.packageManager.getPackageInfo(APP, 0)
-            val info: ApplicationInfo = initial.applicationInfo
+            val info: ApplicationInfo = checkNotNull(initial.applicationInfo)
             val service = WorkbenchService(info.uid, context, !root)
             service.recoverLocal()
             val started = "OpenWorkbench " + BuildConfig.VERSION_NAME + " helper UID=" + uid
@@ -60,7 +62,7 @@ object StandaloneServer {
             Looper.loop()
         } catch (error: Throwable) {
             if (root) Log.e(ROOT_TAG, "Root helper startup failed", error) else error.printStackTrace()
-            System.exit(1)
+            exitProcess(1)
         }
     }
 
@@ -77,45 +79,45 @@ object StandaloneServer {
         var deliveredPid = -1
         val policy = StandaloneWatchPolicy()
         while (true) {
-            if (request != null && SystemClock.elapsedRealtime() >= rootDeadline) System.exit(0)
+            if ((request != null) && (SystemClock.elapsedRealtime() >= rootDeadline)) exitProcess(0)
             var delayMs: Long
             try {
                 val pkg = context.packageManager.getPackageInfo(APP, 0)
-                if (pkg.longVersionCode != BuildConfig.VERSION_CODE.toLong() ||
-                    pkg.applicationInfo.uid != ownerUid || pkg.lastUpdateTime != installedAt
+                val appInfo = checkNotNull(pkg.applicationInfo)
+                if ((pkg.longVersionCode != BuildConfig.VERSION_CODE.toLong()) ||
+                    (appInfo.uid != ownerUid) || (pkg.lastUpdateTime != installedAt)
                 ) {
                     service.cleanupLocal()
                     println("APK updated; activation is required for the new version.")
-                    System.exit(0)
+                    exitProcess(0)
                 }
                 val pids = Process::class.java.getMethod("getPidsForCommands", Array<String>::class.java)
                     .invoke(null, arrayOf(APP)) as IntArray?
-                val pid = if (pids != null && pids.size == 1) pids[0] else -1
+                val pid = if ((pids != null) && (pids.size == 1)) pids[0] else -1
                 if (pid < 0) {
                     if (deliveredPid >= 0) service.cleanupLocal()
                     deliveredPid = -1
-                } else if (pid != deliveredPid && (pkg.applicationInfo.flags and ApplicationInfo.FLAG_STOPPED) == 0) {
+                } else if ((pid != deliveredPid) && ((appInfo.flags and ApplicationInfo.FLAG_STOPPED) == 0)) {
                     val extras = Bundle()
                     extras.putInt("version", BuildConfig.VERSION_CODE)
                     extras.putBinder("service", service.asBinder())
-                    if (request != null) extras.putString("root_request", request)
+                    request?.let { extras.putString("root_request", it) }
                     val response = deliver(extras, uid, ownerUid / 100000)
-                    if (response != null && response.getBoolean("attached")) {
+                    if ((response != null) && response.getBoolean("attached")) {
                         deliveredPid = pid
                         request = null
                         if (uid == 0) Log.i(ROOT_TAG, "Attached to app process $pid")
                         else println("Attached to app process $pid")
-                    } else if (response != null && response.getBoolean("in_use")) {
+                    } else if ((response != null) && response.getBoolean("in_use")) {
                         println("Another workbench helper is already attached.")
-                        System.exit(0)
-                    } else if (request != null && response != null && !response.getBoolean("pending")) {
-                        System.exit(0)
+                        exitProcess(0)
+                    } else if ((request != null) && (response != null) && (!response.getBoolean("pending"))) {
+                        exitProcess(0)
                     }
                 }
-                delayMs = policy.onSuccess(pid >= 0 && pid == deliveredPid)
-            } catch (removed: PackageManager.NameNotFoundException) {
-                System.exit(0)
-                return
+                delayMs = policy.onSuccess((pid >= 0) && (pid == deliveredPid))
+            } catch (_: PackageManager.NameNotFoundException) {
+                exitProcess(0)
             } catch (error: Throwable) {
                 delayMs = policy.onFailure()
                 if (policy.shouldLogFailure(SystemClock.elapsedRealtime())) {
@@ -133,7 +135,7 @@ object StandaloneServer {
             }
             try {
                 Thread.sleep(delayMs)
-            } catch (stopped: InterruptedException) {
+            } catch (_: InterruptedException) {
                 return
             }
         }
@@ -151,7 +153,7 @@ object StandaloneServer {
             IBinder::class.java, String::class.java,
         ).invoke(manager, authority, user, token, "workbench-activation") ?: return null
         return try {
-            val provider = holder.javaClass.getField("provider").get(holder)
+            val provider = holder.javaClass.getField("provider")[holder]
                 ?: throw IllegalStateException("Bridge provider unavailable")
             if (Build.VERSION.SDK_INT >= 31) {
                 // Match the system content command's attribution for privileged callers.

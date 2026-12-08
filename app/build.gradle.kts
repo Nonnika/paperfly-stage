@@ -15,7 +15,7 @@ val hasReleaseSigning = releaseStorePath != null && file(releaseStorePath).exist
 
 android {
     namespace = "cn.paperfly.workbench"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "cn.paperfly.workbench"
@@ -35,7 +35,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
 
     signingConfigs {
         if (hasReleaseSigning) {
@@ -53,6 +52,18 @@ android {
             if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
         }
     }
+    lint {
+        // AGP 8.7.3 bundles a lint built on an older Kotlin Analysis API. Kotlin 2.3.20 changed
+        // KaCallableMemberCall into an interface, so AndroidX detectors shipped in the 2026
+        // Compose/lifecycle AARs die with IncompatibleClassChangeError and fail lintVitalAnalyzeRelease.
+        disable += setOf("NullSafeMutableLiveData", "RememberInComposition", "FrequentlyChangingValue", "AutoboxingStateCreation")
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
 }
 
 dependencies {
@@ -60,7 +71,8 @@ dependencies {
     implementation("org.bouncycastle:bcpkix-jdk15to18:1.84")
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
-    implementation(platform("androidx.compose:compose-bom:2024.09.03"))
+    implementation(platform("androidx.compose:compose-bom:2026.03.01"))
+    implementation("io.github.kyant0:backdrop:1.0.6")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")

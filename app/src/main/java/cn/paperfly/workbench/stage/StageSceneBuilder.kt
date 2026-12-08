@@ -19,25 +19,21 @@ import cn.paperfly.workbench.TabletValidation
 import cn.paperfly.workbench.WindowCloseValidation
 import cn.paperfly.workbench.bridge.BridgeState
 import cn.paperfly.workbench.data.WorkspacePersistence
-import cn.paperfly.workbench.home.RecentEntry
-import cn.paperfly.workbench.model.WorkspaceCard
-import cn.paperfly.workbench.model.WorkspaceDraft
 import cn.paperfly.workbench.live.PackageEvents
-import cn.paperfly.workbench.stage.host.configureFullscreenWindow
-import cn.paperfly.workbench.stage.host.applyAppearance
+import cn.paperfly.workbench.model.WorkspaceDraft
 import cn.paperfly.workbench.stage.host.applyParallelFraction
+import cn.paperfly.workbench.ui.FlatWorkbenchTheme
 import cn.paperfly.workbench.stage.host.arrange
 import cn.paperfly.workbench.stage.host.backFromGesture
 import cn.paperfly.workbench.stage.host.beginDockDrag
 import cn.paperfly.workbench.stage.host.beginParallelResize
-import cn.paperfly.workbench.stage.host.beginParallelTileDrag
 import cn.paperfly.workbench.stage.host.canResizeParallel
 import cn.paperfly.workbench.stage.host.configurationFailed
+import cn.paperfly.workbench.stage.host.configureFullscreenWindow
 import cn.paperfly.workbench.stage.host.connect
 import cn.paperfly.workbench.stage.host.cycleWindow
 import cn.paperfly.workbench.stage.host.dockAppLabel
 import cn.paperfly.workbench.stage.host.endDockDrag
-import cn.paperfly.workbench.stage.host.endParallelTileDrag
 import cn.paperfly.workbench.stage.host.finishParallelResize
 import cn.paperfly.workbench.stage.host.finishSplitPreview
 import cn.paperfly.workbench.stage.host.focusCurrent
@@ -47,7 +43,6 @@ import cn.paperfly.workbench.stage.host.handleDockDrag
 import cn.paperfly.workbench.stage.host.handleRailTouch
 import cn.paperfly.workbench.stage.host.loadParallelLayoutPrefs
 import cn.paperfly.workbench.stage.host.moveDockDrag
-import cn.paperfly.workbench.stage.host.moveParallelTileDrag
 import cn.paperfly.workbench.stage.host.packageChanged
 import cn.paperfly.workbench.stage.host.parallelLayout
 import cn.paperfly.workbench.stage.host.parallelMode
@@ -62,18 +57,12 @@ import cn.paperfly.workbench.stage.host.railWidth
 import cn.paperfly.workbench.stage.host.recentAppsForPicker
 import cn.paperfly.workbench.stage.host.refreshDock
 import cn.paperfly.workbench.stage.host.relayout
-import cn.paperfly.workbench.stage.host.returnHome
 import cn.paperfly.workbench.stage.host.sameSplitPreview
 import cn.paperfly.workbench.stage.host.setParallelControlsVisible
-import cn.paperfly.workbench.stage.host.showParallelLayoutPicker
-import cn.paperfly.workbench.stage.host.showParallelTileMenu
 import cn.paperfly.workbench.stage.host.showWorkbenchDialog
 import cn.paperfly.workbench.stage.host.splitWindowActions
 import cn.paperfly.workbench.stage.host.updateDockHold
 import cn.paperfly.workbench.stage.host.updateOptions
-import cn.paperfly.workbench.stage.host.windowMenu
-import cn.paperfly.workbench.ui.WorkbenchUi
-import cn.paperfly.workbench.ui.GlassDrawable
 
 /**
  * Builds the workbench view tree.
@@ -126,7 +115,11 @@ addView(backdropHost, FrameLayout.LayoutParams(-1, -1))
 val chromeScreen = this
 addView(ComposeView(host).apply {
     setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-    setContent { StageChrome(screen = chromeScreen) }
+    setContent {
+        FlatWorkbenchTheme {
+            StageChrome(screen = chromeScreen)
+        }
+    }
 }, FrameLayout.LayoutParams(-1, -1))
 imeLayer = HostImeLayer(host)
 configureFullscreenWindow()

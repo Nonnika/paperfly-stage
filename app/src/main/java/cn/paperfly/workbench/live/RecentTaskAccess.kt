@@ -8,7 +8,7 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.Build
 import android.os.Bundle
-import cn.paperfly.workbench.home.AppLaunchEntries
+import cn.paperfly.workbench.home.data.AppLaunchEntries
 
 /** Shell-side adapter. No arbitrary intents, task IDs or commands are accepted from the client. */
 @SuppressLint("PrivateApi", "BlockedPrivateApi")

@@ -20,7 +20,7 @@ import android.view.Surface
 import cn.paperfly.workbench.bridge.CommandResult
 import cn.paperfly.workbench.bridge.TaskRecord
 import cn.paperfly.workbench.bridge.WorkbenchService
-import cn.paperfly.workbench.home.AppLaunchEntries
+import cn.paperfly.workbench.home.data.AppLaunchEntries
 import cn.paperfly.workbench.model.AppTarget
 import cn.paperfly.workbench.stage.InputPolicy
 import cn.paperfly.workbench.stage.InstancePolicy

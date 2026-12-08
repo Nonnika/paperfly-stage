@@ -13,11 +13,13 @@ import cn.paperfly.workbench.stage.StageLayout
 import cn.paperfly.workbench.stage.StagePresentation
 import java.io.IOException
 import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
-
-import cn.paperfly.workbench.model.*
-
-import org.junit.Assert.*
 
 class FreeWindowTest {
     private fun original(): WorkspaceDefinition = WorkspaceDefinition(
@@ -44,10 +46,11 @@ class FreeWindowTest {
         s.select(2)
         assertEquals(0.3f, s.card(2)!!.placements["b/b.Main"]!!.x, 0f)
         assertTrue(s.card(2)!!.freeform)
-        s.moveMember(2, 3)
+        s.moveMember(2, 3, true)
         assertEquals("group", s.card(1)!!.id)
         assertEquals("side", s.card(2)!!.id)
         assertEquals(2, s.card(3)!!.apps.size)
+        assertTrue(s.card(3)!!.freeform)
         assertEquals(2, saved.cards[0].apps.size)
         assertEquals("a/a.Main", saved.cards[0].focusedWindowId)
         assertTrue(s.detach(2))

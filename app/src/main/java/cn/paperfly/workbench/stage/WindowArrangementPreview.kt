@@ -8,7 +8,14 @@ import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import kotlin.math.min
 
-internal class WindowArrangementPreview(private val freeform: Boolean) : Drawable() {
+internal class WindowArrangementPreview @JvmOverloads constructor(
+    private val freeform: Boolean,
+    private val primaryColor: Int = 0xff4555d2.toInt(),
+    private val primaryContainerColor: Int = 0xffe0e4ff.toInt(),
+    private val secondaryContainerColor: Int = 0xffdbe1ff.toInt(),
+    private val surfaceHighColor: Int = 0xffe7e6f2.toInt(),
+    private val outlineColor: Int = 0xffc5c5d6.toInt(),
+) : Drawable() {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val pane = RectF()
 
@@ -20,12 +27,12 @@ internal class WindowArrangementPreview(private val freeform: Boolean) : Drawabl
         canvas.translate(bounds.exactCenterX() - 60 * unit, bounds.exactCenterY() - 34 * unit)
         canvas.scale(unit, unit)
         if (freeform) {
-            pane(canvas, 42f, 4f, 112f, 48f, 0xffe2e8f0.toInt(), 0xffcbd5e1.toInt())
-            pane(canvas, 23f, 13f, 96f, 59f, 0xffdbeafe.toInt(), 0xff93c5fd.toInt())
-            pane(canvas, 4f, 25f, 78f, 66f, 0xff93c5fd.toInt(), 0xff2563eb.toInt())
+            pane(canvas, 42f, 4f, 112f, 48f, surfaceHighColor, outlineColor)
+            pane(canvas, 23f, 13f, 96f, 59f, secondaryContainerColor, primaryColor)
+            pane(canvas, 4f, 25f, 78f, 66f, primaryContainerColor, primaryColor)
         } else {
-            pane(canvas, 4f, 5f, 56f, 63f, 0xffdbeafe.toInt(), 0xff2563eb.toInt())
-            pane(canvas, 64f, 5f, 116f, 63f, 0xffe2e8f0.toInt(), 0xffcbd5e1.toInt())
+            pane(canvas, 4f, 5f, 56f, 63f, primaryContainerColor, primaryColor)
+            pane(canvas, 64f, 5f, 116f, 63f, surfaceHighColor, outlineColor)
         }
         canvas.restoreToCount(save)
     }
@@ -34,11 +41,11 @@ internal class WindowArrangementPreview(private val freeform: Boolean) : Drawabl
         pane.set(left, top, right, bottom)
         paint.style = Paint.Style.FILL
         paint.color = color
-        canvas.drawRoundRect(pane, 6f, 6f, paint)
+        canvas.drawRoundRect(pane, 8f, 8f, paint)
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 1.2f
         paint.color = stroke
-        canvas.drawRoundRect(pane, 6f, 6f, paint)
+        canvas.drawRoundRect(pane, 8f, 8f, paint)
     }
 
     override fun setAlpha(alpha: Int) {

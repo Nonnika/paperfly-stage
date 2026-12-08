@@ -1,6 +1,6 @@
 package cn.paperfly.workbench
 
-import cn.paperfly.workbench.home.AppPanelGeometry
+import cn.paperfly.workbench.home.domain.AppPanelGeometry
 import org.junit.Test
 
 import org.junit.Assert.*

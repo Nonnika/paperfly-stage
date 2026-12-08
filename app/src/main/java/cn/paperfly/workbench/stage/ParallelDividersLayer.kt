@@ -7,18 +7,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -28,13 +26,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.paperfly.workbench.stage.ParallelLayout.Axis
-import cn.paperfly.workbench.stage.host.beginParallelResize
-import cn.paperfly.workbench.stage.host.finishParallelResize
-import cn.paperfly.workbench.stage.host.previewParallelResize
+import cn.paperfly.workbench.ui.FlatTheme
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -157,35 +154,24 @@ internal fun ParallelDividersLayer(screen: StageScreen) {
 
 @Composable
 private fun GripCanvas(column: Boolean, active: Boolean) {
+    val colors = FlatTheme.colors
     Canvas(modifier = Modifier.fillMaxSize()) {
         val gutter = size
         val cx = gutter.width / 2f
         val cy = gutter.height / 2f
-        val halfThickness = 1.1.dp.toPx() + 0.55.dp.toPx()
-        val halfLength = (if (column) 22f else 17f).dp.toPx() + 4.dp.toPx() / 2
+        val halfThickness = 1.4.dp.toPx() + 0.55.dp.toPx()
+        val halfLength = (if (column) 24f else 19f).dp.toPx()
         // faint strip
-        drawRect(color = Color(0x160F172A).copy(alpha = .07f), topLeft = Offset.Zero, size = gutter)
-        // rim
-        val rimLeft = cx - (if (column) halfThickness + 0.75.dp.toPx() else halfLength + 0.75.dp.toPx())
-        val rimTop = cy - (if (column) halfLength + 0.75.dp.toPx() else halfThickness + 0.75.dp.toPx())
+        drawRect(color = colors.scrim.copy(alpha = .06f), topLeft = Offset.Zero, size = gutter)
+        // core pill
         drawRoundRect(
-            color = Color(0x2A0F172A),
-            topLeft = Offset(rimLeft, rimTop),
-            size = Size(
-                (if (column) halfThickness else halfLength) * 2 + 1.5.dp.toPx(),
-                (if (column) halfLength else halfThickness) * 2 + 1.5.dp.toPx(),
-            ),
-            cornerRadius = CornerRadius(3.dp.toPx()),
-        )
-        // core
-        drawRoundRect(
-            color = if (active) Color(0xFF2563EB) else Color(0xF5FFFFFF),
+            color = if (active) colors.accent else colors.surfaceContainerLowest.copy(alpha = 0.94f),
             topLeft = Offset(cx - (if (column) halfThickness else halfLength), cy - (if (column) halfLength else halfThickness)),
             size = Size(
                 (if (column) halfThickness else halfLength) * 2,
                 (if (column) halfLength else halfThickness) * 2,
             ),
-            cornerRadius = CornerRadius(2.5.dp.toPx()),
+            cornerRadius = CornerRadius(3.dp.toPx()),
         )
     }
 }
@@ -193,34 +179,30 @@ private fun GripCanvas(column: Boolean, active: Boolean) {
 @Composable
 private fun DropHighlight(bounds: StageLayout.Bounds?, label: String?) {
     if (bounds == null) return
+    val colors = FlatTheme.colors
     val density = LocalDensity.current.density
-    val sceneOrigin = androidx.compose.ui.platform.LocalView.current.let { view ->
-        val location = IntArray(2)
-        view.getLocationOnScreen(location)
-        location
-    }
     Canvas(modifier = Modifier.fillMaxSize()) {
         val inset = 1.5f * density
-        val radius = 10 * density
+        val radius = 16 * density
         drawRoundRect(
-            color = Color(0x1A2563EB),
+            color = colors.accent.copy(alpha = 0.14f),
             topLeft = Offset(bounds.left + inset, bounds.top + inset),
             size = Size(bounds.width() - 2 * inset, bounds.height() - 2 * inset),
             cornerRadius = CornerRadius(radius),
         )
         drawRoundRect(
-            color = Color(0x382563EB),
+            color = colors.accent.copy(alpha = 0.25f),
             topLeft = Offset(bounds.left + inset, bounds.top + inset),
             size = Size(bounds.width() - 2 * inset, bounds.height() - 2 * inset),
             cornerRadius = CornerRadius(radius),
             style = Stroke(width = 6f * density),
         )
         drawRoundRect(
-            color = Color(0xFF2563EB),
+            color = colors.accent,
             topLeft = Offset(bounds.left + inset, bounds.top + inset),
             size = Size(bounds.width() - 2 * inset, bounds.height() - 2 * inset),
             cornerRadius = CornerRadius(radius),
-            style = Stroke(width = 2.2f * density),
+            style = Stroke(width = 2.4f * density),
         )
     }
     if (label != null && label.isNotEmpty()) {
@@ -234,15 +216,16 @@ private fun DropHighlight(bounds: StageLayout.Bounds?, label: String?) {
             },
         ) {
             Surface(
-                shape = RoundedCornerShape(50),
-                color = Color(0xF5FFFFFF),
+                shape = CircleShape,
+                color = colors.primaryContainer,
                 shadowElevation = 2.dp,
             ) {
                 Text(
                     text = label,
-                    color = Color(0xFF0F172A),
+                    color = colors.onPrimaryContainer,
                     fontSize = 12.5.sp,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                 )
             }
         }

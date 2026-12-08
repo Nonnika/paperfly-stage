@@ -9,14 +9,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import cn.paperfly.workbench.ui.FlatTheme
 import kotlin.math.min
 
 /**
- * The right-edge back gesture indicator: an elastic droplet whose arrow turns cobalt once armed.
+ * The right-edge back gesture indicator: an elastic droplet whose arrow turns primary once armed.
  *
  * Only presentation lives here; [EdgeBackGesture] still decides when the gesture commits.
  */
@@ -30,6 +31,7 @@ internal fun BackGestureIndicatorLayer(screen: StageScreen) {
         label = "backProgress",
     )
     if (progress <= 0.01f) return
+    val colors = FlatTheme.colors
     val density = LocalDensity.current.density
     val y = state.y.value
 
@@ -46,38 +48,42 @@ internal fun BackGestureIndicatorLayer(screen: StageScreen) {
             cubicTo(peakX, y + spreadY * 0.40f, w, y + spreadY * 0.45f, w, y + spreadY)
             close()
         }
+        val fillStart = if (p >= 1f) colors.primaryContainer else colors.surfaceContainerHigh
+        val fillEnd = if (p >= 1f) colors.primaryContainer.copy(alpha = 0.92f) else colors.surfaceContainer
         drawPath(
             path = blob,
             brush = Brush.linearGradient(
-                listOf(Color(0xF5FFFFFF), Color(0xF0F1F5F9)),
+                listOf(fillStart, fillEnd),
                 start = Offset(peakX, y - spreadY * 0.6f),
                 end = Offset(peakX + (w - peakX), y + spreadY * 0.6f),
             ),
         )
         drawPath(
             path = blob,
-            color = if (p >= 1f) Color(0x662563EB) else Color(0x2C0F172A),
+            color = if (p >= 1f) colors.accent.copy(alpha = 0.45f) else colors.outlineVariant.copy(alpha = 0.45f),
             style = Stroke(width = density),
         )
 
-        val arrowColor = if (p >= 1f) Color(0xFF2563EB) else Color(0xFF0F172A)
+        val arrowColor = if (p >= 1f) colors.onPrimaryContainer else colors.ink
         val arrowAlpha = min(1f, p * 1.4f)
         val arrowScale = 0.72f + 0.34f * min(1.1f, p)
         val cx = w - reach * 0.48f
         val dx = 4.2f * density * arrowScale
         val dy = 6.2f * density * arrowScale
-        val stroke = (if (p >= 1f) 2.5f else 2.1f) * density
+        val stroke = (if (p >= 1f) 2.6f else 2.1f) * density
         drawLine(
             color = arrowColor.copy(alpha = arrowAlpha),
             start = Offset(cx + dx * 0.6f, y - dy),
             end = Offset(cx - dx * 0.6f, y),
             strokeWidth = stroke,
+            cap = StrokeCap.Round,
         )
         drawLine(
             color = arrowColor.copy(alpha = arrowAlpha),
             start = Offset(cx - dx * 0.6f, y),
             end = Offset(cx + dx * 0.6f, y + dy),
             strokeWidth = stroke,
+            cap = StrokeCap.Round,
         )
     }
 }

@@ -11,6 +11,7 @@ import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import cn.paperfly.workbench.ui.FlatWorkbenchTheme
 import cn.paperfly.workbench.ui.WorkbenchUi
 import java.util.function.BiConsumer
 import java.util.function.Consumer
@@ -188,11 +189,15 @@ internal class DockPopover(private val scene: StageScene, private val onDismiss:
             isClickable = true
             isFocusableInTouchMode = true
             background = if (state.folder.value == null) {
-                WorkbenchUi.panel(context, 18f)
+                WorkbenchUi.panel(context, 24f)
             } else {
                 folderBackground(context)
             }
-            setContent { DockPopoverLayer(this@DockPopover) }
+            setContent {
+                FlatWorkbenchTheme {
+                    DockPopoverLayer(this@DockPopover)
+                }
+            }
         }
         this.panel = panel
         overlay.addView(panel, FrameLayout.LayoutParams(1, 1, Gravity.TOP or Gravity.LEFT))
@@ -310,7 +315,7 @@ internal class DockPopover(private val scene: StageScene, private val onDismiss:
     private fun dp(value: Float): Int = WorkbenchUi.dp(scene.context, value)
 
     private companion object {
-        private const val FOLDER_RADIUS_DP = 22
+        private const val FOLDER_RADIUS_DP = 26
         private const val PANEL_PADDING_DP = 6
     }
 }

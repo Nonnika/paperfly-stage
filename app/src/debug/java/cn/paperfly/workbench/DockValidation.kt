@@ -16,11 +16,9 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
-import android.widget.GridView
-import android.widget.HorizontalScrollView
-import android.widget.LinearLayout
 import android.widget.TextView
-import cn.paperfly.workbench.home.AppPanel
+import androidx.activity.ComponentActivity
+import cn.paperfly.workbench.home.ui.AppPickerDialog
 import cn.paperfly.workbench.model.WorkspaceDefinition
 import cn.paperfly.workbench.model.WorkspaceDraft
 import cn.paperfly.workbench.model.WorkspaceStyle
@@ -38,14 +36,11 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.charset.StandardCharsets
-import java.util.Collections
 import kotlin.math.abs
 import kotlin.math.max
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-
-import androidx.activity.ComponentActivity
 
 /** Private finite Dock regression. No apps are installed, added or removed. */
 internal class DockValidation private constructor(private val activity: ComponentActivity) {
@@ -341,7 +336,7 @@ internal class DockValidation private constructor(private val activity: Componen
         val location = IntArray(2)
         pill.getLocationOnScreen(location)
         val density = activity.resources.displayMetrics.density
-        val padding = 7 * density
+        val padding = (8 + 48 + 9) * density
         val pitch = 52 * density
         val x = location[0] + padding + pitch * index + 24 * density
         val y = location[1] + pill.height / 2
@@ -801,7 +796,7 @@ internal class DockValidation private constructor(private val activity: Componen
         val clicked = SystemClock.uptimeMillis()
         call("pickApp")
         later(400) {
-            val panel = field(activity, "appPanel") as AppPanel
+            val panel = field(activity, "appPanel") as AppPickerDialog
             require(panel.isShowing, "5-finger pinch / pickApp opens app picker")
             val decor = panel.window!!.decorView
             val bounds = activity.windowManager.currentWindowMetrics.bounds
@@ -819,7 +814,7 @@ internal class DockValidation private constructor(private val activity: Componen
     }
 
     @Throws(Exception::class)
-    private fun pickerDirectory(panel: AppPanel, clicked: Long) {
+    private fun pickerDirectory(panel: AppPickerDialog, clicked: Long) {
         if (!panel.hasAppDirectory() && SystemClock.uptimeMillis() - clicked < 8000) {
             later(150) { pickerDirectory(panel, clicked) }
             return

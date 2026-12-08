@@ -2,7 +2,7 @@ package cn.paperfly.workbench.stage.host
 
 import android.content.ComponentName
 import android.widget.FrameLayout
-import cn.paperfly.workbench.home.AppLaunchEntries
+import cn.paperfly.workbench.home.data.AppLaunchEntries
 import cn.paperfly.workbench.model.AppTarget
 import cn.paperfly.workbench.stage.InstancePolicy
 import cn.paperfly.workbench.stage.StageScreen

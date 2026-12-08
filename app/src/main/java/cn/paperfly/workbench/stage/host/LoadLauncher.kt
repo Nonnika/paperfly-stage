@@ -127,7 +127,6 @@ internal fun StageScreen.startLoad(request: LoadRequest) {
                             pendingSelection = -1
                             select(w)
                         }
-                        updateTitle()
                         if (!choosing) focusCurrent()
                     }
                 } else {

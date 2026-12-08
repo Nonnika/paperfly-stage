@@ -1,15 +1,14 @@
 package cn.paperfly.workbench.stage
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,21 +21,21 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import cn.paperfly.workbench.stage.host.stepSplitDivider
-import kotlin.math.abs
+import cn.paperfly.workbench.ui.ExpressiveMotion
+import cn.paperfly.workbench.ui.FlatTheme
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
@@ -164,14 +163,15 @@ internal fun SplitDividerLayer(screen: StageScreen) {
 
 @Composable
 private fun HandleCanvas(horizontal: Boolean, active: Boolean) {
+    val colors = FlatTheme.colors
     val emphasis by animateFloatAsState(
         targetValue = if (active) 1f else 0f,
-        animationSpec = tween(120),
+        animationSpec = ExpressiveMotion.fastSpatial(),
         label = "splitEmphasis",
     )
     Canvas(modifier = Modifier.fillMaxSize()) {
-        val halfThick = 2.0.dp.toPx() + 0.75.dp.toPx() * emphasis
-        val halfLen = 22.dp.toPx() + 5.dp.toPx() * emphasis
+        val halfThick = 2.2.dp.toPx() + 0.85.dp.toPx() * emphasis
+        val halfLen = 22.dp.toPx() + 6.dp.toPx() * emphasis
         val cx = size.width / 2f
         val cy = size.height / 2f
         val left = cx - (if (horizontal) halfThick else halfLen)
@@ -179,17 +179,17 @@ private fun HandleCanvas(horizontal: Boolean, active: Boolean) {
         val right = cx + (if (horizontal) halfThick else halfLen)
         val bottom = cy + (if (horizontal) halfLen else halfThick)
         val shape = Rect(left, top, right, bottom)
-        val radius = CornerRadius(2.5.dp.toPx())
-        // rim
+        val radius = CornerRadius(3.dp.toPx())
+        // soft rim
         drawRoundRect(
-            color = Color(0x2A0F172A),
+            color = colors.scrim.copy(alpha = 0.16f),
             topLeft = Offset(left - 0.8.dp.toPx(), top - 0.8.dp.toPx()),
             size = Size(shape.width + 1.6.dp.toPx(), shape.height + 1.6.dp.toPx()),
             cornerRadius = radius,
         )
-        // core
+        // core pill
         drawRoundRect(
-            color = if (active) Color(0xFF2563EB) else Color(0xF2FFFFFF),
+            color = if (active) colors.accent else colors.surfaceContainerLowest.copy(alpha = 0.94f),
             topLeft = Offset(left, top),
             size = shape.size,
             cornerRadius = radius,
@@ -204,6 +204,7 @@ private fun HudLabel(
     index: Int,
     state: SplitDividerState,
 ) {
+    val colors = FlatTheme.colors
     val density = LocalDensity.current.density
     val coordinate = PaneLayout.divider(config.area, state.preview.value, index, config.horizontal, config.gap)
     val middle = if (config.horizontal) (config.area.top + config.area.bottom) / 2 else (config.area.left + config.area.right) / 2
@@ -213,15 +214,16 @@ private fun HudLabel(
         modifier = Modifier.offset { IntOffset((x / density - 64).roundToInt(), (y / density).roundToInt()) },
     ) {
         Surface(
-            shape = RoundedCornerShape(17.dp),
-            color = Color(0xF5FFFFFF),
+            shape = CircleShape,
+            color = colors.primaryContainer,
             shadowElevation = 2.dp,
         ) {
             Text(
                 text = text,
-                color = Color(0xFF2563EB),
+                color = colors.onPrimaryContainer,
                 fontSize = 13.sp,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
             )
         }
     }

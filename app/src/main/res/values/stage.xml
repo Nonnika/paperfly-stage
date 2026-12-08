@@ -1,10 +1,6 @@
 <resources>
     <string name="stage_back_home">返回工作台首页</string>
-    <string name="stage_switch_mode">切换工作台和多任务模式</string>
-    <string name="stage_switch_mode_unavailable">模式切换，暂不可用</string>
     <string name="stage_menu">菜单</string>
-    <string name="stage_menu_description">工作台菜单</string>
-    <string name="stage_menu_current_app">工作台菜单，当前应用：%1$s</string>
     <string name="stage_menu_tooltip">工作台菜单 · %1$s</string>
     <string name="stage_workspace_fullscreen">工作台全屏</string>
     <string name="stage_leave_workspace_fullscreen">退出工作台全屏</string>
@@ -58,9 +54,9 @@
     <string name="split_card_detach">拆分为独立应用</string>
     <string name="split_card_detach_many">保留所有应用，分别放回侧栏</string>
     <string name="split_card_detach_one">当前卡片只有一个应用</string>
-    <string name="split_card_merge_section">加入当前分屏卡片</string>
+    <string name="split_card_merge_section">加入当前窗口组</string>
     <string name="split_card_merge_empty">先在工作台加入其他应用</string>
-    <string name="split_card_merge_detail">合并到当前卡片</string>
+    <string name="split_card_merge_detail">合并为独立窗口</string>
     <string name="stage_show_menu">显示工作台菜单</string>
     <string name="stage_show_dock">显示 Dock</string>
     <string name="stage_window_close">移出 %1$s</string>
